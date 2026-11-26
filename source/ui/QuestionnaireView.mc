@@ -19,49 +19,65 @@ class QuestionnaireView extends WatchUi.View {
     }
 
     public function onUpdate(dc as Graphics.Dc) as Void {
+        Theme.enableAA(dc);
+
         var w = dc.getWidth();
         var h = dc.getHeight();
         var cx = w / 2;
+        var cy = h / 2;
+        var minDim = (w < h) ? w : h;
 
         dc.setColor(Theme.BG, Theme.BG);
         dc.clear();
+        Theme.drawSubtleBorder(dc, cx, cy, minDim);
 
-        var header = (WatchUi.loadResource(Rez.Strings.QuestTitle) as String) + " (" + (_step + 1).toString() + "/5) • " + _result.rmssd.format("%.0f") + "ms";
+        var header = (WatchUi.loadResource(Rez.Strings.QuestTitle) as String) +
+            " (" + (_step + 1).toString() + "/5) • " + _result.rmssd.format("%.0f") + "ms";
         dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.11f).toNumber(), Graphics.FONT_XTINY, header, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(cx, (h * 0.15f).toNumber(), Graphics.FONT_XTINY, header,
+            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         var qLabel = getQuestionLabel(_step);
         dc.setColor(Theme.TEXT, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.23f).toNumber(), Graphics.FONT_SMALL, qLabel, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(cx, (h * 0.28f).toNumber(), Graphics.FONT_SMALL, qLabel,
+            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         var val = _values[_step];
         var valColor = getBarColor(_step, val);
 
-        // 5-segment horizontal picker bar
+        // 5-segment horizontal picker bar with rounded corners & crisp borders
         var segCount = 5;
-        var gap = 5;
-        var totalW = (w * 0.70f).toNumber();
+        var gap = 6;
+        var totalW = (w * 0.72f).toNumber();
         var segW = (totalW - (gap * (segCount - 1))) / segCount;
         var startX = (w - (segW * segCount + gap * (segCount - 1))) / 2;
-        var barY = (h * 0.42f).toNumber();
-        var barH = 22;
+        var barH = (minDim * 0.095f).toNumber();
+        if (barH < 20) { barH = 20; }
+        var barY = (h * 0.46f).toNumber() - (barH / 2);
 
         for (var i = 0; i < segCount; i++) {
             var x = startX + i * (segW + gap);
             var active = ((i + 1) <= val);
-            dc.setColor(active ? valColor : Theme.TRACK, Graphics.COLOR_TRANSPARENT);
-            dc.fillRoundedRectangle(x, barY, segW, barH, 4);
+            dc.setColor(active ? valColor : Theme.SURFACE, Graphics.COLOR_TRANSPARENT);
+            dc.fillRoundedRectangle(x, barY, segW, barH, 5);
+            dc.setPenWidth(1);
+            dc.setColor(active ? valColor : Theme.BORDER, Graphics.COLOR_TRANSPARENT);
+            dc.drawRoundedRectangle(x, barY, segW, barH, 5);
         }
 
-        // Numeric + descriptive label
+        // Numeric + descriptive label pill
         var desc = val.toString() + "/5  •  " + getScaleLabel(_step, val);
-        dc.setColor(valColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.58f).toNumber(), Graphics.FONT_XTINY, desc, Graphics.TEXT_JUSTIFY_CENTER);
+        Theme.drawPillBadge(
+            dc, cx, (h * 0.62f).toNumber(),
+            desc, Theme.SURFACE, valColor, valColor, Graphics.FONT_XTINY
+        );
 
         // Footer hints
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.74f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.QuestHint) as String, Graphics.TEXT_JUSTIFY_CENTER);
-        dc.drawText(cx, (h * 0.84f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.QuestSkip) as String, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(cx, (h * 0.77f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.QuestHint) as String,
+            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(cx, (h * 0.86f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.QuestSkip) as String,
+            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     private function getQuestionLabel(step as Number) as String {
@@ -88,14 +104,12 @@ class QuestionnaireView extends WatchUi.View {
     }
 
     private function getBarColor(step as Number, val as Number) as Number {
-        // Sleep & Physical Readiness: higher is better
         if (step == 0 || step == 4) {
             if (val >= 4) { return Theme.GREEN; }
             if (val == 3) { return Theme.BLUE; }
             if (val == 2) { return Theme.AMBER; }
             return Theme.RED;
         }
-        // Fatigue, Soreness, Stress: lower is better
         if (val <= 2) { return Theme.GREEN; }
         if (val == 3) { return Theme.AMBER; }
         return Theme.RED;

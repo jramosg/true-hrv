@@ -58,6 +58,8 @@ class SummaryView extends WatchUi.View {
     }
 
     public function onUpdate(dc as Graphics.Dc) as Void {
+        Theme.enableAA(dc);
+
         var w = dc.getWidth();
         var h = dc.getHeight();
         var cx = w / 2;
@@ -70,68 +72,91 @@ class SummaryView extends WatchUi.View {
         if (_page == 0) {
             drawMainPage(dc, cx, cy, h, minDim);
         } else if (_page == 1) {
-            drawDetailsPage(dc, w, h, cx);
+            drawDetailsPage(dc, w, h, cx, cy, minDim);
         } else {
-            drawOrthoPage(dc, w, h, cx);
+            drawOrthoPage(dc, w, h, cx, cy, minDim);
         }
 
-        drawPageDots(dc, cx, h);
+        drawPageDots(dc, cx, h, minDim);
     }
 
     private function drawMainPage(dc as Graphics.Dc, cx as Number, cy as Number, h as Number, minDim as Number) as Void {
         var advColor = Theme.adviceColor(_status.adviceCode);
-        Theme.drawProgressRing(dc, cx, cy, (minDim / 2) - 4, 6, _result.score / 10.0f, advColor);
+        var penW = (minDim * 0.032f).toNumber();
+        if (penW < 6) { penW = 6; }
+        Theme.drawProgressRing(dc, cx, cy, (minDim / 2) - penW, penW, _result.score / 10.0f, advColor);
 
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.11f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.SummaryTitle) as String, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(cx, (h * 0.15f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.SummaryTitle) as String,
+            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         dc.setColor(advColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.21f).toNumber(), Graphics.FONT_SMALL, Theme.adviceTitle(_status.adviceCode), Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(cx, (h * 0.25f).toNumber(), Graphics.FONT_SMALL, Theme.adviceTitle(_status.adviceCode),
+            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
-        dc.setColor(Theme.TEXT, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.34f).toNumber(), Graphics.FONT_NUMBER_MILD, _result.rmssd.format("%.0f") + " ms", Graphics.TEXT_JUSTIFY_CENTER);
+        Theme.drawHeroMetric(
+            dc, cx, (h * 0.40f).toNumber(),
+            _result.rmssd.format("%.0f"), " ms",
+            Theme.TEXT, Theme.TEXT, minDim
+        );
 
         var scoreRhr = _result.score.format("%.1f") + "/10  •  " + _result.rhr.format("%.0f") + " bpm";
         dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.54f).toNumber(), Graphics.FONT_XTINY, scoreRhr, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(cx, (h * 0.54f).toNumber(), Graphics.FONT_XTINY, scoreRhr,
+            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         var qTxt = (WatchUi.loadResource(Rez.Strings.SummaryQuality) as String) + ": " +
             Theme.qualityLabel(_result.quality) + " (" + _result.artifactPct.format("%.1f") + "%)";
-        dc.setColor(Theme.qualityColor(_result.quality), Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.64f).toNumber(), Graphics.FONT_XTINY, qTxt, Graphics.TEXT_JUSTIFY_CENTER);
+        Theme.drawPillBadge(
+            dc, cx, (h * 0.66f).toNumber(),
+            qTxt, Theme.SURFACE, Theme.qualityColor(_result.quality),
+            Theme.qualityColor(_result.quality), Graphics.FONT_XTINY
+        );
 
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.74f).toNumber(), Graphics.FONT_XTINY, Theme.adviceDesc(_status.adviceCode), Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(cx, (h * 0.78f).toNumber(), Graphics.FONT_XTINY, Theme.adviceDesc(_status.adviceCode),
+            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
-    private function drawDetailsPage(dc as Graphics.Dc, w as Number, h as Number, cx as Number) as Void {
-        dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.10f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.SummaryDetailsTitle) as String, Graphics.TEXT_JUSTIFY_CENTER);
+    private function drawDetailsPage(dc as Graphics.Dc, w as Number, h as Number, cx as Number, cy as Number, minDim as Number) as Void {
+        Theme.drawSubtleBorder(dc, cx, cy, minDim);
 
-        var leftX = (w * 0.16f).toNumber();
-        var rightX = (w * 0.84f).toNumber();
-        var y = (h * 0.21f).toNumber();
-        var step = (h * 0.085f).toNumber();
+        dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx, (h * 0.14f).toNumber(), Graphics.FONT_SMALL, WatchUi.loadResource(Rez.Strings.SummaryDetailsTitle) as String,
+            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+
+        var leftX = (w * 0.14f).toNumber();
+        var rightX = (w * 0.86f).toNumber();
+        var y = (h * 0.25f).toNumber();
+        var step = (h * 0.092f).toNumber();
 
         drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummaryLnRmssd) as String, _result.lnRmssd.format("%.2f"));
-        y += step;
-        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummaryBaseline7d) as String, _status.baseline7d.format("%.2f"));
-        y += step;
-        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummaryNormal60d) as String, _status.swcLow.format("%.2f") + "-" + _status.swcHigh.format("%.2f"));
-        y += step;
-        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummarySdnn) as String, _result.sdnn.format("%.1f") + " ms");
-        y += step;
-        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummaryPnn50) as String, _result.pnn50.format("%.1f") + "%");
+        Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
         y += step;
 
+        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummaryBaseline7d) as String, _status.baseline7d.format("%.2f"));
+        Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
+        y += step;
+
+        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummaryNormal60d) as String, _status.swcLow.format("%.2f") + "-" + _status.swcHigh.format("%.2f"));
+        Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
+        y += step;
+
+        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummarySdnn) as String, _result.sdnn.format("%.1f") + " ms");
+        Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
+        y += step;
+
+        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummaryPnn50) as String, _result.pnn50.format("%.1f") + "%");
+
         if (_record.tags != 0) {
+            Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
+            y += step;
             var tStr = HrvModels.formatTagsShort(_record.tags);
             if (tStr.length() > 14) {
                 var sub = tStr.substring(0, 14);
                 if (sub != null) { tStr = sub; }
             }
             drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummaryTags) as String, tStr);
-            y += step;
         }
 
         var fitTxt = _fitSaved
@@ -143,49 +168,63 @@ class SummaryView extends WatchUi.View {
         else if (_syncState == 3) { syncTxt = WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String; }
 
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.78f).toNumber(), Graphics.FONT_XTINY, fitTxt + "  •  " + syncTxt, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(cx, (h * 0.80f).toNumber(), Graphics.FONT_XTINY, fitTxt + "  •  " + syncTxt,
+            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
-    private function drawOrthoPage(dc as Graphics.Dc, w as Number, h as Number, cx as Number) as Void {
-        dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.11f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.SummaryOrthoTitle) as String, Graphics.TEXT_JUSTIFY_CENTER);
+    private function drawOrthoPage(dc as Graphics.Dc, w as Number, h as Number, cx as Number, cy as Number, minDim as Number) as Void {
+        Theme.drawSubtleBorder(dc, cx, cy, minDim);
 
-        var leftX = (w * 0.16f).toNumber();
-        var rightX = (w * 0.84f).toNumber();
-        var y = (h * 0.25f).toNumber();
-        var step = (h * 0.10f).toNumber();
+        dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx, (h * 0.15f).toNumber(), Graphics.FONT_SMALL, WatchUi.loadResource(Rez.Strings.SummaryOrthoTitle) as String,
+            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+
+        var leftX = (w * 0.14f).toNumber();
+        var rightX = (w * 0.86f).toNumber();
+        var y = (h * 0.28f).toNumber();
+        var step = (h * 0.112f).toNumber();
 
         drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummarySupine) as String,
             _result.rmssd.format("%.0f") + "ms / " + _result.rhr.format("%.0f") + "bpm");
+        Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
         y += step;
+
         drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummaryStanding) as String,
             _result.standRmssd.format("%.0f") + "ms / " + _result.standHr.format("%.0f") + "bpm");
+        Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
         y += step;
+
         drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummaryPeakHr) as String,
             _result.peakStandHr.toString() + " bpm");
+        Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
         y += step;
+
         var sign = (_result.orthoDeltaHr >= 0.0f) ? "+" : "";
         drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummaryDeltaHr) as String,
             sign + _result.orthoDeltaHr.format("%.0f") + " bpm");
+        Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
         y += step;
+
         drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummaryOrthoRatio) as String,
             _result.orthoRmssdRatio.format("%.2f") + "x");
     }
 
     private function drawRow(dc as Graphics.Dc, lx as Number, rx as Number, y as Number, label as String, val as String) as Void {
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(lx, y, Graphics.FONT_XTINY, label, Graphics.TEXT_JUSTIFY_LEFT);
+        dc.drawText(lx, y, Graphics.FONT_XTINY, label, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(Theme.TEXT, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(rx, y, Graphics.FONT_XTINY, val, Graphics.TEXT_JUSTIFY_RIGHT);
+        dc.drawText(rx, y, Graphics.FONT_XTINY, val, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
-    private function drawPageDots(dc as Graphics.Dc, cx as Number, h as Number) as Void {
-        var spacing = 12;
+    private function drawPageDots(dc as Graphics.Dc, cx as Number, h as Number, minDim as Number) as Void {
+        var dotR = minDim / 95;
+        if (dotR < 3) { dotR = 3; }
+        var spacing = dotR * 4;
         var startX = cx - (((_totalPages - 1) * spacing) / 2);
         var y = (h * 0.90f).toNumber();
         for (var i = 0; i < _totalPages; i++) {
             dc.setColor((i == _page) ? Theme.TEXT : Theme.TRACK, Graphics.COLOR_TRANSPARENT);
-            dc.fillCircle(startX + i * spacing, y, 3);
+            dc.fillCircle(startX + i * spacing, y, dotR);
         }
     }
 }

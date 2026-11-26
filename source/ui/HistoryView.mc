@@ -26,28 +26,35 @@ class HistoryView extends WatchUi.View {
     }
 
     public function onUpdate(dc as Graphics.Dc) as Void {
+        Theme.enableAA(dc);
+
         var w = dc.getWidth();
         var h = dc.getHeight();
         var cx = w / 2;
+        var cy = h / 2;
+        var minDim = (w < h) ? w : h;
 
         dc.setColor(Theme.BG, Theme.BG);
         dc.clear();
+        Theme.drawSubtleBorder(dc, cx, cy, minDim);
 
         dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.10f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.HistoryTitle) as String, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(cx, (h * 0.15f).toNumber(), Graphics.FONT_SMALL, WatchUi.loadResource(Rez.Strings.HistoryTitle) as String,
+            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         var all = HistoryStore.loadAll();
         var count = all.size();
         if (count == 0) {
             dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, (h * 0.45f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.HistoryEmpty) as String, Graphics.TEXT_JUSTIFY_CENTER);
+            dc.drawText(cx, (h * 0.48f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.HistoryEmpty) as String,
+                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
             return;
         }
 
         var leftX = (w * 0.14f).toNumber();
         var rightX = (w * 0.86f).toNumber();
-        var y = (h * 0.24f).toNumber();
-        var rowStep = (h * 0.15f).toNumber();
+        var y = (h * 0.30f).toNumber();
+        var rowStep = (h * 0.145f).toNumber();
 
         for (var i = 0; i < VISIBLE_ROWS; i++) {
             var revIdx = count - 1 - (_offset + i);
@@ -56,8 +63,10 @@ class HistoryView extends WatchUi.View {
             }
             var rec = all[revIdx];
             var dotColor = Theme.adviceColor(rec.advice);
+            dc.setColor(Theme.adviceHalo(rec.advice), Graphics.COLOR_TRANSPARENT);
+            dc.fillCircle(leftX + 3, y, 7);
             dc.setColor(dotColor, Graphics.COLOR_TRANSPARENT);
-            dc.fillCircle(leftX, y + 10, 5);
+            dc.fillCircle(leftX + 3, y, 4);
 
             var shortDate = rec.date;
             if (rec.date.length() >= 10) {
@@ -68,14 +77,19 @@ class HistoryView extends WatchUi.View {
             if (rec.ortho) { leftTxt += " O"; }
             if (rec.tags != 0) { leftTxt += " #"; }
 
-            dc.setColor(Theme.TEXT, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(leftX + 12, y, Graphics.FONT_XTINY, leftTxt, Graphics.TEXT_JUSTIFY_LEFT);
-
-            var rightTxt = rec.rmssd.format("%.0f") + "ms " + rec.rhr.format("%.0f") + "bpm";
-            if (rec.synced) { rightTxt += " *"; }
             dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(rightX, y, Graphics.FONT_XTINY, rightTxt, Graphics.TEXT_JUSTIFY_RIGHT);
+            dc.drawText(leftX + 16, y, Graphics.FONT_XTINY, leftTxt,
+                Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
 
+            var rightTxt = rec.rmssd.format("%.0f") + "ms  " + rec.rhr.format("%.0f") + "bpm";
+            if (rec.synced) { rightTxt += " *"; }
+            dc.setColor(Theme.TEXT, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(rightX, y, Graphics.FONT_XTINY, rightTxt,
+                Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+
+            if (i < VISIBLE_ROWS - 1 && revIdx > 0) {
+                Theme.drawDivider(dc, leftX, rightX, y + (rowStep / 2));
+            }
             y += rowStep;
         }
     }
