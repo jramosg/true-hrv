@@ -5,6 +5,27 @@ All notable changes to **TrueHRV** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2026-11-26
+
+### Added
+- Native `60x60` supersampled AMOLED launcher icons (`resources-round-360x360`, `390x390`, `416x416`, `454x454`) and upgraded `40x40` MIP icon.
+- Compact positional record serialization (`DailyRecord.toCompact`) and dedicated lightweight `hrv_glance_v1` storage key to prevent Glance out-of-memory crashes.
+- Batched upload support in `IntervalsSync.syncNextUnsynced` (capped at 15 records per pass, with `athleteId` sanitization and loop guard).
+- Store assets (`store/hero_image_1440x720.jpg`, `store/cover_image_500x500.jpg`, 5 `454x454` screenshots), bilingual `PRIVACY.md`, GitHub Pages `docs/index.html`, `docs/USER_GUIDE.md`, and `store/STORE_LISTING_EN.md` / `ES.md`.
+
+### Changed
+- FIT activity sport changed from `SPORT_TRAINING` to `SPORT_GENERIC` so Garmin Connect hides irrelevant strength-training rep/set cards.
+- FIT session recording now stops immediately when measurement ends (`FitRecorder.stopRecording()`), keeping FIT duration aligned with the measurement timer instead of including check-in time.
+- Spanish UI strings updated with full accents and punctuation (`resources-spa/strings/strings.xml`).
+- `BaselineEngine` now excludes `QUALITY_POOR` (`>10%` artifacts) from baselines and enforces safety floors (`AMBER`/`RED`) when `Sick` or `Injury` tags are selected.
+- `HrvCalculator` now re-seeds its sliding median window after 4 consecutive physiologically valid rejections so rapid sustained HR shifts do not lock artifact filtering.
+- Removed unused `licenseKey` setting from `resources/settings/settings.xml`.
+
+### Fixed
+- Masked all ANT+ payload bytes with `& 0xFF`, checked `MSG_ID_RF_EVENT`, cleared beat pairs on search dropouts, and handled `MSG_CODE_EVENT_CHANNEL_CLOSED` channel reopen.
+- Raised BLE missing-RR threshold from 5 to 15 packets and prevented `AUTO` mode from showing a terminal BLE error while ANT+ is still searching.
+- Stabilized the 3-second double-BACK cancel window in `MeasureView`.
+
 ## [1.0.0] - 2026-11-26
 
 ### Added

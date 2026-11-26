@@ -5,7 +5,8 @@ import Toybox.Time.Gregorian;
 
 module HistoryStore {
     const STORAGE_KEY = "hrv_history_v1";
-    const MAX_RECORDS = 90;
+    const GLANCE_KEY = "hrv_glance_v1";
+    const MAX_RECORDS = 75;
 
     function formatDateKey(moment as Time.Moment) as String {
         var info = Gregorian.info(moment, Time.FORMAT_SHORT);
@@ -19,8 +20,11 @@ module HistoryStore {
             if (raw instanceof Array) {
                 var arr = raw as Array;
                 for (var i = 0; i < arr.size(); i++) {
-                    if (arr[i] instanceof Dictionary) {
-                        result.add(HrvModels.DailyRecord.fromDict(arr[i] as Dictionary));
+                    var item = arr[i];
+                    if (item instanceof Array) {
+                        result.add(HrvModels.DailyRecord.fromCompact(item as Array<Object?>));
+                    } else if (item instanceof Dictionary) {
+                        result.add(HrvModels.DailyRecord.fromDict(item as Dictionary<Object, Object?>));
                     }
                 }
             }
@@ -29,22 +33,49 @@ module HistoryStore {
         return result;
     }
 
-    function saveAll(records as Array<HrvModels.DailyRecord>) as Void {
+    function writeGlanceSummary(rec as HrvModels.DailyRecord) as Void {
+        try {
+            var glance = {
+                "rmssd" => rec.rmssd,
+                "score" => rec.score,
+                "advice" => rec.advice
+            } as Dictionary<String, Storage.ValueType>;
+            Storage.setValue(GLANCE_KEY, glance);
+        } catch (ex) {
+        }
+    }
+
+    function ensureGlanceSeeded() as Void {
+        if (Storage.getValue(GLANCE_KEY) != null) {
+            return;
+        }
+        var latest = getLatest();
+        if (latest != null) {
+            writeGlanceSummary(latest);
+        }
+    }
+
+    function saveAll(records as Array<HrvModels.DailyRecord>) as Boolean {
         var raw = [] as Array<Storage.ValueType>;
         var startIdx = 0;
         if (records.size() > MAX_RECORDS) {
             startIdx = records.size() - MAX_RECORDS;
         }
         for (var i = startIdx; i < records.size(); i++) {
-            raw.add(records[i].toDict() as Storage.ValueType);
+            raw.add(records[i].toCompact() as Storage.ValueType);
         }
         try {
             Storage.setValue(STORAGE_KEY, raw);
+            if (records.size() > 0) {
+                writeGlanceSummary(records[records.size() - 1]);
+            }
+            return true;
         } catch (ex) {
+            return false;
         }
     }
 
-    function saveRecord(rec as HrvModels.DailyRecord) as Void {
+    function saveRecord(rec as HrvModels.DailyRecord) as Boolean {
         var all = loadAll();
         var replaced = false;
         for (var i = 0; i < all.size(); i++) {
@@ -58,7 +89,7 @@ module HistoryStore {
             all.add(rec);
         }
         sortByTimestamp(all);
-        saveAll(all);
+        return saveAll(all);
     }
 
     function getLatest() as HrvModels.DailyRecord? {
@@ -82,7 +113,7 @@ module HistoryStore {
         return slice;
     }
 
-    function markSynced(dateStr as String) as Void {
+    function markSynced(dateStr as String) as Boolean {
         var all = loadAll();
         var changed = false;
         for (var i = 0; i < all.size(); i++) {
@@ -92,8 +123,9 @@ module HistoryStore {
             }
         }
         if (changed) {
-            saveAll(all);
+            return saveAll(all);
         }
+        return true;
     }
 
     function getUnsynced() as Array<HrvModels.DailyRecord> {

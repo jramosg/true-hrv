@@ -36,6 +36,7 @@ class MeasureView extends WatchUi.View {
     private var _sensorLabel as String = "";
     private var _beatFlash as Boolean = false;
     private var _cancelArmed as Boolean = false;
+    private var _cancelTicks as Number = 0;
     private var _completed as Boolean = false;
     private var _started as Boolean = false;
 
@@ -79,6 +80,7 @@ class MeasureView extends WatchUi.View {
             cancelAndExit();
         } else {
             _cancelArmed = true;
+            _cancelTicks = 0;
             WatchUi.requestUpdate();
         }
         return true;
@@ -109,11 +111,19 @@ class MeasureView extends WatchUi.View {
         _sensorLabel = label;
 
         if (status == _sensorMgr.STATUS_ERROR_NO_RR) {
+            _fitRecorder.discard();
             _state = STATE_ERROR_NO_RR;
             vibratePulse(80, 250);
         } else if (status == _sensorMgr.STATUS_CONNECTED && _state == STATE_SEARCHING) {
             vibratePulse(60, 120);
             enterWarmupOrRecording();
+        } else if (status == _sensorMgr.STATUS_SEARCHING && (_state == STATE_WARMUP || _state == STATE_RECORDING) && _liveRr <= 0.0f) {
+            _fitRecorder.discard();
+            _supineCalc.reset();
+            _state = STATE_SEARCHING;
+            _phaseElapsed = 0;
+            _liveHr = 0;
+            _beatFlash = false;
         }
         WatchUi.requestUpdate();
     }
@@ -173,8 +183,12 @@ class MeasureView extends WatchUi.View {
     }
 
     public function onTick() as Void {
-        if (_cancelArmed && (_phaseElapsed % 3 == 0)) {
-            _cancelArmed = false;
+        if (_cancelArmed) {
+            _cancelTicks += 1;
+            if (_cancelTicks >= 3) {
+                _cancelArmed = false;
+                _cancelTicks = 0;
+            }
         }
 
         if (_state == STATE_SEARCHING) {
@@ -221,6 +235,7 @@ class MeasureView extends WatchUi.View {
     private function finishMeasurement() as Void {
         _completed = true;
         stopHardware(false);
+        _fitRecorder.stopRecording();
         vibrateDouble();
 
         var dur = _isOrtho ? _orthoPhaseSec : _recordSec;

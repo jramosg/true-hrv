@@ -1,0 +1,313 @@
+# TrueHRV — Privacy Policy / Política de Privacidad
+
+**Effective / Vigente desde:** 2026-11-26 · **App version / Versión:** 1.0.1
+**Publisher / Editor:** Jon ("TrueHRV") · **Contact / Contacto:** {{CONTACT_EMAIL}}
+
+English first · Español más abajo ([ir a la versión en español](#política-de-privacidad-español))
+
+---
+
+# Privacy Policy (English)
+
+## 1. Summary
+
+- TrueHRV has **no servers, no accounts, no analytics, no advertising and no
+  tracking**. The developer **cannot see, collect or receive** your data.
+- Your readings are stored **on your Garmin watch**.
+- Your watch can create an activity file (FIT) that syncs to **Garmin Connect**
+  through Garmin's normal sync. You can switch this off.
+- **Optional:** if you turn on Intervals.icu sync and enter your own API key,
+  your watch sends your readings **directly to Intervals.icu**. Nothing goes
+  through any developer server.
+- TrueHRV never reads the optical heart-rate sensor on your wrist. It only
+  uses an external chest strap or armband you connect over ANT+ or Bluetooth
+  LE.
+
+## 2. Who is responsible
+
+TrueHRV is a Garmin Connect IQ watch app. The developer does not operate any
+backend, so the developer does not receive or process your personal data. The
+other parties below act independently under their own policies:
+
+- **Garmin** (watch, Garmin Connect, Connect IQ Store, app settings sync).
+- **Intervals.icu**, only if you enable sync.
+
+## 3. Data the app handles
+
+### 3.1 Stored on your watch (Connect IQ app storage)
+
+For up to the **last 75 daily records**, TrueHRV stores:
+
+| Data | Details |
+|---|---|
+| Date and timestamp | Local date of the reading |
+| HRV results | rMSSD, ln(rMSSD), HRV score (1-10), resting heart rate, SDNN, pNN50, artifact %, duration |
+| Sensor source | `ANT+` or `BLE` |
+| Orthostatic results | Standing rMSSD, standing HR, peak HR, ΔHR (only for Orthostatic Test) |
+| Check-in answers | Sleep quality, fatigue, soreness, life stress, physical readiness (1-5), only if you answer |
+| Lifestyle tags | Up to 8 you choose: Alcohol, Travel, Sick, Hard Session, Late Meal, Late Caffeine, Injury, Cycle |
+| Readiness result | Green / Amber / Red / Building |
+| Sync flag | Whether the record was uploaded to Intervals.icu |
+
+Also stored locally: the **ANT+ device number** and **Bluetooth name** of the
+last strap you used (to reconnect faster; "Forget Paired Sensor" in the menu
+clears them), and the date you first opened the app.
+
+Some of these entries (sickness, injury, menstrual cycle, subjective health
+scores) can be **health data**. They are optional, entered by you, and stay on
+your watch unless you enable the sync in section 3.3.
+
+### 3.2 Garmin Connect (FIT activity)
+
+If **Save FIT Activity** is on (default), each measurement is saved as a short
+"Morning HRV" or "Ortho HRV" activity. It includes the HRV metrics above as
+custom fields numbered 0 to 12 (fields 0-8 always; fields 9-12, the standing
+metrics, only for the Orthostatic Test) and RR-interval samples. Your watch uploads it
+to **Garmin Connect** with the rest of your activities, under
+[Garmin's privacy policy](https://www.garmin.com/privacy/). Garmin may add its
+own device data to the file; TrueHRV does not control that. You can turn the
+option off in the app menu or in Garmin Connect settings, and delete the
+activity in Garmin Connect.
+
+### 3.3 Intervals.icu sync (optional, off by default)
+
+Only if **you** enable "Sync to Intervals.icu" and enter your Intervals.icu
+API key (and athlete ID, `0` = yourself), the watch sends, over HTTPS and
+through your phone's Garmin Connect app internet connection, one request per
+unsynced daily record to `intervals.icu`:
+
+- The date (in the URL) and your athlete ID.
+- HRV (rMSSD), SDNN, resting HR and an HRV-derived readiness value.
+- Check-in scores, if you answered them (mapped to Intervals' 1-4 scales).
+- A comment containing the Orthostatic summary and the **text of any lifestyle
+  tags you selected** (for example "Sick" or "Cycle").
+- Your API key, as HTTP Basic authentication.
+
+Data sent to Intervals.icu is governed by
+[Intervals.icu's terms and privacy policy](https://intervals.icu). Turn the
+sync off at any time; delete data on Intervals.icu from your account there.
+
+**API key storage:** the key is an app setting you enter in the Garmin Connect
+app. Garmin stores app settings with your Garmin account so they sync to your
+watch. Use an Intervals.icu key you can revoke, and revoke it there if you
+stop using the sync.
+
+### 3.4 What TrueHRV does not do
+
+- No access to your location, contacts, photos, microphone or camera.
+- No use of the watch's optical (wrist) heart-rate sensor.
+- No analytics, crash reporting, advertising IDs or third-party SDKs.
+- No sale or sharing of data. No profiling or automated decisions with legal
+  effect. The Green/Amber/Red hint is a simple calculation shown only to you.
+- No connection to any server operated by the developer.
+
+## 4. Permissions
+
+| Connect IQ permission | Why |
+|---|---|
+| ANT (`Ant`) | Receive heart-rate-strap data from ANT+ HRM sensors |
+| Bluetooth LE (`BluetoothLowEnergy`) | Receive RR intervals from BLE Heart Rate sensors (service 0x180D) |
+| Communications | Optional Intervals.icu upload |
+| FIT (`Fit`) and FIT Contributor | Save the optional activity file to Garmin Connect |
+
+## 5. Legal basis and your rights (GDPR / UK GDPR / LOPDGDD)
+
+Because the developer receives no data, there is no developer-side database
+to access, correct or erase. You control your data directly:
+
+- **Access / portability:** your readings are in the app, in Garmin Connect
+  (FIT) and, if enabled, in Intervals.icu.
+- **Erasure:** uninstall TrueHRV (removes all local app data); delete
+  activities in Garmin Connect; delete wellness entries in Intervals.icu;
+  clear the API key in the app settings.
+- **Withdraw consent:** every optional feature (FIT saving, Intervals.icu
+  sync, check-in and tags) is opt-in or skippable and can be turned off
+  anytime.
+- Where data is processed (watch, Garmin, Intervals.icu), the basis is your
+  action and consent to use these features. For requests to Garmin or
+  Intervals.icu, contact them directly. You may also complain to your data
+  protection authority (in Spain: [AEPD](https://www.aepd.es)).
+
+## 6. Retention
+
+On the watch, at most 75 daily records are kept; older ones are overwritten.
+Data stays until you uninstall the app. Copies in Garmin Connect or
+Intervals.icu stay until you delete them there.
+
+## 7. Security
+
+Data stays on your device. Intervals.icu uploads use HTTPS. The developer
+holds no copy of your data or key. Keep your watch and Garmin account
+secured.
+
+## 8. Children
+
+TrueHRV is not directed to children under 16.
+
+## 9. Not a medical device
+
+TrueHRV provides general fitness information. It does not diagnose, treat or
+prevent any condition and does not replace medical advice. If you feel unwell
+or have symptoms, consult a health professional.
+
+## 10. Changes and contact
+
+If this policy changes, the new version will be published at the same
+location with a new effective date, and material changes will be noted in the
+app's Store "What's New". Questions: **{{CONTACT_EMAIL}}**.
+
+---
+
+# Política de Privacidad (Español)
+
+## 1. Resumen
+
+- TrueHRV **no tiene servidores, ni cuentas, ni analítica, ni publicidad, ni
+  rastreo**. El desarrollador **no puede ver, recopilar ni recibir** tus datos.
+- Tus mediciones se guardan **en tu reloj Garmin**.
+- Tu reloj puede crear una actividad FIT que se sincroniza con **Garmin
+  Connect** mediante la sincronización normal de Garmin. Puedes desactivarlo.
+- **Opcional:** si activas la sincronización con Intervals.icu e introduces tu
+  propia clave API, el reloj envía tus mediciones **directamente a
+  Intervals.icu**. Nada pasa por servidores del desarrollador.
+- TrueHRV nunca lee el sensor óptico de la muñeca. Solo usa una banda de pecho
+  o brazalete externo que conectes por ANT+ o Bluetooth LE.
+
+## 2. Responsable
+
+TrueHRV es una app de reloj Garmin Connect IQ. El desarrollador no opera
+ningún servidor, por lo que no recibe ni trata tus datos personales. Estos
+terceros actúan de forma independiente con sus propias políticas:
+
+- **Garmin** (reloj, Garmin Connect, tienda Connect IQ, sincronización de
+  ajustes de la app).
+- **Intervals.icu**, solo si activas la sincronización.
+
+## 3. Datos que maneja la app
+
+### 3.1 Guardados en tu reloj (almacenamiento de la app Connect IQ)
+
+Hasta los **últimos 75 registros diarios**:
+
+| Dato | Detalle |
+|---|---|
+| Fecha y marca de tiempo | Fecha local de la medición |
+| Resultados HRV | rMSSD, ln(rMSSD), puntuación HRV (1-10), FC en reposo, SDNN, pNN50, % artefactos, duración |
+| Origen del sensor | `ANT+` o `BLE` |
+| Resultados ortostáticos | rMSSD de pie, FC de pie, FC pico, ΔFC (solo en Test Ortostático) |
+| Cuestionario | Calidad del sueño, fatiga, dolor muscular, estrés, estado físico (1-5), solo si respondes |
+| Etiquetas de estilo de vida | Hasta 8 a tu elección: Alcohol, Viaje, Enfermo, Entreno duro, Cena tardía, Cafeína tarde, Lesión, Ciclo |
+| Resultado de disposición | Verde / Ámbar / Rojo / Calibrando |
+| Marca de sincronización | Si el registro se subió a Intervals.icu |
+
+También se guarda localmente el **número de dispositivo ANT+** y el **nombre
+Bluetooth** de la última banda usada (para reconectar más rápido; "Olvidar
+Sensor" en el menú los borra) y la fecha de la primera apertura de la app.
+
+Algunos de estos datos (enfermedad, lesión, ciclo menstrual, valoraciones
+subjetivas) pueden ser **datos de salud**. Son opcionales, los introduces tú y
+permanecen en el reloj salvo que actives la sincronización del apartado 3.3.
+
+### 3.2 Garmin Connect (actividad FIT)
+
+Si **Guardar actividad FIT** está activado (por defecto), cada medición se
+guarda como una breve actividad "Morning HRV" u "Ortho HRV" con las métricas
+HRV anteriores como campos personalizados numerados del 0 al 12 (los campos
+0-8 siempre; los campos 9-12, de pie, solo en el Test Ortostático) y muestras
+del intervalo RR. El reloj la sube a **Garmin Connect** junto con tus demás
+actividades, bajo la
+[política de privacidad de Garmin](https://www.garmin.com/privacy/). Garmin
+puede añadir sus propios datos de dispositivo al archivo; TrueHRV no lo
+controla. Puedes desactivar la opción en el menú de la app o en los ajustes de
+Garmin Connect, y borrar la actividad en Garmin Connect.
+
+### 3.3 Sincronización con Intervals.icu (opcional, desactivada por defecto)
+
+Solo si **tú** activas "Sincronizar Intervals.icu" e introduces tu clave API de
+Intervals.icu (y el ID de atleta, `0` = tú), el reloj envía por HTTPS, usando
+la conexión a internet de la app Garmin Connect de tu móvil, una petición por
+cada registro diario sin sincronizar a `intervals.icu`:
+
+- La fecha (en la URL) y tu ID de atleta.
+- HRV (rMSSD), SDNN, FC en reposo y un valor de disposición derivado del HRV.
+- Las valoraciones del cuestionario, si las respondiste (en escalas 1-4 de
+  Intervals).
+- Un comentario con el resumen ortostático y el **texto de las etiquetas de
+  estilo de vida que marcaste** (por ejemplo "Sick" o "Cycle").
+- Tu clave API, como autenticación HTTP Basic.
+
+Los datos enviados a Intervals.icu se rigen por sus
+[términos y política de privacidad](https://intervals.icu). Puedes desactivar
+la sincronización cuando quieras y borrar los datos desde tu cuenta de
+Intervals.icu.
+
+**Almacenamiento de la clave API:** es un ajuste de la app que introduces en
+Garmin Connect. Garmin guarda los ajustes de las apps con tu cuenta para
+sincronizarlos con el reloj. Usa una clave de Intervals.icu que puedas
+revocar y revócala allí si dejas de usar la sincronización.
+
+### 3.4 Lo que TrueHRV no hace
+
+- No accede a tu ubicación, contactos, fotos, micrófono ni cámara.
+- No usa el sensor óptico de pulso de la muñeca.
+- Sin analítica, informes de errores, identificadores publicitarios ni SDK de
+  terceros.
+- No vende ni comparte datos. No elabora perfiles ni toma decisiones
+  automatizadas con efectos legales. El aviso Verde/Ámbar/Rojo es un cálculo
+  sencillo que solo ves tú.
+- No se conecta a ningún servidor del desarrollador.
+
+## 4. Permisos
+
+| Permiso Connect IQ | Motivo |
+|---|---|
+| ANT (`Ant`) | Recibir datos de bandas de FC ANT+ |
+| Bluetooth LE (`BluetoothLowEnergy`) | Recibir intervalos RR de sensores BLE de FC (servicio 0x180D) |
+| Communications | Subida opcional a Intervals.icu |
+| FIT (`Fit`) y FIT Contributor | Guardar la actividad opcional en Garmin Connect |
+
+## 5. Base jurídica y tus derechos (RGPD / LOPDGDD)
+
+Como el desarrollador no recibe datos, no existe una base de datos propia a la
+que acceder, que rectificar o suprimir. Controlas tus datos directamente:
+
+- **Acceso / portabilidad:** tus mediciones están en la app, en Garmin Connect
+  (FIT) y, si lo activas, en Intervals.icu.
+- **Supresión:** desinstala TrueHRV (borra todos los datos locales de la app);
+  elimina las actividades en Garmin Connect; elimina las entradas de bienestar
+  en Intervals.icu; borra la clave API en los ajustes de la app.
+- **Retirar el consentimiento:** todas las funciones opcionales (guardado FIT,
+  sincronización con Intervals.icu, cuestionario y etiquetas) son voluntarias o
+  se pueden omitir y desactivar en cualquier momento.
+- Donde se tratan los datos (reloj, Garmin, Intervals.icu), la base es tu
+  acción y tu consentimiento al usar estas funciones. Para solicitudes a Garmin
+  o Intervals.icu, contacta directamente con ellos. También puedes reclamar
+  ante tu autoridad de protección de datos (en España: [AEPD](https://www.aepd.es)).
+
+## 6. Conservación
+
+En el reloj se conservan como máximo 75 registros diarios; los más antiguos se
+sobrescriben. Los datos permanecen hasta que desinstalas la app. Las copias en
+Garmin Connect o Intervals.icu permanecen hasta que las borres allí.
+
+## 7. Seguridad
+
+Los datos permanecen en tu dispositivo. Las subidas a Intervals.icu usan
+HTTPS. El desarrollador no conserva copia de tus datos ni de tu clave. Protege
+tu reloj y tu cuenta de Garmin.
+
+## 8. Menores
+
+TrueHRV no está dirigida a menores de 16 años.
+
+## 9. No es un producto sanitario
+
+TrueHRV ofrece información general sobre forma física. No diagnostica, trata ni
+previene ninguna enfermedad y no sustituye el consejo médico. Si te encuentras
+mal o tienes síntomas, consulta a un profesional sanitario.
+
+## 10. Cambios y contacto
+
+Si esta política cambia, se publicará la nueva versión en la misma ubicación
+con una nueva fecha de vigencia y los cambios relevantes se indicarán en las
+novedades de la tienda. Consultas: **{{CONTACT_EMAIL}}**.

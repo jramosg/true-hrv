@@ -6,6 +6,7 @@ class HrvCalculator {
     private var _cleanRrs as Array<Float> = [] as Array<Float>;
     private var _recentWindow as Array<Float> = [] as Array<Float>;
     private var _prevWasClean as Boolean = false;
+    private var _consecutiveRejects as Number = 0;
     private var _sumSqDiff as Float = 0.0f;
     private var _pairCount as Number = 0;
     private var _nn50Count as Number = 0;
@@ -24,6 +25,7 @@ class HrvCalculator {
         _cleanRrs = [] as Array<Float>;
         _recentWindow = [] as Array<Float>;
         _prevWasClean = false;
+        _consecutiveRejects = 0;
         _sumSqDiff = 0.0f;
         _pairCount = 0;
         _nn50Count = 0;
@@ -45,14 +47,13 @@ class HrvCalculator {
         }
 
         // Local median filter once we have >= 3 recent clean beats
+        var rejected = false;
         if (_recentWindow.size() >= 3) {
             var med = computeWindowMedian();
             if (med > 0.0f) {
                 var dev = absFloat(rrMs - med) / med;
                 if (dev > _thresholdFrac) {
-                    _artifactCount += 1;
-                    _prevWasClean = false;
-                    return false;
+                    rejected = true;
                 }
             }
         }
@@ -60,15 +61,30 @@ class HrvCalculator {
         // Adjacent beat jump guard against isolated ectopics
         var addPair = false;
         var diff = 0.0f;
-        if (_prevWasClean && _cleanRrs.size() > 0) {
+        if (!rejected && _prevWasClean && _cleanRrs.size() > 0) {
             var prevRr = _cleanRrs[_cleanRrs.size() - 1];
             diff = rrMs - prevRr;
             if (absFloat(diff) / prevRr > 0.25f) {
+                rejected = true;
+            } else {
+                addPair = true;
+            }
+        }
+
+        if (rejected) {
+            _consecutiveRejects += 1;
+            if (_consecutiveRejects >= 4) {
+                // Re-seed window on sustained physiological HR shift without bridging across stale beats
+                _recentWindow = [] as Array<Float>;
+                _consecutiveRejects = 0;
+                addPair = false;
+            } else {
                 _artifactCount += 1;
                 _prevWasClean = false;
                 return false;
             }
-            addPair = true;
+        } else {
+            _consecutiveRejects = 0;
         }
 
         if (addPair) {

@@ -84,19 +84,24 @@ class AntHrmReceiver {
         var payload = msg.getPayload();
         if (msg.messageId == Ant.MSG_ID_BROADCAST_DATA) {
             handleBroadcast(payload);
-        } else if (msg.messageId == Ant.MSG_ID_CHANNEL_RESPONSE_EVENT) {
-            var eventCode = payload[1];
-            if (eventCode == Ant.MSG_CODE_EVENT_RX_FAIL_GO_TO_SEARCH ||
-                eventCode == Ant.MSG_CODE_EVENT_RX_SEARCH_TIMEOUT) {
-                _connected = false;
-                _lastBeatTime = null;
-                _lastBeatCount = null;
-                _listener.onAntSearchState();
-                var ch = _channel;
-                if (eventCode == Ant.MSG_CODE_EVENT_RX_SEARCH_TIMEOUT && ch != null && _running) {
-                    try {
-                        ch.open();
-                    } catch (ex) {
+        } else if (msg.messageId == Ant.MSG_ID_CHANNEL_RESPONSE_EVENT && payload.size() >= 2) {
+            var msgSubId = payload[0] & 0xFF;
+            if (msgSubId == Ant.MSG_ID_RF_EVENT) {
+                var eventCode = payload[1] & 0xFF;
+                if (eventCode == Ant.MSG_CODE_EVENT_RX_FAIL_GO_TO_SEARCH ||
+                    eventCode == Ant.MSG_CODE_EVENT_RX_SEARCH_TIMEOUT) {
+                    _connected = false;
+                    _lastBeatTime = null;
+                    _lastBeatCount = null;
+                    _listener.onAntBeatGap();
+                    _listener.onAntSearchState();
+                } else if (eventCode == Ant.MSG_CODE_EVENT_CHANNEL_CLOSED) {
+                    var ch = _channel;
+                    if (ch != null && _running) {
+                        try {
+                            ch.open();
+                        } catch (ex) {
+                        }
                     }
                 }
             }
@@ -123,9 +128,9 @@ class AntHrmReceiver {
         }
 
         var page = payload[0] & 0x7F;
-        var beatTime = payload[4] | (payload[5] << 8);
-        var beatCount = payload[6];
-        var hrBpm = payload[7];
+        var beatTime = (payload[4] & 0xFF) | ((payload[5] & 0xFF) << 8);
+        var beatCount = payload[6] & 0xFF;
+        var hrBpm = payload[7] & 0xFF;
 
         if (_lastBeatCount == null || _lastBeatTime == null) {
             _lastBeatCount = beatCount;
@@ -147,7 +152,7 @@ class AntHrmReceiver {
             _listener.onAntBeat(hrBpm, rrMs);
         } else if (beatDelta == 2 && page == 4) {
             // Page 4 carries previous heartbeat event time in bytes 2-3
-            var midBeatTime = payload[2] | (payload[3] << 8);
+            var midBeatTime = (payload[2] & 0xFF) | ((payload[3] & 0xFF) << 8);
             var ticks1 = (midBeatTime - prevTime) & 0xFFFF;
             var ticks2 = (beatTime - midBeatTime) & 0xFFFF;
             var rr1 = (ticks1.toFloat() * 1000.0f) / 1024.0f;

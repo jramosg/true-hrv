@@ -86,18 +86,106 @@ def check_xml_and_resources():
     else:
         ok("FIT field IDs 0..12 match between fitcontributions.xml and FitRecorder.mc")
 
-    # Check PNG icon
-    icon_path = os.path.join(ROOT, "resources/drawables/launcher_icon.png")
-    with open(icon_path, "rb") as f:
-        data = f.read()
-    if data[:8] != b"\x89PNG\r\n\x1a\n":
-        fail("launcher_icon.png is not a valid PNG")
-    else:
-        w, h = struct.unpack(">II", data[16:24])
-        if w != 40 or h != 40:
-            fail(f"launcher_icon.png unexpected dimensions: {w}x{h}")
+    # Check 40x40 default PNG icon + 60x60 round icons
+    icon_checks = [("resources/drawables/launcher_icon.png", 40, 40)]
+    for sz in ("360x360", "390x390", "416x416", "454x454"):
+        icon_checks.append((f"resources-round-{sz}/drawables/launcher_icon.png", 60, 60))
+        dxml = os.path.join(ROOT, f"resources-round-{sz}/drawables/drawables.xml")
+        if not os.path.exists(dxml):
+            fail(f"Missing drawables XML: resources-round-{sz}/drawables/drawables.xml")
         else:
-            ok(f"launcher_icon.png valid ({w}x{h}, {len(data)} bytes)")
+            try:
+                ET.parse(dxml)
+            except ET.ParseError as exc:
+                fail(f"XML parse error in resources-round-{sz}/drawables/drawables.xml: {exc}")
+
+    for rel_icon, exp_w, exp_h in icon_checks:
+        icon_path = os.path.join(ROOT, rel_icon)
+        if not os.path.exists(icon_path):
+            fail(f"Missing PNG icon: {rel_icon}")
+            continue
+        with open(icon_path, "rb") as f:
+            data = f.read()
+        if data[:8] != b"\x89PNG\r\n\x1a\n":
+            fail(f"{rel_icon} is not a valid PNG")
+        else:
+            w, h = struct.unpack(">II", data[16:24])
+            if w != exp_w or h != exp_h:
+                fail(f"{rel_icon} unexpected dimensions: {w}x{h} (expected {exp_w}x{exp_h})")
+            else:
+                ok(f"{rel_icon} valid ({w}x{h}, {len(data)} bytes)")
+
+    # Check Store & docs/img JPEG assets (magic, dimensions, Connect IQ size caps)
+    def parse_jpeg_dims(data):
+        if data[:2] != b"\xff\xd8":
+            return None
+        pos = 2
+        while pos + 4 <= len(data):
+            if data[pos] != 0xFF:
+                pos += 1
+                continue
+            while pos < len(data) and data[pos] == 0xFF:
+                pos += 1
+            if pos >= len(data):
+                break
+            marker = data[pos]
+            pos += 1
+            if marker in (0xD8, 0xD9, 0x01) or (0xD0 <= marker <= 0xD7):
+                continue
+            if pos + 2 > len(data):
+                break
+            seg_len = struct.unpack(">H", data[pos : pos + 2])[0]
+            if marker in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF):
+                if pos + 7 <= len(data):
+                    h, w = struct.unpack(">HH", data[pos + 3 : pos + 7])
+                    return w, h
+            pos += seg_len
+        return None
+
+    jpeg_checks = [
+        ("store/hero_image_1440x720.jpg", 1440, 720, 2048 * 1024),
+        ("store/cover_image_500x500.jpg", 500, 500, 300 * 1024),
+        ("docs/img/hero_image_1440x720.jpg", 1440, 720, 2048 * 1024),
+    ]
+    for sname in (
+        "screen_1_readiness.jpg",
+        "screen_2_orthostatic.jpg",
+        "screen_3_trends.jpg",
+        "screen_4_measuring.jpg",
+        "screen_5_checkin.jpg",
+    ):
+        jpeg_checks.append((f"store/screenshots/{sname}", 454, 454, 150 * 1024))
+        jpeg_checks.append((f"docs/img/{sname}", 454, 454, 150 * 1024))
+
+    for rel_jpg, exp_w, exp_h, max_bytes in jpeg_checks:
+        jpath = os.path.join(ROOT, rel_jpg)
+        if not os.path.exists(jpath):
+            fail(f"Missing JPEG asset: {rel_jpg}")
+            continue
+        with open(jpath, "rb") as f:
+            jdata = f.read()
+        dims = parse_jpeg_dims(jdata)
+        if dims is None:
+            fail(f"{rel_jpg} is not a valid JPEG")
+        elif dims != (exp_w, exp_h):
+            fail(f"{rel_jpg} unexpected dimensions: {dims[0]}x{dims[1]} (expected {exp_w}x{exp_h})")
+        elif len(jdata) > max_bytes:
+            fail(f"{rel_jpg} exceeds size limit: {len(jdata)} > {max_bytes} bytes")
+        else:
+            ok(f"{rel_jpg} valid ({dims[0]}x{dims[1]}, {len(jdata)} bytes)")
+
+    # Check required Store, Privacy, and User Guide docs
+    for rel_doc in (
+        "PRIVACY.md",
+        "docs/index.html",
+        "docs/USER_GUIDE.md",
+        "store/STORE_LISTING_EN.md",
+        "store/STORE_LISTING_ES.md",
+    ):
+        dpath = os.path.join(ROOT, rel_doc)
+        if not os.path.exists(dpath) or os.path.getsize(dpath) == 0:
+            fail(f"Missing or empty documentation file: {rel_doc}")
+    ok("Privacy Policy, GitHub Pages, User Guide, and EN/ES Store listings present")
 
     return en_ids
 
@@ -164,15 +252,15 @@ def check_monkeyc_hygiene(en_ids):
 # --- Reference Algorithm Tests (mirroring Monkey C logic 1:1) ---
 
 def ref_ant_parse_stream(packets):
-    """Mirrors AntHrmReceiver.handleBroadcast"""
+    """Mirrors AntHrmReceiver.handleBroadcast (with signed-byte & 0xFF masking)"""
     last_count = None
     last_time = None
     events = []
     for p in packets:
-        page = p[0] & 0x7F
-        beat_time = p[4] | (p[5] << 8)
-        beat_count = p[6]
-        hr = p[7]
+        page = (p[0] & 0xFF) & 0x7F
+        beat_time = (p[4] & 0xFF) | ((p[5] & 0xFF) << 8)
+        beat_count = p[6] & 0xFF
+        hr = p[7] & 0xFF
         if last_count is None:
             last_count, last_time = beat_count, beat_time
             continue
@@ -183,7 +271,7 @@ def ref_ant_parse_stream(packets):
             ticks = (beat_time - last_time) & 0xFFFF
             events.append(("beat", hr, (ticks * 1000.0) / 1024.0))
         elif delta == 2 and page == 4:
-            mid = p[2] | (p[3] << 8)
+            mid = (p[2] & 0xFF) | ((p[3] & 0xFF) << 8)
             t1 = (mid - last_time) & 0xFFFF
             t2 = (beat_time - mid) & 0xFFFF
             events.append(("beat", hr, (t1 * 1000.0) / 1024.0))
@@ -221,7 +309,7 @@ def ref_ble_parse_packet(raw_bytes):
 
 
 class RefHrvCalc:
-    """Mirrors HrvCalculator.mc"""
+    """Mirrors HrvCalculator.mc (v1.0.1 with 4-reject window re-seed)"""
     def __init__(self, thresh_pct=20):
         self.thresh = thresh_pct / 100.0
         self.clean = []
@@ -232,6 +320,7 @@ class RefHrvCalc:
         self.nn50 = 0
         self.total = 0
         self.artifacts = 0
+        self.consecutive_rejects = 0
 
     def add_beat(self, rr_ms):
         self.total += 1
@@ -239,24 +328,34 @@ class RefHrvCalc:
             self.artifacts += 1
             self.prev_clean = False
             return False
+        rejected = False
         if len(self.window) >= 3:
             s = sorted(self.window)
             n = len(s)
             med = s[n // 2] if n % 2 == 1 else (s[n // 2 - 1] + s[n // 2]) / 2.0
             if med > 0.0 and abs(rr_ms - med) / med > self.thresh:
-                self.artifacts += 1
-                self.prev_clean = False
-                return False
+                rejected = True
         add_pair = False
         diff = 0.0
-        if self.prev_clean and len(self.clean) > 0:
+        if not rejected and self.prev_clean and len(self.clean) > 0:
             prev = self.clean[-1]
             diff = rr_ms - prev
             if abs(diff) / prev > 0.25:
+                rejected = True
+            else:
+                add_pair = True
+        if rejected:
+            self.consecutive_rejects += 1
+            if self.consecutive_rejects >= 4:
+                self.window = []
+                self.consecutive_rejects = 0
+                add_pair = False
+            else:
                 self.artifacts += 1
                 self.prev_clean = False
                 return False
-            add_pair = True
+        else:
+            self.consecutive_rejects = 0
         if add_pair:
             self.sum_sq += diff * diff
             self.pairs += 1
@@ -291,9 +390,11 @@ class RefHrvCalc:
         }
 
 
-def ref_baseline_advice(today_ln, today_rhr, prior_lns, prior_rhrs, sick=False, ortho=False, delta_hr=0.0, fatigue=2, sleep=3):
+def ref_baseline_advice(today_ln, today_rhr, prior_lns, prior_rhrs, sick=False, injured=False, ortho=False, delta_hr=0.0, fatigue=2, sleep=3):
     valid_n = len(prior_lns) + 1
     if valid_n < 4:
+        if sick or injured:
+            return "AMBER"
         return "BUILDING"
     all_lns = prior_lns + [today_ln]
     last7 = all_lns[-7:]
@@ -313,15 +414,17 @@ def ref_baseline_advice(today_ln, today_rhr, prior_lns, prior_rhrs, sick=False, 
     severe_low = mean60 - 1.0 * eff_sd
     rhr_high = today_rhr > (rhr_mean + 1.5 * eff_rhr_sd)
 
-    if today_ln < severe_low:
+    if valid_n >= 7 and today_ln < severe_low:
         return "RED"
     if base7 < swc_low and today_ln < swc_low:
         return "RED"
-    if sick and (today_ln < swc_low or rhr_high):
+    if sick and valid_n >= 4 and (today_ln < swc_low or rhr_high):
         return "RED"
     if ortho and delta_hr >= 28.0 and today_ln < swc_low:
         return "RED"
     if base7 < swc_low or today_ln < swc_low or rhr_high:
+        return "AMBER"
+    if sick or injured:
         return "AMBER"
     if ortho and delta_hr >= 25.0:
         return "AMBER"
@@ -351,6 +454,16 @@ def run_algorithm_tests():
     assert ev[3][0] == "gap"
     ok("ANT+ 16-bit rollover, Page 4 recovery, and gap handling verified")
 
+    # 1b. ANT+ signed-byte (& 0xFF) packet handling (e.g. MSB set -> negative Java/MC Byte)
+    signed_pkts = [
+        [-124, 0, 0, 0, -24, 3, -56, 62],  # page 4, t=1000, count=200, hr=62
+        [-128, 0, 0, 0, 0, 7, -55, 62],    # page 0, t=1792 (+792 ticks), count=201
+    ]
+    ev_signed = ref_ant_parse_stream(signed_pkts)
+    assert len(ev_signed) == 1 and ev_signed[0][0] == "beat"
+    assert abs(ev_signed[0][2] - (792 * 1000.0 / 1024.0)) < 0.01
+    ok("ANT+ signed-byte (& 0xFF) payload decoding verified")
+
     # 2. BLE 0x2A37 parsing (Polar H10 multi-RR + COROS no-RR)
     polar_pkt = bytes([0x10, 58, 0x00, 0x04, 0x20, 0x04])  # 1024 & 1056 ticks -> 1000.0ms, 1031.25ms
     hr, rrs = ref_ble_parse_packet(polar_pkt)
@@ -379,16 +492,33 @@ def run_algorithm_tests():
     assert abs(res["pnn50"] - 20.0) < 0.001  # 1 of 5 diffs (|-60| > 50)
     ok(f"HrvCalculator rMSSD ({res['rmssd']:.2f} ms), pNN50, and artifact rejection verified")
 
+    # 3b. HrvCalculator 4-reject window re-seed after sudden legitimate HR shift
+    reseed_calc = RefHrvCalc(20)
+    for rr in [1000.0, 1000.0, 1000.0, 1000.0]:
+        assert reseed_calc.add_beat(rr) is True
+    # Sudden step shift to 650ms: 3 rejects, then 4th beat re-seeds window and keeps beat
+    for _ in range(3):
+        assert reseed_calc.add_beat(650.0) is False
+    assert reseed_calc.add_beat(650.0) is True
+    assert reseed_calc.add_beat(655.0) is True
+    assert reseed_calc.artifacts == 3
+    assert reseed_calc.pairs == 4  # 3 from 1000ms + (650->655)
+    ok("HrvCalculator 4-reject physiological window re-seed verified")
+
     # 4. BaselineEngine states
     priors_ln = [4.10, 4.12, 4.08, 4.11, 4.09, 4.10, 4.13, 4.07, 4.10, 4.12]
     priors_rhr = [50.0] * 10
     assert ref_baseline_advice(4.10, 50.0, [4.10], [50.0]) == "BUILDING"
+    assert ref_baseline_advice(4.10, 50.0, [4.10], [50.0], injured=True) == "AMBER"
     assert ref_baseline_advice(4.10, 50.0, priors_ln, priors_rhr) == "GREEN"
+    assert ref_baseline_advice(4.10, 50.0, priors_ln, priors_rhr, sick=True) == "AMBER"
+    assert ref_baseline_advice(4.10, 50.0, priors_ln, priors_rhr, injured=True) == "AMBER"
     assert ref_baseline_advice(4.04, 50.0, priors_ln, priors_rhr) == "AMBER"  # < swcLow (~4.06)
-    assert ref_baseline_advice(3.95, 50.0, priors_ln, priors_rhr) == "RED"    # < severeLow (~4.02)
+    assert ref_baseline_advice(3.95, 50.0, priors_ln[:5], priors_rhr[:5]) == "AMBER"  # < 7d cannot trigger single-day severeLow RED
+    assert ref_baseline_advice(3.95, 50.0, priors_ln, priors_rhr) == "RED"    # < severeLow (~4.02) with >= 7d
     assert ref_baseline_advice(4.04, 50.0, priors_ln, priors_rhr, sick=True) == "RED"
     assert ref_baseline_advice(4.10, 51.0, priors_ln, priors_rhr, ortho=True, delta_hr=26.0) == "AMBER"
-    ok("BaselineEngine Building/Green/Amber/Red & Orthostatic stress rules verified")
+    ok("BaselineEngine Building/Green/Amber/Red, sick/injury floors, & Orthostatic rules verified")
 
 
 if __name__ == "__main__":

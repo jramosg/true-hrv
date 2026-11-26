@@ -24,35 +24,32 @@ class TrueHrvGlanceView extends WatchUi.GlanceView {
         var scoreText = "";
 
         try {
-            var raw = Storage.getValue("hrv_history_v1");
-            if (raw instanceof Array) {
-                var arr = raw as Array;
-                if (arr.size() > 0 && arr[arr.size() - 1] instanceof Dictionary) {
-                    var last = arr[arr.size() - 1] as Dictionary;
-                    var rmssdObj = last.get("rmssd");
-                    var scoreObj = last.get("score");
-                    var advObj = last.get("advice");
-                    var rmssd = (rmssdObj instanceof Float) ? (rmssdObj as Float) : ((rmssdObj instanceof Number) ? (rmssdObj as Number).toFloat() : 0.0f);
-                    var score = (scoreObj instanceof Float) ? (scoreObj as Float) : ((scoreObj instanceof Number) ? (scoreObj as Number).toFloat() : 0.0f);
-                    var adv = (advObj instanceof Number) ? (advObj as Number) : 0;
+            var lastObj = Storage.getValue("hrv_glance_v1");
+            if (lastObj instanceof Dictionary) {
+                var last = lastObj as Dictionary;
+                var rmssdObj = last.get("rmssd");
+                var scoreObj = last.get("score");
+                var advObj = last.get("advice");
+                var rmssd = (rmssdObj instanceof Float) ? (rmssdObj as Float) : ((rmssdObj instanceof Number) ? (rmssdObj as Number).toFloat() : 0.0f);
+                var score = (scoreObj instanceof Float) ? (scoreObj as Float) : ((scoreObj instanceof Number) ? (scoreObj as Number).toFloat() : 0.0f);
+                var adv = (advObj instanceof Number) ? (advObj as Number) : 0;
 
-                    if (adv == 1) {
-                        dotColor = 0x00E676;
-                        haloColor = 0x0B4F2C;
-                    } else if (adv == 2) {
-                        dotColor = 0xFFB300;
-                        haloColor = 0x4D3600;
-                    } else if (adv == 3) {
-                        dotColor = 0xFF5252;
-                        haloColor = 0x4D1818;
-                    } else {
-                        dotColor = 0x29B6F6;
-                        haloColor = 0x0C3A52;
-                    }
-
-                    rmssdText = rmssd.format("%.0f") + " ms";
-                    scoreText = "  •  " + score.format("%.1f") + "/10";
+                if (adv == 1) {
+                    dotColor = 0x00E676;
+                    haloColor = 0x0B4F2C;
+                } else if (adv == 2) {
+                    dotColor = 0xFFB300;
+                    haloColor = 0x4D3600;
+                } else if (adv == 3) {
+                    dotColor = 0xFF5252;
+                    haloColor = 0x4D1818;
+                } else {
+                    dotColor = 0x29B6F6;
+                    haloColor = 0x0C3A52;
                 }
+
+                rmssdText = rmssd.format("%.0f") + " ms";
+                scoreText = "  •  " + score.format("%.1f") + "/10";
             }
         } catch (ex) {
         }

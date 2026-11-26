@@ -36,7 +36,7 @@ class FitRecorder {
         try {
             _session = ActivityRecording.createSession({
                 :name => isOrthostatic ? "Ortho HRV" : "Morning HRV",
-                :sport => Activity.SPORT_TRAINING,
+                :sport => Activity.SPORT_GENERIC,
                 :subSport => Activity.SUB_SPORT_GENERIC
             });
 
@@ -115,6 +115,17 @@ class FitRecorder {
             } catch (ex) {
             }
         }
+    }
+
+    public function stopRecording() as Void {
+        var s = _session;
+        if (s != null && s.isRecording()) {
+            try {
+                s.stop();
+            } catch (ex) {
+            }
+        }
+        _isRecording = false;
     }
 
     public function recordBeat(rrMs as Float) as Void {

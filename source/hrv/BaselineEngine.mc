@@ -9,11 +9,11 @@ module BaselineEngine {
         status.todayLn = todayRecord.lnRmssd;
         status.todayRhr = todayRecord.rhr;
 
-        // Build clean chronological list excluding duplicate of today
+        // Build clean chronological list excluding duplicate of today and poor-quality tests
         var priorValid = [] as Array<HrvModels.DailyRecord>;
         for (var i = 0; i < history.size(); i++) {
             var r = history[i];
-            if (!r.date.equals(todayRecord.date) && r.rmssd > 0.0f && r.artPct <= 15.0f) {
+            if (!r.date.equals(todayRecord.date) && r.rmssd > 0.0f && r.artPct <= 10.0f) {
                 priorValid.add(r);
             }
         }
@@ -22,7 +22,7 @@ module BaselineEngine {
         for (var i = 0; i < priorValid.size(); i++) {
             allValid.add(priorValid[i]);
         }
-        if (todayRecord.rmssd > 0.0f && todayRecord.artPct <= 15.0f) {
+        if (todayRecord.rmssd > 0.0f && todayRecord.artPct <= 10.0f) {
             allValid.add(todayRecord);
         }
 
@@ -99,28 +99,46 @@ module BaselineEngine {
             status.deltaFromBaselinePct = ((todayRecord.lnRmssd - status.mean60d) / status.mean60d) * 100.0f;
         }
 
-        // Classification rules (HRV4Training + Orthostatic check)
-        if (status.daysCollected < 4) {
-            status.adviceCode = HrvModels.ADVICE_BUILDING;
-            status.reasonCode = HrvModels.REASON_BUILDING;
+        var rhrHigh = status.todayRhr > (status.rhrMean60d + 1.5f * effRhrSd);
+        var isSick = (todayRecord.tags & HrvModels.TAG_SICK) != 0;
+        var isInjured = (todayRecord.tags & HrvModels.TAG_INJURY) != 0;
+
+        // Safety-first override even during initial calibration
+        if (isSick && (status.daysCollected >= 4 && (status.todayLn < status.swcLow || rhrHigh))) {
+            status.adviceCode = HrvModels.ADVICE_RED;
+            status.reasonCode = HrvModels.REASON_SICK_FLAG;
             return status;
         }
 
-        var rhrHigh = status.todayRhr > (status.rhrMean60d + 1.5f * effRhrSd);
-        var isSick = (todayRecord.tags & HrvModels.TAG_SICK) != 0;
+        if (status.daysCollected < 4) {
+            if (isSick) {
+                status.adviceCode = HrvModels.ADVICE_AMBER;
+                status.reasonCode = HrvModels.REASON_SICK_FLAG;
+            } else if (isInjured) {
+                status.adviceCode = HrvModels.ADVICE_AMBER;
+                status.reasonCode = HrvModels.REASON_INJURY_FLAG;
+            } else {
+                status.adviceCode = HrvModels.ADVICE_BUILDING;
+                status.reasonCode = HrvModels.REASON_BUILDING;
+            }
+            return status;
+        }
 
-        if (status.todayLn < status.severeLow) {
+        if (status.todayLn < status.severeLow && status.daysCollected >= 7) {
             status.adviceCode = HrvModels.ADVICE_RED;
             status.reasonCode = HrvModels.REASON_SEVERE_DROP;
         } else if (status.baseline7d < status.swcLow && status.todayLn < status.swcLow) {
             status.adviceCode = HrvModels.ADVICE_RED;
             status.reasonCode = HrvModels.REASON_TREND_DROP;
-        } else if (isSick && (status.todayLn < status.swcLow || rhrHigh)) {
-            status.adviceCode = HrvModels.ADVICE_RED;
-            status.reasonCode = HrvModels.REASON_SICK_FLAG;
         } else if (todayRecord.ortho && todayRecord.dHr >= 28.0f && status.todayLn < status.swcLow) {
             status.adviceCode = HrvModels.ADVICE_RED;
             status.reasonCode = HrvModels.REASON_ORTHO_STRESS;
+        } else if (isSick) {
+            status.adviceCode = HrvModels.ADVICE_AMBER;
+            status.reasonCode = HrvModels.REASON_SICK_FLAG;
+        } else if (isInjured) {
+            status.adviceCode = HrvModels.ADVICE_AMBER;
+            status.reasonCode = HrvModels.REASON_INJURY_FLAG;
         } else if (status.baseline7d < status.swcLow) {
             status.adviceCode = HrvModels.ADVICE_AMBER;
             status.reasonCode = HrvModels.REASON_TREND_DROP;

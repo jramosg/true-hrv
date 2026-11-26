@@ -1,10 +1,24 @@
 # TrueHRV — HRV Matutino y Test Ortostático para Garmin (ANT+ / BLE)
 
-[![CI](https://github.com/jon/true-hrv/actions/workflows/ci.yml/badge.svg)](https://github.com/jon/true-hrv/actions/workflows/ci.yml)
+[![CI](https://github.com/jramosg/true-hrv/actions/workflows/ci.yml/badge.svg)](https://github.com/jramosg/true-hrv/actions/workflows/ci.yml)
 
-**TrueHRV** es una aplicación nativa para relojes **Garmin Connect IQ** (94 familias de relojes: Fenix 6/7/8/9, Epix, Enduro, Forerunner, Instinct AMOLED, MARQ, Venu, Vivoactive) que replica el flujo de **HRV4Training** directamente en el reloj — sin sacar el móvil y usando **exclusivamente sensores externos reales** (Polar H10, Polar H9, Garmin HRM-Pro/Dual, Wahoo TICKR, Polar Verity Sense) por **ANT+ y BLE directos**.
+![TrueHRV Banner](store/hero_image_1440x720.jpg)
 
-> **Sin fallback óptico de muñeca:** TrueHRV bloquea explícitamente `Toybox.Sensor` para garantizar intervalos RR reales y avisa en pantalla si conectas un brazalete que solo envía BPM (como el **COROS Heart Rate Monitor**).
+**TrueHRV** es una aplicación nativa para relojes **Garmin Connect IQ** (**94 familias de relojes / 146 variantes de hardware**: Fenix 6/7/8/9, Epix, Enduro, Forerunner, Instinct AMOLED, MARQ, Venu, Vivoactive) diseñada para ofrecer un análisis matutino de recuperación y **Test Ortostático guiado** directamente en la muñeca — sin sacar el móvil y usando **exclusivamente sensores externos reales** (Polar H10, Polar H9, Garmin HRM-Pro/Dual, Wahoo TICKR, Polar Verity Sense) mediante **ANT+ y BLE directos**.
+
+> **Sin fallback óptico de muñeca:** TrueHRV no importa ni llama a `Toybox.Sensor` para garantizar intervalos RR reales y avisa en pantalla (`¡Sin datos RR!`) si conectas un brazalete que solo envía BPM (como el **COROS Heart Rate Monitor**).
+
+---
+
+## Capturas de pantalla
+
+<p align="center">
+  <img src="store/screenshots/screen_1_readiness.jpg" width="160" alt="Readiness" />
+  <img src="store/screenshots/screen_4_measuring.jpg" width="160" alt="Live Measurement" />
+  <img src="store/screenshots/screen_2_orthostatic.jpg" width="160" alt="Orthostatic Test" />
+  <img src="store/screenshots/screen_5_checkin.jpg" width="160" alt="Morning Check-In" />
+  <img src="store/screenshots/screen_3_trends.jpg" width="160" alt="14-Day HRV Trend" />
+</p>
 
 ---
 
@@ -18,8 +32,18 @@
 | Filtro de artefactos (mediana local + ectópicos) | Básico | No | Sí | **Sí (15% / 20% / 25%)** |
 | Baseline 7 días vs Rango normal 60 días (SWC) | No | No | Sí | **Sí (+ gráfica 14 días)** |
 | Cuestionario subjetivo + 8 etiquetas | No | No | Sí | **Sí (en el reloj)** |
-| Sync directo API *Wellness* de Intervals.icu | Indirecto | No | Sí | **Sí (PUT directo)** |
-| Campos FIT personalizados en Garmin Connect | Sí | Sí | No | **Sí (13 campos FIT)** |
+| Sync directo API *Wellness* de Intervals.icu | Indirecto | No | Sí | **Sí (PUT directo por lotes)** |
+| Campos FIT personalizados en Garmin Connect | Sí | Sí | No | **Sí (hasta 13 campos FIT)** |
+
+---
+
+## Documentación y recursos de la Store
+
+- **Guía del atleta:** [docs/USER_GUIDE.md](docs/USER_GUIDE.md)
+- **Arquitectura técnica:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- **Política de privacidad (EN/ES):** [PRIVACY.md](PRIVACY.md) y web lista para GitHub Pages en [docs/index.html](docs/index.html)
+- **Textos listos para Connect IQ Store:** [store/STORE_LISTING_EN.md](store/STORE_LISTING_EN.md) y [store/STORE_LISTING_ES.md](store/STORE_LISTING_ES.md)
+- **Assets de Store:** Hero [1440×720](store/hero_image_1440x720.jpg), Cover [500×500](store/cover_image_500x500.jpg) y 5 capturas (`454×454`, `< 150 KB`) en [store/screenshots/](store/screenshots/)
 
 ---
 
@@ -27,29 +51,31 @@
 
 ```text
 true-hrv/
-├── .github/workflows/ci.yml        # CI automático (tests + validación XML/Monkey C)
+├── .github/workflows/ci.yml        # CI automático (tests + validación XML/Monkey C/assets)
 ├── .vscode/tasks.json              # Tareas de compilación, simulador y exportación
-├── docs/ARCHITECTURE.md            # Diagramas de estado, ANT+/BLE y algoritmo SWC
+├── docs/
+│   ├── ARCHITECTURE.md             # Diagramas de estado, ANT+/BLE y algoritmo SWC
+│   ├── USER_GUIDE.md               # Manual completo para el atleta (ES + EN)
+│   ├── index.html                  # Landing + Política de Privacidad para GitHub Pages
+│   └── img/                        # Copias de imágenes para GitHub Pages
+├── store/
+│   ├── hero_image_1440x720.jpg     # Hero Banner oficial (1440x720)
+│   ├── cover_image_500x500.jpg     # Cover Image oficial (500x500)
+│   ├── screenshots/                # 5 capturas 454x454 (<150 KB)
+│   ├── STORE_LISTING_EN.md         # Ficha lista para copiar en Connect IQ Store (EN)
+│   └── STORE_LISTING_ES.md         # Ficha lista para copiar en Connect IQ Store (ES)
 ├── manifest.xml                    # 94 familias Garmin soportadas + permisos + EN/ES
 ├── monkey.jungle                   # Configuración de compilación Connect IQ
-├── resources/                      # Icono, FIT contributions, ajustes, strings EN
-├── resources-spa/                  # Localización completa en español
+├── resources/                      # Icono 40x40, FIT contributions, ajustes, strings EN
+├── resources-round-*/              # Iconos nativos 60x60 alta resolución para AMOLED
+├── resources-spa/                  # Localización completa en español (con tildes)
 ├── scripts/build.sh                # Script CLI: build .prg / simulador / export .iq
-├── source/
-│   ├── TrueHrvApp.mc               # AppBase + entrada Glance
-│   ├── export/                     # FitRecorder (campos 0..12) + IntervalsSync
-│   ├── hrv/                        # HrvCalculator + BaselineEngine (7d vs 60d SWC)
-│   ├── models/                     # HrvModels (DailyRecord, BaselineStatus, Tags)
-│   ├── sensors/                    # AntHrmReceiver, BleHrmReceiver, SensorManager
-│   ├── storage/                    # AppConfig + HistoryStore (90 días)
-│   ├── ui/                         # Home, Measure, Questionnaire, Summary, Trends, History, Menu, Glance
-│   └── utils/                      # LicenseManager (trial/clave opcional para distribución)
-├── tests/verify_project.py         # Suite de validación estática y tests numéricos
+├── source/                         # Código fuente Monkey C
+├── tests/verify_project.py         # Suite de validación estática, assets y tests numéricos
 ├── CHANGELOG.md
+├── PRIVACY.md
 └── LICENSE
 ```
-
-Más detalles técnicos en [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ---
 
@@ -85,19 +111,3 @@ Más detalles técnicos en [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
    ```bash
    python3 tests/verify_project.py
    ```
-
----
-
-## Sincronización con Intervals.icu
-
-1. En [intervals.icu](https://intervals.icu) → **Settings → Developer Settings**, copia tu **API Key**.
-2. En la app móvil **Garmin Connect IQ** → **TrueHRV → Configuración**:
-   - Activa **Sincronizar Intervals.icu**
-   - **ID Atleta:** `0`
-   - **API Key:** pega tu clave y guarda.
-
----
-
-## Publicación en GitHub y Connect IQ Store
-
-> **Consejo comercial:** Si vas a vender TrueHRV como app de pago en la Garmin Connect IQ Store (Garmin Pay o `LicenseManager`), crea el repositorio en GitHub como **Privado** (`gh repo create true-hrv --private`). Asegúrate siempre de que `developer_key.der` no está versionado.

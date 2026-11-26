@@ -170,13 +170,20 @@ class SensorManager {
             return;
         }
         if (_lockedSource.length() == 0 || _lockedSource.equals(HrvModels.SRC_BLE)) {
-            _status = STATUS_ERROR_NO_RR;
-            _sensorLabel = label;
             var b = _ble;
             if (b != null) {
                 b.stop();
                 _ble = null;
             }
+            // In AUTO mode, revert to searching if ANT+ is still active
+            if (_ant != null && _lockedSource.length() == 0) {
+                _status = STATUS_SEARCHING;
+                _sensorLabel = "";
+                notifyStatus();
+                return;
+            }
+            _status = STATUS_ERROR_NO_RR;
+            _sensorLabel = label;
             notifyStatus();
         }
     }

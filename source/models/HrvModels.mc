@@ -87,6 +87,7 @@ module HrvModels {
     const REASON_SICK_FLAG = 6;
     const REASON_HIGH_FATIGUE = 7;
     const REASON_ORTHO_STRESS = 8;
+    const REASON_INJURY_FLAG = 9;
 
     class HrvMeasurementResult {
         public var rmssd as Float = 0.0f;
@@ -172,93 +173,94 @@ module HrvModels {
         public function initialize() {
         }
 
-        public function toDict() as Dictionary {
-            return {
-                "date" => date,
-                "ts" => ts,
-                "rmssd" => rmssd,
-                "lnRmssd" => lnRmssd,
-                "score" => score,
-                "rhr" => rhr,
-                "sdnn" => sdnn,
-                "pnn50" => pnn50,
-                "artPct" => artPct,
-                "dur" => dur,
-                "src" => src,
-                "sleep" => sleep,
-                "fatigue" => fatigue,
-                "soreness" => soreness,
-                "stress" => stress,
-                "cond" => cond,
-                "tags" => tags,
-                "advice" => advice,
-                "synced" => synced,
-                "ortho" => ortho,
-                "sRmssd" => sRmssd,
-                "sHr" => sHr,
-                "pHr" => pHr,
-                "dHr" => dHr
-            };
+        public function toCompact() as Array {
+            return [
+                date, ts, rmssd, lnRmssd, score, rhr, sdnn, pnn50,
+                artPct, dur, src, sleep, fatigue, soreness, stress, cond,
+                tags, advice, synced, ortho, sRmssd, sHr, pHr, dHr
+            ];
         }
 
-        public static function fromDict(d as Dictionary) as DailyRecord {
+        public static function fromCompact(a as Array<Object?>) as DailyRecord {
             var r = new DailyRecord();
-            r.date = getStr(d, "date", "");
-            r.ts = getNum(d, "ts", 0);
-            r.rmssd = getFloat(d, "rmssd", 0.0f);
-            r.lnRmssd = getFloat(d, "lnRmssd", 0.0f);
-            r.score = getFloat(d, "score", 1.0f);
-            r.rhr = getFloat(d, "rhr", 0.0f);
-            r.sdnn = getFloat(d, "sdnn", 0.0f);
-            r.pnn50 = getFloat(d, "pnn50", 0.0f);
-            r.artPct = getFloat(d, "artPct", 0.0f);
-            r.dur = getNum(d, "dur", 60);
-            r.src = getStr(d, "src", "");
-            r.sleep = getNum(d, "sleep", 0);
-            r.fatigue = getNum(d, "fatigue", 0);
-            r.soreness = getNum(d, "soreness", 0);
-            r.stress = getNum(d, "stress", 0);
-            r.cond = getNum(d, "cond", 0);
-            r.tags = getNum(d, "tags", 0);
-            r.advice = getNum(d, "advice", ADVICE_BUILDING);
-            r.synced = getBool(d, "synced", false);
-            r.ortho = getBool(d, "ortho", false);
-            r.sRmssd = getFloat(d, "sRmssd", 0.0f);
-            r.sHr = getFloat(d, "sHr", 0.0f);
-            r.pHr = getNum(d, "pHr", 0);
-            r.dHr = getFloat(d, "dHr", 0.0f);
+            if (a.size() < 19) {
+                return r;
+            }
+            r.date = asStr(a[0], "");
+            r.ts = asNum(a[1], 0);
+            r.rmssd = asFloat(a[2], 0.0f);
+            r.lnRmssd = asFloat(a[3], 0.0f);
+            r.score = asFloat(a[4], 1.0f);
+            r.rhr = asFloat(a[5], 0.0f);
+            r.sdnn = asFloat(a[6], 0.0f);
+            r.pnn50 = asFloat(a[7], 0.0f);
+            r.artPct = asFloat(a[8], 0.0f);
+            r.dur = asNum(a[9], 60);
+            r.src = asStr(a[10], "");
+            r.sleep = asNum(a[11], 0);
+            r.fatigue = asNum(a[12], 0);
+            r.soreness = asNum(a[13], 0);
+            r.stress = asNum(a[14], 0);
+            r.cond = asNum(a[15], 0);
+            r.tags = asNum(a[16], 0);
+            r.advice = asNum(a[17], ADVICE_BUILDING);
+            r.synced = asBool(a[18], false);
+            if (a.size() >= 24) {
+                r.ortho = asBool(a[19], false);
+                r.sRmssd = asFloat(a[20], 0.0f);
+                r.sHr = asFloat(a[21], 0.0f);
+                r.pHr = asNum(a[22], 0);
+                r.dHr = asFloat(a[23], 0.0f);
+            }
             return r;
         }
 
-        private static function getStr(d as Dictionary, k as String, def as String) as String {
-            var v = d.get(k);
+        public static function fromDict(d as Dictionary<Object, Object?>) as DailyRecord {
+            var r = new DailyRecord();
+            r.date = asStr(d.get("date"), "");
+            r.ts = asNum(d.get("ts"), 0);
+            r.rmssd = asFloat(d.get("rmssd"), 0.0f);
+            r.lnRmssd = asFloat(d.get("lnRmssd"), 0.0f);
+            r.score = asFloat(d.get("score"), 1.0f);
+            r.rhr = asFloat(d.get("rhr"), 0.0f);
+            r.sdnn = asFloat(d.get("sdnn"), 0.0f);
+            r.pnn50 = asFloat(d.get("pnn50"), 0.0f);
+            r.artPct = asFloat(d.get("artPct"), 0.0f);
+            r.dur = asNum(d.get("dur"), 60);
+            r.src = asStr(d.get("src"), "");
+            r.sleep = asNum(d.get("sleep"), 0);
+            r.fatigue = asNum(d.get("fatigue"), 0);
+            r.soreness = asNum(d.get("soreness"), 0);
+            r.stress = asNum(d.get("stress"), 0);
+            r.cond = asNum(d.get("cond"), 0);
+            r.tags = asNum(d.get("tags"), 0);
+            r.advice = asNum(d.get("advice"), ADVICE_BUILDING);
+            r.synced = asBool(d.get("synced"), false);
+            r.ortho = asBool(d.get("ortho"), false);
+            r.sRmssd = asFloat(d.get("sRmssd"), 0.0f);
+            r.sHr = asFloat(d.get("sHr"), 0.0f);
+            r.pHr = asNum(d.get("pHr"), 0);
+            r.dHr = asFloat(d.get("dHr"), 0.0f);
+            return r;
+        }
+
+        private static function asStr(v as Object?, def as String) as String {
             return (v instanceof String) ? (v as String) : def;
         }
 
-        private static function getNum(d as Dictionary, k as String, def as Number) as Number {
-            var v = d.get(k);
-            if (v instanceof Number) {
-                return v as Number;
-            }
-            if (v instanceof Float) {
-                return (v as Float).toNumber();
-            }
+        private static function asNum(v as Object?, def as Number) as Number {
+            if (v instanceof Number) { return v as Number; }
+            if (v instanceof Float) { return (v as Float).toNumber(); }
             return def;
         }
 
-        private static function getFloat(d as Dictionary, k as String, def as Float) as Float {
-            var v = d.get(k);
-            if (v instanceof Float) {
-                return v as Float;
-            }
-            if (v instanceof Number) {
-                return (v as Number).toFloat();
-            }
+        private static function asFloat(v as Object?, def as Float) as Float {
+            if (v instanceof Float) { return v as Float; }
+            if (v instanceof Number) { return (v as Number).toFloat(); }
             return def;
         }
 
-        private static function getBool(d as Dictionary, k as String, def as Boolean) as Boolean {
-            var v = d.get(k);
+        private static function asBool(v as Object?, def as Boolean) as Boolean {
             return (v instanceof Boolean) ? (v as Boolean) : def;
         }
     }

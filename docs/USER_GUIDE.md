@@ -1,0 +1,340 @@
+# TrueHRV v1.0.1 — Guía de usuario
+
+Español primero · [English summary at the bottom](#english-summary)
+
+TrueHRV es una herramienta de bienestar y entrenamiento, **no un producto
+sanitario**. No diagnostica ni trata ninguna condición. No está afiliada a
+Garmin, Polar, Wahoo, COROS ni Intervals.icu.
+
+## Índice
+
+1. [Qué necesitas](#1-qué-necesitas)
+2. [Configurar la Polar H10](#2-configurar-la-polar-h10)
+3. [Primer emparejamiento con el reloj](#3-primer-emparejamiento-con-el-reloj)
+4. [Protocolo matutino](#4-protocolo-matutino)
+5. [Test ortostático](#5-test-ortostático)
+6. [Check-in y etiquetas](#6-check-in-y-etiquetas)
+7. [Interpretar Verde / Ámbar / Rojo](#7-interpretar-verde--ámbar--rojo)
+8. [Ajustes](#8-ajustes)
+9. [Intervals.icu](#9-intervalsicu)
+10. [Campos FIT](#10-campos-fit)
+11. [Solución de problemas](#11-solución-de-problemas)
+12. [English summary](#english-summary)
+
+---
+
+## 1. Qué necesitas
+
+- Un reloj Garmin compatible (Connect IQ 3.2.0 o superior).
+- Una **banda pectoral que envíe intervalos RR** por ANT+ o Bluetooth LE:
+  Polar H10 / H9 / Verity Sense, Garmin HRM-Pro / HRM-Dual, Wahoo TICKR.
+- TrueHRV **no usa el sensor óptico de la muñeca**. No hay modo alternativo.
+- Brazaletes que solo envían BPM (por ejemplo COROS HRM) **no sirven**: sin RR
+  no hay HRV. El reloj mostrará "¡Sin datos RR!".
+
+## 2. Configurar la Polar H10
+
+La H10 puede hablar con el reloj por **ANT+** o por **Bluetooth LE**. Elige
+una de estas dos rutas. Los nombres exactos de los menús de Polar Beat
+pueden variar según la versión de la app y del firmware.
+
+Antes de empezar:
+
+1. Actualiza el firmware de la H10 desde Polar Beat (o Polar Flow).
+2. Humedece los electrodos de la banda y colócala bien ajustada bajo el
+   pecho. Una mala piel-contacto produce artefactos.
+
+### Opción A — ANT+ (recomendada para el reloj)
+
+ANT+ no se "empareja" y no compite con el móvil.
+
+1. En Polar Beat, abre **Dispositivos → H10 → Ajustes**.
+2. Activa la transmisión **ANT+** si aparece (en algunos firmwares ya viene
+   activa).
+3. Cierra Polar Beat o desconecta la H10 del móvil si quieres probar sin
+   interferencias.
+4. En TrueHRV pon **Modo de sensor externo = ANT+ Only** (o Auto).
+
+### Opción B — Bluetooth LE con Dual-BLE
+
+Una H10 normal acepta una sola conexión BLE. Si el móvil (Polar Beat u otra
+app) ya está conectado, el reloj no podrá conectarse.
+
+1. En Polar Beat, abre **Dispositivos → H10 → Ajustes** y activa
+   **Bluetooth dual** (Dual Bluetooth), si tu firmware lo ofrece. Así la H10
+   admite dos conexiones BLE a la vez: móvil y reloj.
+2. Si no tienes esa opción, cierra Polar Beat por completo y desactiva el
+   Bluetooth de otros dispositivos cercanos que puedan estar conectados a la
+   banda.
+3. En TrueHRV pon **Modo de sensor externo = BLE Only** (o Auto).
+
+> **Consejo:** si Polar Beat tiene la H10 conectada para grabar, el reloj puede
+> quedarse en "Buscando banda". Cierra la app del móvil y vuelve a intentarlo.
+
+## 3. Primer emparejamiento con el reloj
+
+1. Colócate la banda. Humedece los electrodos.
+2. Abre TrueHRV en el reloj y pulsa **START**.
+3. La pantalla muestra "Buscando banda". En modo Auto el reloj busca ANT+ y BLE
+   a la vez y se conecta al primer sensor válido.
+4. Al recibir el primer RR comienza la estabilización (por defecto 10 s) y
+   después la medición.
+5. TrueHRV recuerda el sensor. Para cambiar de banda usa en el menú
+   **Olvidar sensor**.
+
+## 4. Protocolo matutino
+
+Lo mejor es medir **cada día en las mismas condiciones**.
+
+1. Mide justo al despertar, tras ir al baño si lo necesitas, antes del café y
+   antes de mirar el móvil.
+2. Túmbate boca arriba y quédate quieto. Respira con normalidad, sin hablar.
+3. Elige la duración en ajustes: **60 s** (por defecto), 90 s o 120 s. Mantén
+   siempre la misma.
+4. Pulsa START. Tras la estabilización (0, 10 o 15 s) empieza la medición. El
+   reloj vibra al comenzar y al terminar.
+5. Responde el check-in (sueño, fatiga, agujetas, estrés, disposición) y marca
+   las etiquetas que apliquen. BACK omite el check-in.
+6. Revisa el resumen: rMSSD, ln(rMSSD), línea base de 7 días, rango de 60
+   días, SDNN, pNN50, calidad de la señal y recomendación.
+
+Si activas **Respiración guiada (6/min)**, el reloj marca "Inhalar / Exhalar".
+Usa esa opción siempre o nunca, no a veces.
+
+**Calidad de la señal:**
+
+| Calidad | Criterio |
+|---|---|
+| Buena | menos del 5% de artefactos |
+| Aceptable | 5% a 10% de artefactos |
+| Pobre | más del 10% de artefactos, o menos de 20 latidos válidos |
+
+Las lecturas con más del 10% de artefactos **no cuentan** para tu línea base.
+
+**Calibración:** necesitas **4 días válidos** para obtener recomendación. Hasta
+entonces verás CALIBRANDO (BUILDING). Con 7 o más días el sistema detecta
+caídas severas. Un rango de 60 días sólido llega con las semanas.
+
+## 5. Test ortostático
+
+Mide cómo responde tu sistema nervioso autónomo al ponerte de pie. Úsalo
+unas veces por semana o cuando quieras más información. Activa el protocolo
+en ajustes: **Protocolo de test = Test ortostático**.
+
+Fases:
+
+1. **Supino** (90 s o 120 s, por defecto 120 s): túmbate, quieto, respiración
+   normal.
+2. **Levántate ahora (15 s)**: cuando el reloj vibre dos veces, ponte de pie
+   con calma. La cuenta atrás de 15 s deja que la frecuencia cardiaca se
+   asiente. El reloj anota la FC máxima.
+3. **De pie** (90 s o 120 s): quieto, de pie, sin hablar ni caminar.
+
+El reloj vibra al comenzar cada fase. Se guarda un lap en el FIT al pasar de
+supino a la transición.
+
+**Resultados que verás:**
+
+- rMSSD y FC en supino y de pie.
+- **FC máxima** al levantarte.
+- **ΔFC** = FC de pie − FC en supino.
+
+**Cómo interpretarlos:**
+
+| Señal | Lectura habitual |
+|---|---|
+| ΔFC por debajo de 25 lpm | Respuesta dentro de lo habitual en el algoritmo |
+| ΔFC de 25 lpm o más | Respuesta marcada. TrueHRV sube a **Ámbar** |
+| ΔFC de 28 lpm o más **y** ln(rMSSD) bajo tu rango | Estrés ortostático. TrueHRV marca **Rojo** |
+| rMSSD de pie mucho menor que en supino | Normal en parte. Compáralo con tus propios días |
+
+Lo importante es la **tendencia contra tus propios valores**, no comparar con
+otras personas. Un ΔFC alto un solo día tras dormir mal o beber alcohol no es
+alarmante. Si se repite varios días, tómalo como señal de fatiga acumulada.
+
+> **Seguridad:** si sientes mareo, visión borrosa, dolor torácico o
+> palpitaciones al ponerte de pie, siéntate o túmbate y detén la prueba.
+> Consulta a un profesional sanitario si ocurre con frecuencia.
+
+## 6. Check-in y etiquetas
+
+Puntuaciones 1 a 5: **sueño, fatiga, agujetas, estrés y disposición física**.
+
+**8 etiquetas:**
+
+| Etiqueta | Uso |
+|---|---|
+| Alcohol | Bebiste ayer |
+| Viaje | Viaje o cambio de huso horario |
+| Enfermo / Malestar | Resfriado, fiebre, malestar |
+| Sesión dura ayer | Entrenamiento muy exigente ayer |
+| Cena tardía | Comida pesada o tardía |
+| Cafeína tardía | Cafeína por la tarde o noche |
+| Lesión / Dolor | Lesión o dolor |
+| Ciclo menstrual | Fase del ciclo que quieras registrar |
+
+**Enfermo** y **Lesión** cambian la recomendación: con Enfermo y una caída de
+HRV o FC en reposo elevada, el resultado es **Rojo**. Si no, es **Ámbar**.
+Lesión da **Ámbar**.
+
+## 7. Interpretar Verde / Ámbar / Rojo
+
+TrueHRV usa tu **ln(rMSSD)**. Tu **rango normal (SWC)** es la media de los
+últimos 60 días ± 0,5 desviaciones estándar (con una DE mínima de 0,08 para
+evitar rangos demasiado estrechos).
+
+| Color | Texto en el reloj | Qué hacer |
+|---|---|---|
+| Verde | PROCEED | Entrena según lo planificado |
+| Ámbar | REDUCE | Baja la intensidad: rodaje suave, técnica, movilidad |
+| Rojo | REST | Descanso o recuperación activa muy ligera |
+| Azul | BUILDING | Aún no hay suficientes días. Sigue midiendo |
+
+**Qué activa cada color (resumen):**
+
+- **Rojo**: ln(rMSSD) más de 1 DE por debajo de tu media (con 7+ días); o
+  línea base de 7 días y hoy ambos bajo tu rango; o ΔFC ortostática de 28+
+  con HRV baja; o etiqueta Enfermo con HRV baja o FC en reposo elevada.
+- **Ámbar**: hoy bajo el rango; tendencia de 7 días baja; FC en reposo por
+  encima de media + 1,5 DE; ΔFC ortostática de 25+; etiqueta Enfermo o
+  Lesión; fatiga alta con sueño pobre y HRV bajo la media.
+- **Verde**: nada de lo anterior.
+
+**Reglas prácticas:**
+
+- Una sola lectura no decide. Mira la tendencia de varios días.
+- Ámbar con una causa clara (alcohol, mal sueño, viaje) suele ser puntual.
+- Rojo dos o más días seguidos: prioriza sueño y descanso. Si además hay
+  síntomas, consulta a un profesional sanitario.
+- Verde no es permiso para ignorar cómo te sientes.
+
+## 8. Ajustes
+
+Se cambian desde la configuración de la app en Garmin Connect (o Garmin
+Express) y algunos desde el menú del reloj.
+
+| Ajuste | Opciones | Por defecto |
+|---|---|---|
+| Protocolo de test | HRV matutina / Test ortostático | Matutina |
+| Duración de la medición | 60 / 90 / 120 s | 60 s |
+| Longitud de fase ortostática | 90 + 90 s / 120 + 120 s | 120 s |
+| Estabilización | 0 / 10 / 15 s | 10 s |
+| Modo de sensor | Auto / ANT+ / BLE | Auto |
+| Filtro de artefactos | Estricto 15% / Normal 20% / Permisivo 25% | Normal |
+| Respiración guiada | Sí / No | No |
+| Guardar actividad FIT | Sí / No | Sí |
+| Sincronizar con Intervals.icu | Sí / No | No |
+
+## 9. Intervals.icu
+
+La sincronización se hace **directamente desde el reloj**, a la API de
+Intervals.icu, con tu propia clave. No pasa por ningún servidor del
+desarrollador. Necesitas el móvil conectado al reloj por Bluetooth.
+
+1. En Intervals.icu abre **Settings → Developer Settings** y pulsa
+   **Generate API Key**. Cópiala.
+2. En ese mismo lugar verás tu **Athlete ID** (empieza por "i", por ejemplo
+   `i12345`). Con `0` TrueHRV usa tu propio usuario.
+3. En Garmin Connect, ajustes de TrueHRV:
+   - Activa **Sync to Intervals.icu**.
+   - Pega la **API Key**.
+   - Deja **Athlete ID = 0** o escribe el tuyo.
+4. Guarda. Tras la siguiente medición, el resumen mostrará
+   "Intervals: OK". Si el envío falla, quedará "Pend." y podrás reintentar
+   con **Sincronizar Intervals** en el menú del reloj. Se envían por lotes
+   todos los días pendientes.
+
+**Qué se envía (Wellness del día):** HRV (rMSSD), SDNN, FC en reposo,
+readiness, y si respondiste el check-in: sueño, fatiga, agujetas y estrés.
+En el comentario van las etiquetas y, en el test ortostático, un resumen
+supino / de pie / FC máxima / ΔFC.
+
+La clave API es privada. No la compartas ni la publiques.
+
+## 10. Campos FIT
+
+Con "Guardar actividad FIT" activo, cada test se guarda como actividad
+genérica en Garmin Connect con hasta 13 campos (0 a 12):
+
+| # | Campo | Unidad |
+|---|---|---|
+| 0 | rmssd | ms |
+| 1 | ln_rmssd | ln |
+| 2 | hrv_score | pts |
+| 3 | resting_hr | bpm |
+| 4 | sdnn | ms |
+| 5 | pnn50 | % |
+| 6 | artifacts | % |
+| 7 | readiness (0 construyendo, 1 verde, 2 ámbar, 3 rojo) | nivel |
+| 8 | rr_interval (flujo latido a latido) | ms |
+| 9 | stand_rmssd (solo ortostático) | ms |
+| 10 | stand_hr (solo ortostático) | bpm |
+| 11 | peak_hr (solo ortostático) | bpm |
+| 12 | delta_hr (solo ortostático) | bpm |
+
+## 11. Solución de problemas
+
+| Problema | Causa probable | Solución |
+|---|---|---|
+| Se queda en "Buscando banda" | Banda seca, sin batería o ya conectada al móvil | Humedece electrodos, revisa la pila, cierra Polar Beat y otras apps |
+| Polar H10 no aparece por BLE | Solo admite una conexión BLE | Activa Bluetooth dual en Polar Beat o usa ANT+ |
+| Polar H10 no aparece por ANT+ | ANT+ desactivado, o el reloj no tiene ANT+ | Activa ANT+ en Beat. Prueba modo BLE Only |
+| "¡Sin datos RR!" | El sensor solo envía BPM (p. ej. COROS HRM) | Usa una banda que transmita RR |
+| Calidad Pobre o muchos artefactos | Contacto malo, movimiento, hablar, piel seca | Humedece, ajusta la banda, quédate quieto. Prueba filtro Estricto |
+| Conecta a otra banda cercana | Modo Auto elige el primer sensor | Usa Olvidar sensor, aleja otras bandas y elige ANT+ o BLE |
+| Sigue en CALIBRANDO | Menos de 4 días válidos | Mide a diario. Las lecturas con más de 10% de artefactos no cuentan |
+| Intervals: Pend. | Sin móvil conectado, API key mal o sin internet | Conecta el móvil, revisa la clave y usa Sincronizar Intervals |
+| Números distintos a otra app | Otro algoritmo, duración o filtro | Compara solo con tus propias lecturas de TrueHRV, mismas condiciones |
+| No veo la actividad en Garmin Connect | FIT desactivado o falta sincronizar el reloj | Activa "Guardar actividad FIT" y sincroniza el reloj |
+
+Si algo no se resuelve, contacta en {{CONTACT_EMAIL}} indicando modelo de
+reloj, banda y versión de TrueHRV (1.0.1).
+
+---
+
+# English summary
+
+**TrueHRV** computes morning HRV (rMSSD) from an external chest strap. It
+never uses the wrist optical sensor. It is a wellness tool, not a medical
+device, and is not affiliated with Garmin, Polar, Wahoo, COROS or
+Intervals.icu.
+
+**Straps:** Polar H10 / H9 / Verity Sense, Garmin HRM-Pro / HRM-Dual, Wahoo
+TICKR. The strap must send RR intervals. BPM-only armbands (e.g. COROS HRM)
+show "No RR Intervals!".
+
+**Polar H10 setup (Polar Beat):**
+
+- *ANT+:* enable ANT+ transmission in the H10 settings, set TrueHRV sensor
+  mode to ANT+ Only (or Auto).
+- *BLE:* a H10 accepts one BLE connection by default. Enable Dual Bluetooth
+  in Polar Beat, or close Polar Beat, then set sensor mode to BLE Only (or
+  Auto). Menu names may vary by Beat version.
+
+**Morning protocol:** measure on waking, supine, same conditions daily.
+Duration 60 s (default), 90 s or 120 s. Answer the check-in and add any of
+the 8 tags. You need 4 valid days before advice appears.
+
+**Orthostatic test:** Supine (90 or 120 s) → 15 s stand-up → Standing (90 or
+120 s). TrueHRV records supine and standing rMSSD and HR, peak HR and ΔHR.
+ΔHR ≥ 25 bpm gives Amber. ΔHR ≥ 28 bpm with low ln(rMSSD) gives Red. Stop if
+you feel dizzy or faint.
+
+**Green / Amber / Red:** your 60-day normal range is the mean ± 0.5 SD of
+ln(rMSSD). Green = PROCEED (train as planned). Amber = REDUCE (low
+intensity). Red = REST. BUILDING = not enough days yet. Judge trends over several days, not
+a single reading. Readings above 10% artifacts are excluded from baselines.
+
+**Intervals.icu:** in Intervals.icu go to Settings → Developer Settings and
+create an API key. In the TrueHRV settings (Garmin Connect) enable Sync to
+Intervals.icu, paste the key and keep Athlete ID at 0 (or enter yours). Your
+phone must be connected to the watch. Unsynced days are sent in batch from
+the "Sync Intervals" menu item.
+
+**FIT:** up to 13 fields (0–12) are saved per test as a generic-sport activity.
+Turn it off with "Save FIT Activity".
+
+**Troubleshooting:** stuck on searching → wet the electrodes, check battery,
+close Polar Beat, try ANT+ or enable Dual Bluetooth. High artifacts → tighten
+the strap, stay still, try the Strict filter. Intervals pending → check the
+phone connection and the API key.

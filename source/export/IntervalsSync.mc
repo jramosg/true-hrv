@@ -5,13 +5,54 @@ import Toybox.StringUtil;
 import Toybox.System;
 
 class IntervalsSync {
+    private const MAX_BATCH = 15;
     private var _pendingDate as String = "";
     private var _callback as Method? = null;
+    private var _batchMode as Boolean = false;
+    private var _batchCount as Number = 0;
+    private var _inFlight as Boolean = false;
 
     public function initialize() {
     }
 
     public function syncRecord(rec as HrvModels.DailyRecord, callback as Method?) as Boolean {
+        if (_inFlight) {
+            return false;
+        }
+        _batchCount = 0;
+        return startUpload(rec, callback, false);
+    }
+
+    public function syncNextUnsynced(callback as Method?) as Number {
+        if (_inFlight) {
+            return 1;
+        }
+        var pending = HistoryStore.getUnsynced();
+        if (pending.size() == 0) {
+            return 0;
+        }
+        _batchCount = 0;
+        var target = pending[pending.size() - 1];
+        if (startUpload(target, callback, true)) {
+            return pending.size();
+        }
+        return -1;
+    }
+
+    private function sanitizeAthleteId(rawId as String) as String {
+        var chars = rawId.toCharArray();
+        var clean = "";
+        for (var i = 0; i < chars.size(); i++) {
+            var code = chars[i].toNumber();
+            var ok = (code >= 48 && code <= 57) || (code >= 65 && code <= 90) || (code >= 97 && code <= 122);
+            if (ok) {
+                clean += chars[i].toString();
+            }
+        }
+        return (clean.length() > 0) ? clean : "0";
+    }
+
+    private function startUpload(rec as HrvModels.DailyRecord, callback as Method?, batchMode as Boolean) as Boolean {
         if (!AppConfig.isIntervalsEnabled()) {
             return false;
         }
@@ -24,7 +65,7 @@ class IntervalsSync {
             return false;
         }
 
-        var athleteId = AppConfig.getIntervalsAthleteId();
+        var athleteId = sanitizeAthleteId(AppConfig.getIntervalsAthleteId());
         var url = "https://intervals.icu/api/v1/athlete/" + athleteId + "/wellness/" + rec.date;
 
         var rawCreds = "API_KEY:" + apiKey;
@@ -78,6 +119,7 @@ class IntervalsSync {
 
         _pendingDate = rec.date;
         _callback = callback;
+        _batchMode = batchMode;
 
         var options = {
             :method => Communications.HTTP_REQUEST_METHOD_PUT,
@@ -88,31 +130,41 @@ class IntervalsSync {
             :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON
         };
 
+        _inFlight = true;
         try {
             Communications.makeWebRequest(url, payload, options, method(:onWebResponse));
             return true;
         } catch (ex) {
+            _inFlight = false;
+            _batchMode = false;
+            _pendingDate = "";
             return false;
         }
     }
 
-    public function syncNextUnsynced(callback as Method?) as Number {
-        var pending = HistoryStore.getUnsynced();
-        if (pending.size() == 0) {
-            return 0;
-        }
-        var target = pending[pending.size() - 1];
-        if (syncRecord(target, callback)) {
-            return pending.size();
-        }
-        return -1;
-    }
-
     public function onWebResponse(responseCode as Number, data as Dictionary or String or Null) as Void {
+        var pendingDate = _pendingDate;
+        _pendingDate = "";
+        _inFlight = false;
+
         var ok = (responseCode == 200 || responseCode == 201 || responseCode == 204);
-        if (ok && _pendingDate.length() > 0) {
-            HistoryStore.markSynced(_pendingDate);
+        var marked = true;
+        if (ok && pendingDate.length() > 0) {
+            marked = HistoryStore.markSynced(pendingDate);
         }
+
+        _batchCount += 1;
+        if (ok && marked && _batchMode && _batchCount < MAX_BATCH) {
+            var remaining = HistoryStore.getUnsynced();
+            if (remaining.size() > 0) {
+                var nextRec = remaining[remaining.size() - 1];
+                if (!nextRec.date.equals(pendingDate) && startUpload(nextRec, _callback, true)) {
+                    return;
+                }
+            }
+        }
+
+        _batchMode = false;
         var cb = _callback;
         if (cb != null) {
             cb.invoke(ok);
