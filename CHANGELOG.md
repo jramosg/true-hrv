@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Masked all ANT+ payload bytes with `& 0xFF`, checked `MSG_ID_RF_EVENT`, cleared beat pairs on search dropouts, and handled `MSG_CODE_EVENT_CHANNEL_CLOSED` channel reopen.
 - Raised BLE missing-RR threshold from 5 to 15 packets and prevented `AUTO` mode from showing a terminal BLE error while ANT+ is still searching.
 - Stabilized the 3-second double-BACK cancel window in `MeasureView`.
+- Recent Readings (`HistoryView` / `HistoryDelegate`): pressing UP at the top of the list now returns to Trends and pressing DOWN at the bottom wraps to Home instead of trapping the user until BACK.
 
 ## [1.0.0] - 2026-11-26
 

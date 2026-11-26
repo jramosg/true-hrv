@@ -10,19 +10,23 @@ class HistoryView extends WatchUi.View {
         View.initialize();
     }
 
-    public function scrollDown() as Void {
+    public function scrollDown() as Boolean {
         var count = HistoryStore.loadAll().size();
         if (_offset + VISIBLE_ROWS < count) {
             _offset += 1;
             WatchUi.requestUpdate();
+            return true;
         }
+        return false;
     }
 
-    public function scrollUp() as Void {
+    public function scrollUp() as Boolean {
         if (_offset > 0) {
             _offset -= 1;
             WatchUi.requestUpdate();
+            return true;
         }
+        return false;
     }
 
     public function onUpdate(dc as Graphics.Dc) as Void {

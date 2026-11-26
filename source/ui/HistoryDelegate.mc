@@ -10,12 +10,16 @@ class HistoryDelegate extends WatchUi.BehaviorDelegate {
     }
 
     public function onNextPage() as Boolean {
-        _view.scrollDown();
+        if (!_view.scrollDown()) {
+            WatchUi.switchToView(new HomeView(), new HomeDelegate(), WatchUi.SLIDE_UP);
+        }
         return true;
     }
 
     public function onPreviousPage() as Boolean {
-        _view.scrollUp();
+        if (!_view.scrollUp()) {
+            WatchUi.switchToView(new TrendsView(), new TrendsDelegate(), WatchUi.SLIDE_DOWN);
+        }
         return true;
     }
 
