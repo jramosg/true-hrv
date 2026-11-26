@@ -1,0 +1,18 @@
+# Connect IQ signing keys & secrets (NEVER commit!)
+developer_key.*
+*.der
+*.pem
+*.key
+
+# Build outputs
+bin/
+*.prg
+*.prg.debug.xml
+*.iq
+mir/
+
+# OS & IDE files
+.DS_Store
+.idea/
+__pycache__/
+*.pyc

@@ -1,0 +1,62 @@
+<resources>
+    <settings>
+        <setting propertyKey="@Properties.protocolType" title="@Strings.SetProtocolType">
+            <settingConfig type="list">
+                <listEntry value="0">@Strings.SetProtoMorning</listEntry>
+                <listEntry value="1">@Strings.SetProtoOrtho</listEntry>
+            </settingConfig>
+        </setting>
+        <setting propertyKey="@Properties.measureDurationSec" title="@Strings.SetMeasureDuration">
+            <settingConfig type="list">
+                <listEntry value="60">@Strings.SetDur60</listEntry>
+                <listEntry value="90">@Strings.SetDur90</listEntry>
+                <listEntry value="120">@Strings.SetDur120</listEntry>
+            </settingConfig>
+        </setting>
+        <setting propertyKey="@Properties.orthoPhaseSec" title="@Strings.SetOrthoPhase">
+            <settingConfig type="list">
+                <listEntry value="90">@Strings.SetOrtho90</listEntry>
+                <listEntry value="120">@Strings.SetOrtho120</listEntry>
+            </settingConfig>
+        </setting>
+        <setting propertyKey="@Properties.warmupSec" title="@Strings.SetWarmup">
+            <settingConfig type="list">
+                <listEntry value="0">@Strings.SetWarmup0</listEntry>
+                <listEntry value="10">@Strings.SetWarmup10</listEntry>
+                <listEntry value="15">@Strings.SetWarmup15</listEntry>
+            </settingConfig>
+        </setting>
+        <setting propertyKey="@Properties.sensorMode" title="@Strings.SetSensorMode">
+            <settingConfig type="list">
+                <listEntry value="0">@Strings.SetModeAuto</listEntry>
+                <listEntry value="1">@Strings.SetModeAnt</listEntry>
+                <listEntry value="2">@Strings.SetModeBle</listEntry>
+            </settingConfig>
+        </setting>
+        <setting propertyKey="@Properties.artifactThresholdPct" title="@Strings.SetArtifactFilter">
+            <settingConfig type="list">
+                <listEntry value="15">@Strings.SetArtStrict</listEntry>
+                <listEntry value="20">@Strings.SetArtNormal</listEntry>
+                <listEntry value="25">@Strings.SetArtLenient</listEntry>
+            </settingConfig>
+        </setting>
+        <setting propertyKey="@Properties.guidedBreathing" title="@Strings.SetGuidedBreathing">
+            <settingConfig type="boolean"/>
+        </setting>
+        <setting propertyKey="@Properties.saveFitActivity" title="@Strings.SetSaveFit">
+            <settingConfig type="boolean"/>
+        </setting>
+        <setting propertyKey="@Properties.intervalsEnabled" title="@Strings.SetIntervalsEnabled">
+            <settingConfig type="boolean"/>
+        </setting>
+        <setting propertyKey="@Properties.intervalsAthleteId" title="@Strings.SetIntervalsAthleteId">
+            <settingConfig type="alphaNumeric"/>
+        </setting>
+        <setting propertyKey="@Properties.intervalsApiKey" title="@Strings.SetIntervalsApiKey">
+            <settingConfig type="alphaNumeric"/>
+        </setting>
+        <setting propertyKey="@Properties.licenseKey" title="@Strings.SetLicenseKey">
+            <settingConfig type="alphaNumeric"/>
+        </setting>
+    </settings>
+</resources>

@@ -1,0 +1,166 @@
+import Toybox.Lang;
+import Toybox.WatchUi;
+
+module SettingsMenu {
+    function createMenu() as WatchUi.Menu2 {
+        var menu = new WatchUi.Menu2({ :title => WatchUi.loadResource(Rez.Strings.MenuTitle) as String });
+
+        menu.addItem(new WatchUi.MenuItem(
+            WatchUi.loadResource(Rez.Strings.MenuProtocol) as String,
+            protocolLabel(AppConfig.getProtocolType()),
+            :protocol,
+            null
+        ));
+        menu.addItem(new WatchUi.MenuItem(
+            WatchUi.loadResource(Rez.Strings.MenuDuration) as String,
+            AppConfig.getMeasureDurationSec().toString() + " s",
+            :duration,
+            null
+        ));
+        menu.addItem(new WatchUi.MenuItem(
+            WatchUi.loadResource(Rez.Strings.MenuOrthoPhase) as String,
+            orthoLabel(AppConfig.getOrthoPhaseSec()),
+            :ortho_phase,
+            null
+        ));
+        menu.addItem(new WatchUi.MenuItem(
+            WatchUi.loadResource(Rez.Strings.MenuWarmup) as String,
+            AppConfig.getWarmupSec().toString() + " s",
+            :warmup,
+            null
+        ));
+        menu.addItem(new WatchUi.MenuItem(
+            WatchUi.loadResource(Rez.Strings.MenuSensorMode) as String,
+            sensorModeLabel(AppConfig.getSensorMode()),
+            :sensor_mode,
+            null
+        ));
+        menu.addItem(new WatchUi.MenuItem(
+            WatchUi.loadResource(Rez.Strings.MenuArtifact) as String,
+            AppConfig.getArtifactThresholdPct().toString() + "%",
+            :artifact,
+            null
+        ));
+        menu.addItem(new WatchUi.ToggleMenuItem(
+            WatchUi.loadResource(Rez.Strings.MenuBreathing) as String,
+            null,
+            :breathing,
+            AppConfig.isGuidedBreathing(),
+            null
+        ));
+        menu.addItem(new WatchUi.ToggleMenuItem(
+            WatchUi.loadResource(Rez.Strings.MenuSaveFit) as String,
+            null,
+            :save_fit,
+            AppConfig.isSaveFitActivity(),
+            null
+        ));
+        menu.addItem(new WatchUi.MenuItem(
+            WatchUi.loadResource(Rez.Strings.MenuSyncNow) as String,
+            null,
+            :sync_now,
+            null
+        ));
+        menu.addItem(new WatchUi.MenuItem(
+            WatchUi.loadResource(Rez.Strings.MenuForgetSensor) as String,
+            null,
+            :forget_sensor,
+            null
+        ));
+
+        return menu;
+    }
+
+    function protocolLabel(proto as Number) as String {
+        return (proto == HrvModels.PROTOCOL_ORTHO)
+            ? (WatchUi.loadResource(Rez.Strings.SetProtoOrtho) as String)
+            : (WatchUi.loadResource(Rez.Strings.SetProtoMorning) as String);
+    }
+
+    function orthoLabel(sec as Number) as String {
+        return (sec == 90)
+            ? (WatchUi.loadResource(Rez.Strings.SetOrtho90) as String)
+            : (WatchUi.loadResource(Rez.Strings.SetOrtho120) as String);
+    }
+
+    function sensorModeLabel(mode as Number) as String {
+        if (mode == HrvModels.SENSOR_ANT) { return WatchUi.loadResource(Rez.Strings.SetModeAnt) as String; }
+        if (mode == HrvModels.SENSOR_BLE) { return WatchUi.loadResource(Rez.Strings.SetModeBle) as String; }
+        return WatchUi.loadResource(Rez.Strings.SetModeAuto) as String;
+    }
+}
+
+class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
+    private var _sync as IntervalsSync;
+    private var _syncItem as WatchUi.MenuItem? = null;
+
+    public function initialize() {
+        Menu2InputDelegate.initialize();
+        _sync = new IntervalsSync();
+    }
+
+    public function onSelect(item as WatchUi.MenuItem) as Void {
+        var id = item.getId();
+
+        if (id == :protocol) {
+            var nextP = (AppConfig.getProtocolType() == HrvModels.PROTOCOL_MORNING)
+                ? HrvModels.PROTOCOL_ORTHO : HrvModels.PROTOCOL_MORNING;
+            AppConfig.setProp("protocolType", nextP);
+            item.setSubLabel(SettingsMenu.protocolLabel(nextP));
+        } else if (id == :duration) {
+            var d = AppConfig.getMeasureDurationSec();
+            var nextD = (d == 60) ? 90 : ((d == 90) ? 120 : 60);
+            AppConfig.setProp("measureDurationSec", nextD);
+            item.setSubLabel(nextD.toString() + " s");
+        } else if (id == :ortho_phase) {
+            var o = AppConfig.getOrthoPhaseSec();
+            var nextO = (o == 90) ? 120 : 90;
+            AppConfig.setProp("orthoPhaseSec", nextO);
+            item.setSubLabel(SettingsMenu.orthoLabel(nextO));
+        } else if (id == :warmup) {
+            var w = AppConfig.getWarmupSec();
+            var nextW = (w == 0) ? 10 : ((w == 10) ? 15 : 0);
+            AppConfig.setProp("warmupSec", nextW);
+            item.setSubLabel(nextW.toString() + " s");
+        } else if (id == :sensor_mode) {
+            var m = (AppConfig.getSensorMode() + 1) % 3;
+            AppConfig.setProp("sensorMode", m);
+            item.setSubLabel(SettingsMenu.sensorModeLabel(m));
+        } else if (id == :artifact) {
+            var a = AppConfig.getArtifactThresholdPct();
+            var nextA = (a == 15) ? 20 : ((a == 20) ? 25 : 15);
+            AppConfig.setProp("artifactThresholdPct", nextA);
+            item.setSubLabel(nextA.toString() + "%");
+        } else if (id == :breathing && item instanceof WatchUi.ToggleMenuItem) {
+            AppConfig.setProp("guidedBreathing", (item as WatchUi.ToggleMenuItem).isEnabled());
+        } else if (id == :save_fit && item instanceof WatchUi.ToggleMenuItem) {
+            AppConfig.setProp("saveFitActivity", (item as WatchUi.ToggleMenuItem).isEnabled());
+        } else if (id == :sync_now) {
+            _syncItem = item;
+            var res = _sync.syncNextUnsynced(method(:onSyncComplete));
+            if (res == 0) {
+                item.setSubLabel(WatchUi.loadResource(Rez.Strings.MenuSyncNone) as String);
+            } else if (res < 0) {
+                item.setSubLabel(WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String);
+            } else {
+                item.setSubLabel("...");
+            }
+        } else if (id == :forget_sensor) {
+            AppConfig.clearPreferredSensors();
+            item.setSubLabel(WatchUi.loadResource(Rez.Strings.MenuSensorCleared) as String);
+        }
+    }
+
+    public function onSyncComplete(ok as Boolean) as Void {
+        var si = _syncItem;
+        if (si != null) {
+            si.setSubLabel(ok
+                ? (WatchUi.loadResource(Rez.Strings.MenuSyncOk) as String)
+                : (WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String));
+        }
+    }
+
+    public function onBack() as Void {
+        WatchUi.popView(WatchUi.SLIDE_RIGHT);
+    }
+}

@@ -1,0 +1,181 @@
+<resources>
+    <strings>
+        <string id="AppName">TrueHRV</string>
+
+        <!-- FIT Contributor labels -->
+        <string id="FitRmssdLabel">HRV rMSSD</string>
+        <string id="FitLnRmssdLabel">ln(rMSSD)</string>
+        <string id="FitScoreLabel">HRV Score</string>
+        <string id="FitRhrLabel">Resting HR</string>
+        <string id="FitSdnnLabel">SDNN</string>
+        <string id="FitPnn50Label">pNN50</string>
+        <string id="FitArtifactLabel">Artifacts</string>
+        <string id="FitReadinessLabel">Readiness</string>
+        <string id="FitRrChartTitle">Beat-to-Beat RR</string>
+        <string id="FitRrLabel">RR Interval</string>
+        <string id="FitStandRmssdLabel">Stand rMSSD</string>
+        <string id="FitStandHrLabel">Stand HR</string>
+        <string id="FitPeakHrLabel">Peak Stand HR</string>
+        <string id="FitDeltaHrLabel">Ortho Delta HR</string>
+        <string id="UnitMs">ms</string>
+        <string id="UnitLn">ln</string>
+        <string id="UnitPts">pts</string>
+        <string id="UnitBpm">bpm</string>
+        <string id="UnitPct">%</string>
+        <string id="UnitLevel">lvl</string>
+
+        <!-- Settings -->
+        <string id="SetProtocolType">Test Protocol</string>
+        <string id="SetProtoMorning">Morning HRV</string>
+        <string id="SetProtoOrtho">Orthostatic Test</string>
+        <string id="SetOrthoPhase">Ortho Phase Length</string>
+        <string id="SetOrtho90">90s + 90s</string>
+        <string id="SetOrtho120">120s + 120s</string>
+        <string id="SetMeasureDuration">Measurement Duration</string>
+        <string id="SetDur60">60 seconds</string>
+        <string id="SetDur90">90 seconds</string>
+        <string id="SetDur120">120 seconds</string>
+        <string id="SetWarmup">Stabilization Warmup</string>
+        <string id="SetWarmup0">None (0 s)</string>
+        <string id="SetWarmup10">10 seconds</string>
+        <string id="SetWarmup15">15 seconds</string>
+        <string id="SetSensorMode">External Sensor Mode</string>
+        <string id="SetModeAuto">Auto (ANT+ &amp; BLE)</string>
+        <string id="SetModeAnt">ANT+ Only</string>
+        <string id="SetModeBle">BLE Only</string>
+        <string id="SetArtifactFilter">Artifact Filter</string>
+        <string id="SetArtStrict">Strict (15%)</string>
+        <string id="SetArtNormal">Normal (20%)</string>
+        <string id="SetArtLenient">Lenient (25%)</string>
+        <string id="SetGuidedBreathing">Guided Breathing (6/min)</string>
+        <string id="SetSaveFit">Save FIT Activity</string>
+        <string id="SetIntervalsEnabled">Sync to Intervals.icu</string>
+        <string id="SetIntervalsAthleteId">Intervals.icu Athlete ID (0=self)</string>
+        <string id="SetIntervalsApiKey">Intervals.icu API Key</string>
+        <string id="SetLicenseKey">Pro License Key (Optional)</string>
+
+        <!-- Advice -->
+        <string id="AdviceBuildingTitle">BUILDING</string>
+        <string id="AdviceGreenTitle">PROCEED</string>
+        <string id="AdviceAmberTitle">REDUCE</string>
+        <string id="AdviceRedTitle">REST</string>
+        <string id="AdviceBuildingDesc">Need 4+ days to build baseline</string>
+        <string id="AdviceGreenDesc">Train as planned today</string>
+        <string id="AdviceAmberDesc">Opt for low intensity today</string>
+        <string id="AdviceRedDesc">Prioritize rest and recovery</string>
+
+        <!-- Signal Quality -->
+        <string id="QualityGood">Good</string>
+        <string id="QualityFair">Fair</string>
+        <string id="QualityPoor">Poor</string>
+
+        <!-- Glance & Home -->
+        <string id="GlanceReady">Ready to measure</string>
+        <string id="ProtoMorningShort">MORNING</string>
+        <string id="ProtoOrthoShort">ORTHO</string>
+        <string id="HomeStartCue">START: Measure</string>
+        <string id="HomeNoData">No readings yet</string>
+        <string id="HomeNoDataSub">Pair chest strap &amp; press START</string>
+        <string id="HomeBaselineLabel">7d Base</string>
+        <string id="HomeNormalRange">Normal</string>
+        <string id="HomeDaysLabel">days</string>
+
+        <!-- Measure -->
+        <string id="MeasureSearching">Searching Strap</string>
+        <string id="MeasureSearchingHint">Wear Polar H10 / HRM (No wrist OHR)</string>
+        <string id="MeasureWarmup">Stabilizing</string>
+        <string id="MeasureHoldStill">Breathe normally, hold still</string>
+        <string id="MeasureRecording">Measuring HRV</string>
+        <string id="MeasureSupine">Supine Phase</string>
+        <string id="MeasureStandUp">STAND UP NOW</string>
+        <string id="MeasureStandPrompt">Stand calmly &amp; hold still</string>
+        <string id="MeasureStanding">Standing Phase</string>
+        <string id="MeasureInhale">Inhale</string>
+        <string id="MeasureExhale">Exhale</string>
+        <string id="MeasureErrNoRrTitle">No RR Intervals!</string>
+        <string id="MeasureErrNoRrDesc">Sensor sends BPM only (e.g. COROS)</string>
+        <string id="MeasureCancelConfirm">Press BACK again to cancel</string>
+        <string id="MeasureBeats">beats</string>
+        <string id="MeasureArtifacts">art</string>
+
+        <!-- Questionnaire -->
+        <string id="QuestTitle">Check-In</string>
+        <string id="QuestSleep">Sleep Quality</string>
+        <string id="QuestFatigue">Fatigue</string>
+        <string id="QuestSoreness">Muscle Soreness</string>
+        <string id="QuestStress">Life Stress</string>
+        <string id="QuestCondition">Physical Readiness</string>
+        <string id="QuestTagsTitle">Lifestyle Tags</string>
+        <string id="QuestHint">UP/DN change • SELECT next</string>
+        <string id="QuestSkip">BACK skip</string>
+        <string id="ScaleVeryLow">Very Low</string>
+        <string id="ScaleLow">Low</string>
+        <string id="ScaleModerate">Moderate</string>
+        <string id="ScaleHigh">High</string>
+        <string id="ScaleVeryHigh">Very High</string>
+        <string id="SleepVeryPoor">Very Poor</string>
+        <string id="SleepPoor">Poor</string>
+        <string id="SleepOk">Average</string>
+        <string id="SleepGood">Good</string>
+        <string id="SleepGreat">Great</string>
+        <string id="TagAlcohol">Alcohol</string>
+        <string id="TagTravel">Travel</string>
+        <string id="TagSick">Sick / Unwell</string>
+        <string id="TagHardTrain">Hard Session Yesterday</string>
+        <string id="TagLateMeal">Late Meal</string>
+        <string id="TagCaffeine">Late Caffeine</string>
+        <string id="TagInjury">Injury / Pain</string>
+        <string id="TagCycle">Menstrual Cycle</string>
+        <string id="TagDone">Save &amp; Finish</string>
+
+        <!-- Summary -->
+        <string id="SummaryTitle">Morning Summary</string>
+        <string id="SummaryDetailsTitle">Session Details</string>
+        <string id="SummaryLnRmssd">ln(rMSSD)</string>
+        <string id="SummaryBaseline7d">7d Baseline</string>
+        <string id="SummaryNormal60d">60d Range</string>
+        <string id="SummarySdnn">SDNN</string>
+        <string id="SummaryPnn50">pNN50</string>
+        <string id="SummaryQuality">Quality</string>
+        <string id="SummaryTags">Tags</string>
+        <string id="SummarySensor">Sensor</string>
+        <string id="SummaryFitSaved">FIT: Saved</string>
+        <string id="SummaryFitOff">FIT: Off</string>
+        <string id="SummarySynced">Intervals: Synced</string>
+        <string id="SummaryNotSynced">Intervals: Off</string>
+        <string id="SummarySyncPending">Intervals: Pending</string>
+        <string id="SummaryOrthoTitle">Orthostatic Test</string>
+        <string id="SummarySupine">Supine</string>
+        <string id="SummaryStanding">Standing</string>
+        <string id="SummaryPeakHr">Peak HR</string>
+        <string id="SummaryDeltaHr">Delta HR</string>
+        <string id="SummaryOrthoRatio">Stand/Sup</string>
+
+        <!-- Trends & History -->
+        <string id="TrendsTitle">14d HRV Trend</string>
+        <string id="TrendsNoData">Record 2+ days for trends</string>
+        <string id="TrendsBase7d">7d</string>
+        <string id="TrendsRange">Norm</string>
+        <string id="HistoryTitle">Recent Readings</string>
+        <string id="HistoryEmpty">No history recorded yet</string>
+
+        <!-- Menu -->
+        <string id="MenuTitle">TrueHRV Settings</string>
+        <string id="MenuProtocol">Protocol</string>
+        <string id="MenuOrthoPhase">Ortho Phase</string>
+        <string id="MenuDuration">Duration</string>
+        <string id="MenuWarmup">Warmup</string>
+        <string id="MenuSensorMode">Sensor Protocol</string>
+        <string id="MenuArtifact">Artifact Filter</string>
+        <string id="MenuBreathing">Guided Breathing</string>
+        <string id="MenuSaveFit">Save FIT Activity</string>
+        <string id="MenuSyncNow">Sync Intervals.icu</string>
+        <string id="MenuForgetSensor">Forget Paired Sensor</string>
+        <string id="MenuOn">On</string>
+        <string id="MenuOff">Off</string>
+        <string id="MenuSyncOk">Synced!</string>
+        <string id="MenuSyncFail">Sync error</string>
+        <string id="MenuSyncNone">All synced</string>
+        <string id="MenuSensorCleared">Cleared</string>
+    </strings>
+</resources>
