@@ -1,6 +1,7 @@
 # TrueHRV — HRV Matutino y Test Ortostático para Garmin (ANT+ / BLE)
 
 [![CI](https://github.com/jramosg/true-hrv/actions/workflows/ci.yml/badge.svg)](https://github.com/jramosg/true-hrv/actions/workflows/ci.yml)
+[![Garmin Connect IQ Store](https://img.shields.io/badge/Garmin%20Connect%20IQ-TrueHRV-007CC3?logo=garmin&logoColor=white)](https://apps.garmin.com/apps/8f60d99a-c554-4e6e-b13f-8e735cd04f2c)
 
 ![TrueHRV Banner](store/hero_image_1440x720.jpg)
 
@@ -39,6 +40,7 @@
 
 ## Documentación y recursos de la Store
 
+- **Garmin Connect IQ Store:** [Descargar TrueHRV en Connect IQ Store](https://apps.garmin.com/apps/8f60d99a-c554-4e6e-b13f-8e735cd04f2c)
 - **Guía del atleta:** [docs/USER_GUIDE.md](docs/USER_GUIDE.md)
 - **Arquitectura técnica:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - **Política de privacidad (EN/ES):** [PRIVACY.md](PRIVACY.md) y web lista para GitHub Pages en [docs/index.html](docs/index.html)

@@ -65,6 +65,7 @@ if [[ "$MODE" == "export" ]]; then
         -r \
         -w
     echo "OK: Paquete Connect IQ Store generado en $IQ_PATH"
+    echo "Connect IQ Store: https://apps.garmin.com/apps/8f60d99a-c554-4e6e-b13f-8e735cd04f2c"
 else
     PRG_PATH="$OUT_DIR/TrueHRV-${DEVICE}.prg"
     echo "Compilando para dispositivo '$DEVICE' usando SDK $SDK_DIR ..."

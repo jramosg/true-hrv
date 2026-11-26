@@ -26,6 +26,7 @@ Garmin, Polar, Wahoo, COROS ni Intervals.icu.
 ## 1. Qué necesitas
 
 - Un reloj Garmin compatible (Connect IQ 3.2.0 o superior).
+- La app **TrueHRV** instalada desde [Garmin Connect IQ Store](https://apps.garmin.com/apps/8f60d99a-c554-4e6e-b13f-8e735cd04f2c).
 - Una **banda pectoral que envíe intervalos RR** por ANT+ o Bluetooth LE:
   Polar H10 / H9 / Verity Sense, Garmin HRM-Pro / HRM-Dual, Wahoo TICKR.
 - TrueHRV **no usa el sensor óptico de la muñeca**. No hay modo alternativo.
@@ -298,6 +299,8 @@ reloj, banda y versión de TrueHRV (1.0.1).
 never uses the wrist optical sensor. It is a wellness tool, not a medical
 device, and is not affiliated with Garmin, Polar, Wahoo, COROS or
 Intervals.icu.
+
+**Install:** [Garmin Connect IQ Store](https://apps.garmin.com/apps/8f60d99a-c554-4e6e-b13f-8e735cd04f2c).
 
 **Straps:** Polar H10 / H9 / Verity Sense, Garmin HRM-Pro / HRM-Dual, Wahoo
 TICKR. The strap must send RR intervals. BPM-only armbands (e.g. COROS HRM)
