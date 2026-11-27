@@ -1,0 +1,33 @@
+# Python bytecode
+__pycache__/
+*.pyc
+
+# Generated study JSON & intermediate reports (keep **/results/ tracked)
+out/
+results*.json
+agg_*.json
+*_agg.json
+sweep.json
+sweep2.json
+filter-validation/*_groups.txt
+filter-validation/*_patched_worse_than_*.txt
+filter-validation/report_tables.md
+filter-validation/report_regressions.md
+filter-validation/report_leaks.md
+
+# Connect IQ simulator build & run artifacts
+bin/
+*.prg
+*.prg.debug.xml
+*.raw
+proj-*/
+gen/
+internal-mir/
+external-mir/
+simulator-harness/Sequences.mc
+simulator-harness/sim-*.txt
+simulator-harness/compare_report.txt
+
+# Local plots & OS metadata
+real-data/*.png
+.DS_Store

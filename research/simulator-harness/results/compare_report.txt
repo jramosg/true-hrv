@@ -1,0 +1,107 @@
+--- fenix7pro / new: simulator vs NewPort (float32) ---
+runs=36  int fields 216/216  verdict strings 36/36  rMSSD printed 36/36  rMSSD float32-hex bit-exact 36/36  rMSSD max abs=0.000e+00 rel=0.000e+00
+max |sim(%.6f print) - port|: rmssd=4.8e-07  ln=5.0e-07  score=5.0e-07  rhr=5.0e-07  sdnn=4.9e-07  pnn50=4.9e-07  meanRr=4.8e-07  artPct=4.9e-07  live=4.8e-07  lastRr=5.0e-07
+
+--- fenix7pro / prev: simulator vs PrevPort (float32) ---
+runs=36  int fields 216/216  verdict strings 36/36  rMSSD printed 36/36  rMSSD float32-hex bit-exact 36/36  rMSSD max abs=0.000e+00 rel=0.000e+00
+max |sim(%.6f print) - port|: rmssd=4.8e-07  ln=5.0e-07  score=5.0e-07  rhr=5.0e-07  sdnn=4.9e-07  pnn50=4.9e-07  meanRr=4.8e-07  artPct=4.9e-07  live=4.8e-07  lastRr=5.0e-07
+
+--- fenix7pro / legacy: simulator vs LegacyPort (float32) ---
+runs=36  int fields 216/216  verdict strings 36/36  rMSSD printed 36/36  rMSSD float32-hex bit-exact 36/36  rMSSD max abs=0.000e+00 rel=0.000e+00
+max |sim(%.6f print) - port|: rmssd=4.9e-07  ln=5.0e-07  score=4.9e-07  rhr=5.0e-07  sdnn=4.9e-07  pnn50=5.0e-07  meanRr=4.8e-07  artPct=4.9e-07  live=4.9e-07  lastRr=5.0e-07
+
+--- fr245 / new: simulator vs NewPort (float32) ---
+runs=36  int fields 216/216  verdict strings 36/36  rMSSD printed 36/36  rMSSD float32-hex bit-exact 36/36  rMSSD max abs=0.000e+00 rel=0.000e+00
+max |sim(%.6f print) - port|: rmssd=4.8e-07  ln=5.0e-07  score=5.0e-07  rhr=5.0e-07  sdnn=4.9e-07  pnn50=4.9e-07  meanRr=4.8e-07  artPct=4.9e-07  live=4.8e-07  lastRr=5.0e-07
+
+--- fr245 / prev: simulator vs PrevPort (float32) ---
+runs=36  int fields 216/216  verdict strings 36/36  rMSSD printed 36/36  rMSSD float32-hex bit-exact 36/36  rMSSD max abs=0.000e+00 rel=0.000e+00
+max |sim(%.6f print) - port|: rmssd=4.8e-07  ln=5.0e-07  score=5.0e-07  rhr=5.0e-07  sdnn=4.9e-07  pnn50=4.9e-07  meanRr=4.8e-07  artPct=4.9e-07  live=4.8e-07  lastRr=5.0e-07
+
+--- fr245 / legacy: simulator vs LegacyPort (float32) ---
+runs=36  int fields 216/216  verdict strings 36/36  rMSSD printed 36/36  rMSSD float32-hex bit-exact 36/36  rMSSD max abs=0.000e+00 rel=0.000e+00
+max |sim(%.6f print) - port|: rmssd=4.9e-07  ln=5.0e-07  score=4.9e-07  rhr=5.0e-07  sdnn=4.9e-07  pnn50=5.0e-07  meanRr=4.8e-07  artPct=4.9e-07  live=4.9e-07  lastRr=5.0e-07
+
+--- fenix7pro / new: simulator vs NewPort (float64) ---
+runs=36  int fields 216/216  verdict strings 36/36  rMSSD printed 8/36  rMSSD float32-hex bit-exact 14/36  rMSSD max abs=1.532e-05 rel=3.067e-07
+max |sim(%.6f print) - port|: rmssd=1.6e-05  ln=5.5e-07  score=9.1e-07  rhr=3.6e-05  sdnn=3.2e-05  pnn50=4.2e-06  meanRr=5.9e-04  artPct=6.9e-07  live=1.6e-05  lastRr=1.2e-05
+
+ALL float32 sim-vs-port comparisons exact (ints, verdicts, rMSSD hex): True
+
+fenix7pro vs fr245 identical output lines (new): 147/147
+fenix7pro vs fr245 identical output lines (prev): 147/147
+fenix7pro vs fr245 identical output lines (legacy): 147/147
+
+=== GATE EFFECT (simulator output, fenix7pro): prev filter vs patched filter ===
+sequence           thr | prev v/a  rMSSD     | new v/a   rMSSD     |    beats | differing beat indices (prev->new)
+paced_clean         15 | 300/0        95.661 | 300/0        95.661 |        0 | 
+paced_clean         20 | 300/0        95.661 | 300/0        95.661 |        0 | 
+paced_clean         25 | 300/0        95.661 | 300/0        95.661 |        0 | 
+spont_clean         15 | 300/0        55.730 | 300/0        55.730 |        0 | 
+spont_clean         20 | 300/0        55.730 | 300/0        55.730 |        0 | 
+spont_clean         25 | 300/0        55.730 | 300/0        55.730 |        0 | 
+lowhrv_clean        15 | 250/0        11.686 | 250/0        11.686 |        0 | 
+lowhrv_clean        20 | 250/0        11.686 | 250/0        11.686 |        0 | 
+lowhrv_clean        25 | 250/0        11.686 | 250/0        11.686 |        0 | 
+paced_artifacts     15 | 340/20      124.369 | 340/20      124.369 |        0 | 
+paced_artifacts     20 | 344/16      124.741 | 344/16      124.741 |        0 | 
+paced_artifacts     25 | 344/16      124.926 | 344/16      124.926 |        0 | 
+spont_artifacts     15 | 375/21       55.845 | 375/21       55.845 |        0 | 
+spont_artifacts     20 | 376/20       56.802 | 376/20       56.802 |        0 | 
+spont_artifacts     25 | 376/20       56.802 | 376/20       56.802 |        0 | 
+lowhrv_artifacts    15 | 190/10       11.359 | 190/10       11.359 |        0 | 
+lowhrv_artifacts    20 | 190/10       11.359 | 190/10       11.359 |        0 | 
+lowhrv_artifacts    25 | 190/10       11.359 | 190/10       11.359 |        0 | 
+hr_step             15 | 177/3        39.003 | 177/3        39.003 |        0 | 
+hr_step             20 | 177/3        39.003 | 177/3        39.003 |        0 | 
+hr_step             25 | 177/3        39.003 | 177/3        39.003 |        0 | 
+ectopy_heavy        15 | 111/19       64.938 | 111/19       64.938 |        0 | 
+ectopy_heavy        20 | 113/17       69.803 | 113/17       69.803 |        0 | 
+ectopy_heavy        25 | 114/16       74.129 | 114/16       74.129 |        0 | 
+fast_startup_art    15 | 143/6        17.522 | 143/6        17.522 |        0 | 
+fast_startup_art    20 | 143/6        17.522 | 143/6        17.522 |        0 | 
+fast_startup_art    25 | 143/6        17.522 | 143/6        17.522 |        0 | 
+lowhrv_ectopics     15 | 283/17       26.290 | 281/19       14.586 |        4 | 55(1->0) 75(1->0) 95(1->0) 96(0->1)
+lowhrv_ectopics     20 | 286/14       39.152 | 285/15       32.742 |        3 | 115(1->0) 135(1->0) 136(0->1)
+lowhrv_ectopics     25 | 287/13       45.819 | 287/13       45.819 |        0 | 
+midhrv_gate         15 | 376/24       56.162 | 368/32       49.332 |       10 | 30(1->0) 43(1->0) 56(1->0) 186(1->0) 199(1->0) 200(0->1) 212(1->0) 303(1->0) 355(1->0) 368(1->0)
+midhrv_gate         20 | 382/18       64.896 | 379/21       58.141 |        9 | 69(1->0) 82(1->0) 83(0->1) 95(1->0) 121(1->0) 122(0->1) 160(1->0) 161(0->1) 225(1->0)
+midhrv_gate         25 | 382/18       64.896 | 382/18       64.113 |        2 | 121(1->0) 122(0->1)
+highrsa_ectopics    15 | 298/21      122.442 | 298/21      122.442 |        0 | 
+highrsa_ectopics    20 | 303/16      122.702 | 303/16      122.702 |        0 | 
+highrsa_ectopics    25 | 304/15      122.494 | 304/15      122.494 |        0 | 
+runs with any changed verdict: 5 of 36; total changed beats: 28
+
+=== madFrac coverage (port trace, thr=20, calls with winSize>=5) ===
+paced_clean        calls=295  madFrac<0.05:   0  >=0.05: 295  in[0.04,0.06]:   1  min/max 0.053/0.186
+spont_clean        calls=295  madFrac<0.05: 214  >=0.05:  81  in[0.04,0.06]: 216  min/max 0.022/0.068
+lowhrv_clean       calls=245  madFrac<0.05: 245  >=0.05:   0  in[0.04,0.06]:   0  min/max 0.005/0.015
+paced_artifacts    calls=351  madFrac<0.05:   0  >=0.05: 351  in[0.04,0.06]:   1  min/max 0.055/0.160
+spont_artifacts    calls=386  madFrac<0.05: 148  >=0.05: 238  in[0.04,0.06]: 259  min/max 0.022/0.076
+lowhrv_artifacts   calls=191  madFrac<0.05: 191  >=0.05:   0  in[0.04,0.06]:   0  min/max 0.003/0.011
+hr_step            calls=171  madFrac<0.05: 168  >=0.05:   3  in[0.04,0.06]:  29  min/max 0.012/0.054
+ectopy_heavy       calls=118  madFrac<0.05:   8  >=0.05: 110  in[0.04,0.06]:  15  min/max 0.020/0.130
+fast_startup_art   calls=140  madFrac<0.05: 140  >=0.05:   0  in[0.04,0.06]:   0  min/max 0.008/0.040
+lowhrv_ectopics    calls=292  madFrac<0.05: 292  >=0.05:   0  in[0.04,0.06]:   0  min/max 0.003/0.015
+midhrv_gate        calls=393  madFrac<0.05: 319  >=0.05:  74  in[0.04,0.06]: 129  min/max 0.011/0.084
+highrsa_ectopics   calls=307  madFrac<0.05:   0  >=0.05: 307  in[0.04,0.06]:   2  min/max 0.055/0.192
+
+negative control: new-port vs prev-sim: verdict strings differ in 5 of 36 runs
+negative control: prev-port vs new-sim: verdict strings differ in 5 of 36 runs
+negative control: new-port vs legacy-sim: verdict strings differ in 19 of 36 runs
+
+sim time/beat fenix7pro legacy 0.047 ms (49305 beats; host dependent, NOT watch time)
+sim time/beat fenix7pro prev   0.288 ms (49305 beats; host dependent, NOT watch time)
+sim time/beat fenix7pro new    0.326 ms (49305 beats; host dependent, NOT watch time)
+sim time/beat fr245     legacy 0.049 ms (49305 beats; host dependent, NOT watch time)
+sim time/beat fr245     prev   0.316 ms (49305 beats; host dependent, NOT watch time)
+sim time/beat fr245     new    0.330 ms (49305 beats; host dependent, NOT watch time)
+fenix7pro legacy VALMEM|before=35248|afterNew=35544|afterFeed=37496|afterResult=37976|valid=375|totalMem=8383928
+fenix7pro prev VALMEM|before=36416|afterNew=36856|afterFeed=38840|afterResult=39320|valid=376|totalMem=8383928
+fenix7pro new VALMEM|before=36424|afterNew=36864|afterFeed=38848|afterResult=39328|valid=376|totalMem=8383928
+fr245 legacy VALMEM|before=65400|afterNew=65696|afterFeed=67648|afterResult=68128|valid=375|totalMem=8383928
+fr245 prev VALMEM|before=67112|afterNew=67552|afterFeed=69536|afterResult=70016|valid=376|totalMem=8383928
+fr245 new VALMEM|before=67112|afterNew=67552|afterFeed=69536|afterResult=70016|valid=376|totalMem=8383928
+
+repo verify_project.RefHrvCalc (float64) vs sim-fenix7pro-new.txt: verdicts 36/36, artifactCount 36/36, rMSSD within 1e-3 ms 36/36
+repo verify_project.RefHrvCalc (float64) vs sim-fenix7pro-prev.txt: verdicts 31/36, artifactCount 32/36, rMSSD within 1e-3 ms 31/36

@@ -1,0 +1,6 @@
+[port in float64 vs RefHrvCalc (logic check)] streams x thr compared: 51480, beats: 11861064
+   diverging stream-runs: 0, differing accept/reject decisions: 0, rMSSD differing >1e-6 rel: 0, max rel rMSSD diff: 0
+   by family: {} examples: []
+[port in float32 vs RefHrvCalc (f32 effect)] streams x thr compared: 51480, beats: 11861064
+   diverging stream-runs: 20, differing accept/reject decisions: 84, rMSSD differing >1e-6 rel: 15, max rel rMSSD diff: 0.0363
+   by family: {'fuzz': 20} examples: [('fuzz', 25, 1, 149, 134.6586891638063, 134.79844665527344), ('fuzz', 25, 1, 31, 152.35265822389223, 152.3526611328125), ('fuzz', 20, 3, 509, 164.94694232401963, 165.67306518554688)]
