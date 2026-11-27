@@ -28,13 +28,13 @@ El resto de los módulos descritos (`AntHrmReceiver.mc`, `BleHrmReceiver.mc`, `S
 | Símbolo / Tipo | Significado | Unidad / Representación | Observaciones en Monkey C |
 |---|---|---|---|
 | $RR_i, r_i$ | Intervalo entre latidos R-R | ms | `Float` (IEEE-754 *float32*) `[HrvCalculator.mc:16,58]` |
-| $\text{HR}, \text{RHR}$ | Frecuencia cardiaca / FC en reposo | bpm | `Number` (`int32`) para FC instantánea; `Float` para $\text{RHR}$ `[HrvModels.mc:98,102-103]` |
+| $\mathrm{HR}, \mathrm{RHR}$ | Frecuencia cardiaca / FC en reposo | bpm | `Number` (`int32`) para FC instantánea; `Float` para $\mathrm{RHR}$ `[HrvModels.mc:98,102-103]` |
 | $\ln(\cdot)$ | Logaritmo natural (base $e$) | adimensional (`ln`) | `Math.ln(...).toFloat()` `[HrvCalculator.mc:208]` |
-| $\tau$ | Umbral relativo de artefactos del usuario | fracción $\in \{0.15, 0.20, 0.25\}$ | `artifactThresholdPct / 100.0f` `[HrvCalculator.mc:35]`, `[settings.xml:37-43]` |
+| $\tau$ | Umbral relativo de artefactos del usuario | fracción $\in \lbrace 0.15, 0.20, 0.25\rbrace$ | `artifactThresholdPct / 100.0f` `[HrvCalculator.mc:35]`, `[settings.xml:37-43]` |
 | `ts` | Marca temporal Unix | s | `Number` (`int32`, segundos desde 1970-01-01 UTC) `[HistoryStore.mc:39-48]`, `[HrvModels.mc:185-188]`, `[QuestionnaireDelegate.mc:82-83]` |
 | `date` | Clave de fecha civil local | `"YYYY-MM-DD"` | Derivada con `Gregorian.info(..., FORMAT_SHORT)` `[HistoryStore.mc:12-15]` |
 | `Float` / `Double` | Coma flotante en dispositivo | 32 bits / 64 bits | Toda la aritmética persistente y de acumulación usa `float32`; `Double` solo aparece de forma transitoria en `Math.pow` `[InsightsEngine.mc:88]` y en el retorno interno de `Math.sqrt` / `Math.ln` antes de `.toFloat()` |
-| $\text{clamp}(x, a, b)$ | Acotación cerrada $\min(\max(x, a), b)$ | misma que $x$ | `BaselineEngine.clampFloat` `[BaselineEngine.mc:12-16]` |
+| $\mathrm{clamp}(x, a, b)$ | Acotación cerrada $\min(\max(x, a), b)$ | misma que $x$ | `BaselineEngine.clampFloat` `[BaselineEngine.mc:12-16]` |
 
 ---
 
@@ -50,29 +50,45 @@ El receptor ANT+ abre un canal genérico pasivo de solo recepción (`Ant.CHANNEL
 |---|---|---|---|
 | `deviceType` (`DEVICE_TYPE_HRM`) | `120` | Perfil ANT+ Heart Rate Monitor | `[AntHrmReceiver.mc:5,35]` |
 | `radioFrequency` (`ANT_FREQUENCY`) | `57` | Frecuencia de canal 2457 MHz | `[AntHrmReceiver.mc:6,38]` |
-| `messagePeriod` (`MESSAGE_PERIOD`) | `8070` | Periodo de mensaje ($32768/8070 \approx 4.06\text{ Hz}$) | `[AntHrmReceiver.mc:7,37]` |
+| `messagePeriod` (`MESSAGE_PERIOD`) | `8070` | Periodo de mensaje ($32768/8070 \approx 4.06\,\mathrm{Hz}$) | `[AntHrmReceiver.mc:7,37]` |
 | `deviceNumber` | `preferredDeviceId` (`0` = comodín) | ID de sensor preferido almacenado o búsqueda abierta | `[AntHrmReceiver.mc:34]`, `[AppConfig.mc:102-111]` |
 | `transmissionType` | `0` | Comodín de tipo de transmisión | `[AntHrmReceiver.mc:36]` |
-| `searchTimeoutLowPriority` | `10` | Tiempo de búsqueda de baja prioridad (en unidades de 2.5 s del protocolo ANT+, $\equiv 25\text{ s}$) | `[AntHrmReceiver.mc:39]` |
+| `searchTimeoutLowPriority` | `10` | Tiempo de búsqueda de baja prioridad (en unidades de 2.5 s del protocolo ANT+, $\equiv 25\,\mathrm{s}$) | `[AntHrmReceiver.mc:39]` |
 | `searchThreshold` | `0` | Sin umbral de proximidad | `[AntHrmReceiver.mc:40]` |
 
 En cada paquete de difusión (`Ant.MSG_ID_BROADCAST_DATA`) de longitud $\ge 8$ bytes `[AntHrmReceiver.mc:93-94,122-125]`, el decodificador extrae cuatro campos enmascarando explícitamente cada octeto con `0xFF` (y eliminando el bit de alternancia de página en el bit 7 del byte 0) `[AntHrmReceiver.mc:141-144]`:
 
-- Página de datos: $\text{page} = \text{payload}[0] \mathbin{\&} \text{0x7F}$.
-- Instante del último latido (*heartbeat event time*, uint16 *little-endian*, resolución $1/1024\text{ s}$):
-  $$T_k = (\text{payload}[4] \mathbin{\&} \text{0xFF}) \mid ((\text{payload}[5] \mathbin{\&} \text{0xFF}) \ll 8)$$
-- Contador acumulado de latidos (uint8, módulo 256): $c_k = \text{payload}[6] \mathbin{\&} \text{0xFF}$.
-- Frecuencia cardiaca computada por el sensor: $\text{hrBpm} = \text{payload}[7] \mathbin{\&} \text{0xFF}$.
+- Página de datos: $\mathrm{page} = \mathrm{payload}[0] \;\mathrm{AND}\; \mathrm{0x7F}$.
+- Instante del último latido (*heartbeat event time*, uint16 *little-endian*, resolución $1/1024\,\mathrm{s}$): $T_k = (\mathrm{payload}[4] \;\mathrm{AND}\; \mathrm{0xFF}) \;\mathrm{OR}\; ((\mathrm{payload}[5] \;\mathrm{AND}\; \mathrm{0xFF}) \ll 8)$.
+- Contador acumulado de latidos (uint8, módulo 256): $c_k = \mathrm{payload}[6] \;\mathrm{AND}\; \mathrm{0xFF}$.
+- Frecuencia cardiaca computada por el sensor: $\mathrm{hrBpm} = \mathrm{payload}[7] \;\mathrm{AND}\; \mathrm{0xFF}$.
 
-El primer paquete recibido tras abrir o reconectar inicializa el estado $(\_lastBeatCount, \_lastBeatTime) \leftarrow (c_0, T_0)$ sin emitir intervalo RR `[AntHrmReceiver.mc:146-150]`. Para paquetes sucesivos, se calcula el incremento de latidos módulo 256: $\Delta c = (c_k - c_{k-1}) \mathbin{\&} \text{0xFF}$ `[AntHrmReceiver.mc:152-154]`:
+El primer paquete recibido tras abrir o reconectar inicializa el estado $(\_lastBeatCount, \_lastBeatTime) \leftarrow (c_0, T_0)$ sin emitir intervalo RR `[AntHrmReceiver.mc:146-150]`. Para paquetes sucesivos, se calcula el incremento de latidos módulo 256: $\Delta c = (c_k - c_{k-1}) \;\mathrm{AND}\; \mathrm{0xFF}$ `[AntHrmReceiver.mc:152-154]`:
 
 1. **Sin latido nuevo ($\Delta c = 0$):** el paquete se ignora sin actualizar el estado previo `[AntHrmReceiver.mc:156-158]`.
-2. **Latido consecutivo ($\Delta c = 1$):** la diferencia temporal compensa el desbordamiento (*rollover*) de 16 bits (cada $65536/1024 = 64\text{ s}$) mediante máscara `& 0xFFFF`, y se convierte a milisegundos `[AntHrmReceiver.mc:160-163]`:
-   $$RR_k = \bigl((T_k - T_{k-1}) \mathbin{\&} \text{0xFFFF}\bigr) \cdot \frac{1000.0}{1024.0} \quad [\text{ms}] \tag{1}$$
-   La resolución de cuantización es $1000/1024 \approx 0.9766\text{ ms}$.
-3. **Recuperación de un latido perdido en Página 4 ($\Delta c = 2 \land \text{page} = 4$):** según el perfil ANT+ HRM, la página 4 transporta en los bytes 2–3 el instante del penúltimo latido $T_{\text{mid}} = (\text{payload}[2] \mathbin{\&} \text{0xFF}) \mid ((\text{payload}[3] \mathbin{\&} \text{0xFF}) \ll 8)$ `[AntHrmReceiver.mc:164-166]`. Se reconstruyen secuencialmente ambos intervalos `[AntHrmReceiver.mc:167-172]`:
-   $$RR_1 = \bigl((T_{\text{mid}} - T_{k-1}) \mathbin{\&} \text{0xFFFF}\bigr) \cdot \frac{1000.0}{1024.0}, \qquad RR_2 = \bigl((T_k - T_{\text{mid}}) \mathbin{\&} \text{0xFFFF}\bigr) \cdot \frac{1000.0}{1024.0} \tag{2}$$
-4. **Pérdida irrecuperable ($\Delta c \ge 3$, o $\Delta c = 2 \land \text{page} \neq 4$):** se invoca `onAntBeatGap()` para señalizar una discontinuidad (*gap*) y romper la cadena de pares adyacentes de rMSSD `[AntHrmReceiver.mc:173-176]`.
+2. **Latido consecutivo ($\Delta c = 1$):** la diferencia temporal compensa el desbordamiento (*rollover*) de 16 bits (cada $65536/1024 = 64\,\mathrm{s}$) mediante máscara `& 0xFFFF`, y se convierte a milisegundos `[AntHrmReceiver.mc:160-163]`:
+
+**Ec. (1)** ($RR_k$ en ms)
+
+$$
+RR_k = ((T_k - T_{k-1}) \;\mathrm{AND}\; \mathrm{0xFFFF}) \cdot \frac{1000.0}{1024.0}
+$$
+
+La resolución de cuantización es $1000/1024 \approx 0.9766\,\mathrm{ms}$.
+
+3. **Recuperación de un latido perdido en Página 4 ($\Delta c = 2 \land \mathrm{page} = 4$):** según el perfil ANT+ HRM, la página 4 transporta en los bytes 2–3 el instante del penúltimo latido $T_{\mathrm{mid}} = (\mathrm{payload}[2] \;\mathrm{AND}\; \mathrm{0xFF}) \;\mathrm{OR}\; ((\mathrm{payload}[3] \;\mathrm{AND}\; \mathrm{0xFF}) \ll 8)$ `[AntHrmReceiver.mc:164-166]`. Se reconstruyen secuencialmente ambos intervalos `[AntHrmReceiver.mc:167-172]`:
+
+**Ec. (2)**
+
+$$
+RR_1 = ((T_{\mathrm{mid}} - T_{k-1}) \;\mathrm{AND}\; \mathrm{0xFFFF}) \cdot \frac{1000.0}{1024.0}
+$$
+
+$$
+RR_2 = ((T_k - T_{\mathrm{mid}}) \;\mathrm{AND}\; \mathrm{0xFFFF}) \cdot \frac{1000.0}{1024.0}
+$$
+
+4. **Pérdida irrecuperable ($\Delta c \ge 3$, o $\Delta c = 2 \land \mathrm{page} \neq 4$):** se invoca `onAntBeatGap()` para señalizar una discontinuidad (*gap*) y romper la cadena de pares adyacentes de rMSSD `[AntHrmReceiver.mc:173-176]`.
 
 En todos los casos con $\Delta c \ge 1$, al finalizar se actualiza $(\_lastBeatCount, \_lastBeatTime) \leftarrow (c_k, T_k)$ `[AntHrmReceiver.mc:178-179]`.
 
@@ -104,7 +120,11 @@ Si `!rrPresent` o no quedan al menos 2 bytes (`idx + 1 >= bytes.size()`), se inc
 
 Cuando hay datos RR, `_noRrPackets` se reinicia a `0` y un bucle extrae todos los pares de bytes restantes (*multi-RR* por notificación BLE), convirtiendo cada entero `uint16` *little-endian* (`1/1024 s`, misma resolución que ANT+) `[BleHrmReceiver.mc:267-275]`:
 
-$$RR = \bigl(\text{bytes}[\text{idx}] \mid (\text{bytes}[\text{idx}+1] \ll 8)\bigr) \cdot \frac{1000.0}{1024.0} \quad [\text{ms}] \tag{3}$$
+**Ec. (3)** ($RR$ en ms)
+
+$$
+RR = (\mathrm{bytes}[\mathrm{idx}] \;\mathrm{OR}\; (\mathrm{bytes}[\mathrm{idx}+1] \ll 8)) \cdot \frac{1000.0}{1024.0}
+$$
 
 Cada intervalo extraído invoca secuencialmente `_listener.onBleBeat(hrBpm, rrMs)` `[BleHrmReceiver.mc:274]`.
 
@@ -145,16 +165,16 @@ En la literatura coexisten dos grandes familias de corrección:
 
 ### 2.2 Filtro heredado (`main:source/hrv/HrvCalculator.mc`)
 
-El filtro heredado (versión previa conservada en la rama `main`) mantiene un arreglo de latidos aceptados `_cleanRrs`, una ventana deslizante causal `_recentWindow` de tamaño máximo **5**, el indicador `_prevWasClean` y un contador `_consecutiveRejects` `[main:HrvCalculator.mc:5-9,102-105]`. Dado el parámetro de usuario $\tau = \text{artifactThresholdPct}/100 \in \{0.15, 0.20, 0.25\}$ (por defecto `0.20`) `[main:HrvCalculator.mc:5,19-20]`, `[AppConfig.mc:73-75]`, cada intervalo entrante `rrMs` se procesa en `addBeat(rrMs)` siguiendo exactamente estas reglas:
+El filtro heredado (versión previa conservada en la rama `main`) mantiene un arreglo de latidos aceptados `_cleanRrs`, una ventana deslizante causal `_recentWindow` de tamaño máximo **5**, el indicador `_prevWasClean` y un contador `_consecutiveRejects` `[main:HrvCalculator.mc:5-9,102-105]`. Dado el parámetro de usuario $\tau = \mathrm{artifactThresholdPct}/100 \in \lbrace 0.15, 0.20, 0.25\rbrace$ (por defecto `0.20`) `[main:HrvCalculator.mc:5,19-20]`, `[AppConfig.mc:73-75]`, cada intervalo entrante `rrMs` se procesa en `addBeat(rrMs)` siguiendo exactamente estas reglas:
 
-1. **Contador total y cotas fisiológicas (30–200 bpm):** se incrementa `_totalBeats`. Si $\text{rrMs} < 300.0\text{ ms}$ o $\text{rrMs} > 2000.0\text{ ms}$, se incrementa `_artifactCount`, se fija `_prevWasClean = false` y se retorna `false` sin modificar `_consecutiveRejects` `[main:HrvCalculator.mc:40-47]`.
-2. **Filtro de mediana local (ventana de 5 latidos):** si $|\_recentWindow| \ge 3$, se calcula $m = \text{med}(\_recentWindow)$ (copiando la ventana a un nuevo arreglo y aplicando ordenación burbuja) `[main:HrvCalculator.mc:51-52,243-262]`. Si $m > 0$ y $|\text{rrMs} - m| / m > \tau$, se marca `rejected = true` `[main:HrvCalculator.mc:53-58]`.
-3. **Guarda de salto adyacente (25% fijo):** si `!rejected`, `_prevWasClean` es verdadero y $|\_cleanRrs| > 0$, sea $r_{\text{prev}}$ el último elemento de `_cleanRrs` y $d = \text{rrMs} - r_{\text{prev}}$. Si $|d| / r_{\text{prev}} > 0.25$, se marca `rejected = true`; en caso contrario se marca `addPair = true` `[main:HrvCalculator.mc:62-72]`.
+1. **Contador total y cotas fisiológicas (30–200 bpm):** se incrementa `_totalBeats`. Si $\mathrm{rrMs} < 300.0\,\mathrm{ms}$ o $\mathrm{rrMs} > 2000.0\,\mathrm{ms}$, se incrementa `_artifactCount`, se fija `_prevWasClean = false` y se retorna `false` sin modificar `_consecutiveRejects` `[main:HrvCalculator.mc:40-47]`.
+2. **Filtro de mediana local (ventana de 5 latidos):** si $\lvert \_recentWindow \rvert \ge 3$, se calcula $m = \mathrm{med}(\_recentWindow)$ (copiando la ventana a un nuevo arreglo y aplicando ordenación burbuja) `[main:HrvCalculator.mc:51-52,243-262]`. Si $m > 0$ y $\lvert \mathrm{rrMs} - m \rvert / m > \tau$, se marca `rejected = true` `[main:HrvCalculator.mc:53-58]`.
+3. **Guarda de salto adyacente (25% fijo):** si `!rejected`, `_prevWasClean` es verdadero y $\lvert \_cleanRrs \rvert > 0$, sea $r_{\mathrm{prev}}$ el último elemento de `_cleanRrs` y $d = \mathrm{rrMs} - r_{\mathrm{prev}}$. Si $\lvert d \rvert / r_{\mathrm{prev}} > 0.25$, se marca `rejected = true`; en caso contrario se marca `addPair = true` `[main:HrvCalculator.mc:62-72]`.
 4. **Re-sembrado (*re-seed*) tras 4 rechazos consecutivos:** si `rejected` es verdadero, se incrementa `_consecutiveRejects` `[main:HrvCalculator.mc:74-75]`:
    - Si `_consecutiveRejects < 4`: `_artifactCount += 1`, `_prevWasClean = false`, retorna `false` `[main:HrvCalculator.mc:81-85]`.
    - Si `_consecutiveRejects >= 4`: asume un desplazamiento sostenido real de la frecuencia cardiaca; vacía `_recentWindow = []`, reinicia `_consecutiveRejects = 0`, mantiene `addPair = false` y **acepta** ese cuarto latido (sin contabilizarlo como artefacto y sin formar par con el anterior) `[main:HrvCalculator.mc:76-80]`.
    - Si `!rejected`: reinicia `_consecutiveRejects = 0` `[main:HrvCalculator.mc:86-88]`.
-5. **Actualización de acumuladores y ventana:** si `addPair`, acumula $\_sumSqDiff \mathrel{+}= d^2$, $\_pairCount \mathrel{+}= 1$, e incrementa $\_nn50Count$ si $|d| > 50.0\text{ ms}$ `[main:HrvCalculator.mc:90-96]`. Añade `rrMs` a `_cleanRrs`, fija `_lastRr = rrMs`, `_prevWasClean = true`, añade `rrMs` a `_recentWindow` y, si su tamaño supera `5`, asigna `_recentWindow = _recentWindow.slice(1, null)` `[main:HrvCalculator.mc:98-105]`. Actualiza `_minHr` y `_maxHr` con `Math.round(60000.0f / rrMs).toNumber()` `[main:HrvCalculator.mc:107-113]`.
+5. **Actualización de acumuladores y ventana:** si `addPair`, acumula $\_sumSqDiff \mathrel{+}= d^2$, $\_pairCount \mathrel{+}= 1$, e incrementa $\_nn50Count$ si $\lvert d \rvert > 50.0\,\mathrm{ms}$ `[main:HrvCalculator.mc:90-96]`. Añade `rrMs` a `_cleanRrs`, fija `_lastRr = rrMs`, `_prevWasClean = true`, añade `rrMs` a `_recentWindow` y, si su tamaño supera `5`, asigna `_recentWindow = _recentWindow.slice(1, null)` `[main:HrvCalculator.mc:98-105]`. Actualiza `_minHr` y `_maxHr` con `Math.round(60000.0f / rrMs).toNumber()` `[main:HrvCalculator.mc:107-113]`.
 6. **Hueco de radio (`addGap`):** fija `_prevWasClean = false` `[main:HrvCalculator.mc:118-120]`.
 
 ### 2.3 Filtro integrado actual (`source/hrv/HrvCalculator.mc`)
@@ -166,16 +186,16 @@ El filtro integrado en `source/hrv/HrvCalculator.mc` reemplaza la ventana de 5 l
 | Parámetro / Constante | Valor | Rol algorítmico | Traza |
 |---|---|---|---|
 | `WINDOW_SIZE` | `11` | Capacidad máxima de la ventana causal `_recentWindow` (latidos limpios) | `[HrvCalculator.mc:5]` |
-| `MIN_RR_MS` | `300.0f` ms | Cota fisiológica inferior ($\equiv 200\text{ bpm}$) | `[HrvCalculator.mc:6]` |
-| `MAX_RR_MS` | `2000.0f` ms | Cota fisiológica superior ($\equiv 30\text{ bpm}$) | `[HrvCalculator.mc:7]` |
+| `MIN_RR_MS` | `300.0f` ms | Cota fisiológica inferior ($\equiv 200\,\mathrm{bpm}$) | `[HrvCalculator.mc:6]` |
+| `MAX_RR_MS` | `2000.0f` ms | Cota fisiológica superior ($\equiv 30\,\mathrm{bpm}$) | `[HrvCalculator.mc:7]` |
 | `MAX_RSA_DEV` | `0.55f` (55%) | Techo absoluto de `devMed` para `medTol`, `smoothOverride` y `postRejectAnchor` | `[HrvCalculator.mc:8]` |
 | `MAX_SLOPE_JUMP` | `0.32f` (32%) | Techo de `jumpFrac` permitido en pasos suaves por tendencia (`smoothStep`) | `[HrvCalculator.mc:9]` |
-| `TREND_DAMP` ($\alpha$) | `0.65f` | Factor de amortiguación del predictor lineal $\hat{r} = r_{\text{prev}} + \alpha(r_{\text{prev}} - r_{\text{prev2}})$ | `[HrvCalculator.mc:10]` |
+| `TREND_DAMP` ($\alpha$) | `0.65f` | Factor de amortiguación del predictor lineal $\hat{r} = r_{\mathrm{prev}} + \alpha(r_{\mathrm{prev}} - r_{\mathrm{prev2}})$ | `[HrvCalculator.mc:10]` |
 | `HIGH_RSA_MAD_FRAC` | `0.08f` (8%) | Umbral de `madFrac` para activar el régimen de alta RSA en `highRsaOrStartup` | `[HrvCalculator.mc:11]` |
 | `MAD_WIDEN_MIN_FRAC` | `0.05f` (5%) | Puerta (*gate*) mínima de `madFrac` para ensanchar `medTol` por encima de $\tau$ (requiere `winSize >= 5`) | `[HrvCalculator.mc:13,301]` |
 | `_thresholdFrac` ($\tau$) | `0.15f` / `0.20f` / `0.25f` | Umbral base del usuario (`artifactThresholdPct / 100.0f`; defecto `0.20f`) | `[HrvCalculator.mc:15,35]`, `[settings.xml:37-43]` |
-| `jumpCap` (derivado) | $\min(\tau + 0.05,\; 0.25)$ | Tope base de salto adyacente (`0.20` si $\tau=0.15$; `0.25` si $\tau \in \{0.20, 0.25\}$) | `[HrvCalculator.mc:288]` |
-| `predCap` (derivado) | $\min(\tau + 0.05,\; 0.24)$ | Tope de error relativo de predicción (`0.20` si $\tau=0.15$; `0.24` si $\tau \in \{0.20, 0.25\}$) | `[HrvCalculator.mc:289]` |
+| `jumpCap` (derivado) | $\min(\tau + 0.05,\; 0.25)$ | Tope base de salto adyacente (`0.20` si $\tau=0.15$; `0.25` si $\tau \in \lbrace 0.20, 0.25\rbrace$) | `[HrvCalculator.mc:288]` |
+| `predCap` (derivado) | $\min(\tau + 0.05,\; 0.24)$ | Tope de error relativo de predicción (`0.20` si $\tau=0.15$; `0.24` si $\tau \in \lbrace 0.20, 0.25\rbrace$) | `[HrvCalculator.mc:289]` |
 | Mínimo para mediana | `winSize >= 3` | Latidos mínimos en `_recentWindow` para calcular `_winMed` | `[HrvCalculator.mc:72,336]` |
 | Mínimo para MAD | `winSize >= 5` | Latidos mínimos en `_recentWindow` para calcular `_winMad` y `madFrac` | `[HrvCalculator.mc:290,301,346]` |
 | Ventana de arranque | `winSize < 8` | Condición de arranque en `highRsaOrStartup` mientras se llena un ciclo | `[HrvCalculator.mc:291]` |
@@ -186,37 +206,83 @@ El filtro integrado en `source/hrv/HrvCalculator.mc` reemplaza la ventana de 5 l
 
 #### Definición matemática formal
 
-Sea $W = (w_1, \dots, w_n)$ la ventana deslizante de hasta `WINDOW_SIZE = 11` latidos aceptados previos, con $n = |W|$. Al aceptar cada latido se actualizan la mediana local $m$ y la desviación mediana absoluta (MAD, **sin** factor de consistencia normal $1.4826$) `[HrvCalculator.mc:334-355,369-374]`:
+Sea $W = (w_1, \dots, w_n)$ la ventana deslizante de hasta `WINDOW_SIZE = 11` latidos aceptados previos, con $n = \lvert W \rvert$. Al aceptar cada latido se actualizan la mediana local $m$ y la desviación mediana absoluta (MAD, **sin** factor de consistencia normal $1.4826$) `[HrvCalculator.mc:334-355,369-374]`:
 
-$$m = \begin{cases} \text{med}(W) & \text{si } n \ge 3 \\ 0 & \text{si } n < 3 \end{cases}, \qquad \text{MAD} = \begin{cases} \text{med}\bigl(\{|w_k - m|\}_{k=1}^{n}\bigr) & \text{si } n \ge 5 \\ 0 & \text{si } n < 5 \end{cases} \tag{4}$$
+**Ec. (4)**
 
-donde $\text{med}(\cdot)$ devuelve el elemento central para $n$ impar o la semisuma de los dos elementos centrales para $n$ par `[HrvCalculator.mc:369-374]`. La dispersión relativa se define como $\text{madFrac} = \text{MAD}/m$ si $n \ge 5 \land m > 0$, y $0$ en otro caso `[HrvCalculator.mc:290]`.
+$$
+m = \mathrm{med}(W)
+$$
+
+si $n \ge 3$ (y $m = 0$ si $n < 3$), y
+
+$$
+\mathrm{MAD} = \mathrm{med}(\lbrace \lvert w_k - m \rvert\rbrace_{k=1}^{n})
+$$
+
+si $n \ge 5$ (y $\mathrm{MAD} = 0$ si $n < 5$).
+
+donde $\mathrm{med}(\cdot)$ devuelve el elemento central para $n$ impar o la semisuma de los dos elementos centrales para $n$ par `[HrvCalculator.mc:369-374]`. La dispersión relativa se define como $\mathrm{madFrac} = \mathrm{MAD}/m$ si $n \ge 5 \land m > 0$, y $0$ en otro caso `[HrvCalculator.mc:290]`.
 
 **1. Cotas fisiológicas:** si $r < 300.0$ o $r > 2000.0$, se rechaza inmediatamente, se incrementa `_artifactCount`, se borran `_prevWasClean` y `_prev2WasClean`, y se registra `_lastRejectedShort = (r < 300.0)` sin alterar `_consecutiveRejects` `[HrvCalculator.mc:62-68]`.
 
 **2. Guarda de pausa compensatoria:** si el latido inmediatamente anterior fue rechazado por corto (`_lastRejectedShort == true`) y $m > 0$, se rechaza un alargamiento excesivo unilateral `[HrvCalculator.mc:271-278]`:
-$$\frac{r - m}{m} > 0.5\,\tau \quad \lor \quad \left(r_{\text{prev}} > 0 \land \frac{r - r_{\text{prev}}}{r_{\text{prev}}} > 0.5\,\tau \land r > m\right)$$
+
+$$
+\frac{r - m}{m} > 0.5\,\tau \quad \lor \quad (r_{\mathrm{prev}} > 0 \land \frac{r - r_{\mathrm{prev}}}{r_{\mathrm{prev}}} > 0.5\,\tau \land r > m)
+$$
+
 La bandera `_lastRejectedShort` se activa tanto si un latido cayó por debajo de `300.0 ms` `[HrvCalculator.mc:66]` como si fue rechazado por `isBeatArtifact` con $m > 0 \land r < m(1 - 0.5\tau)$ `[HrvCalculator.mc:85]`.
 
-**3. Cinemática local y predictor amortiguado de tendencia:** sean $r_{\text{prev}}$ el último latido de `_cleanRrs` (si existe) y `_prev2WasClean` verdadero únicamente cuando el latido anterior formó un par continuo limpio (`addPair == true`), lo que garantiza que $(r_{\text{prev2}}, r_{\text{prev}})$ son dos latidos consecutivos reales sin artefactos, huecos ni *re-seed* entre ellos `[HrvCalculator.mc:107-116,280-286]`:
+**3. Cinemática local y predictor amortiguado de tendencia:** sean $r_{\mathrm{prev}}$ el último latido de `_cleanRrs` (si existe) y `_prev2WasClean` verdadero únicamente cuando el latido anterior formó un par continuo limpio (`addPair == true`), lo que garantiza que $(r_{\mathrm{prev2}}, r_{\mathrm{prev}})$ son dos latidos consecutivos reales sin artefactos, huecos ni *re-seed* entre ellos `[HrvCalculator.mc:107-116,280-286]`:
 
-$$\text{jumpFrac} = \begin{cases} \dfrac{|r - r_{\text{prev}}|}{r_{\text{prev}}} & \text{si } \text{\_prevWasClean} \land r_{\text{prev}} > 0 \\ 0 & \text{en otro caso} \end{cases}$$
+$$
+\mathrm{jumpFrac} = \frac{\lvert r - r_{\mathrm{prev}} \rvert}{r_{\mathrm{prev}}}
+$$
 
-$$\hat{r} = r_{\text{prev}} + 0.65\,(r_{\text{prev}} - r_{\text{prev2}}), \qquad \text{predErr} = \begin{cases} \dfrac{|r - \hat{r}|}{r_{\text{prev}}} & \text{si } \text{\_prevWasClean} \land \text{\_prev2WasClean} \land |C| \ge 2 \\ 999.0 & \text{en otro caso} \end{cases} \tag{5}$$
+si $\mathrm{\_prevWasClean} \land r_{\mathrm{prev}} > 0$; en otro caso $\mathrm{jumpFrac} = 0$.
 
-Con $\text{jumpCap} = \min(\tau + 0.05, 0.25)$, $\text{predCap} = \min(\tau + 0.05, 0.24)$ y $\text{highRsaOrStartup} \equiv (n < 8) \lor (\text{madFrac} \ge 0.08)$, se define el paso suave (`smoothStep`) `[HrvCalculator.mc:288-295]`:
-$$\text{smoothStep} \iff \text{\_prevWasClean} \land \Bigl(\text{jumpFrac} \le \text{jumpCap} \;\lor\; (\text{\_prev2WasClean} \land \text{highRsaOrStartup} \land \text{jumpFrac} \le 0.32 \land \text{predErr} \le \text{predCap})\Bigr)$$
+**Ec. (5)**
 
-**4. Desviación frente a mediana con puerta MAD y dos anulaciones (*overrides*):** si $m > 0$, sea $\text{devMed} = |r - m|/m$. La tolerancia de mediana `medTol` se ensancha mediante $s \cdot \text{madFrac}$ solo cuando $n \ge 5$ y se supera la puerta `MAD_WIDEN_MIN_FRAC = 0.05` `[HrvCalculator.mc:298-304]`:
+$$
+\hat{r} = r_{\mathrm{prev}} + 0.65\,(r_{\mathrm{prev}} - r_{\mathrm{prev2}})
+$$
 
-$$\text{medTol} = \begin{cases} \min\bigl(\tau + s \cdot \text{madFrac},\; 0.55\bigr) & \text{si } n \ge 5 \land \text{madFrac} \ge 0.05 \\ \tau & \text{en otro caso} \end{cases}, \qquad s = \begin{cases} 2.0 & \text{si } \text{\_prevWasClean} \\ 1.0 & \text{si } \neg\text{\_prevWasClean} \end{cases} \tag{6}$$
+$$
+\mathrm{predErr} = \frac{\lvert r - \hat{r} \rvert}{r_{\mathrm{prev}}}
+$$
 
-Si $\text{devMed} > \text{medTol}$, el latido se rechaza salvo que cumpla una de dos condiciones acotadas por `MAX_RSA_DEV = 0.55` `[HrvCalculator.mc:305-311]`:
+si $\mathrm{\_prevWasClean} \land \mathrm{\_prev2WasClean} \land \lvert C \rvert \ge 2$; en otro caso $\mathrm{predErr} = 999.0$.
+
+Con $\mathrm{jumpCap} = \min(\tau + 0.05, 0.25)$, $\mathrm{predCap} = \min(\tau + 0.05, 0.24)$ y $\mathrm{highRsaOrStartup} \equiv (n < 8) \lor (\mathrm{madFrac} \ge 0.08)$, se define el paso suave (`smoothStep`) `[HrvCalculator.mc:288-295]`:
+
+$$
+\mathrm{smoothStep} \iff \mathrm{\_prevWasClean} \land (\mathrm{jumpFrac} \le \mathrm{jumpCap} \;\lor\; (\mathrm{\_prev2WasClean} \land \mathrm{highRsaOrStartup} \land \mathrm{jumpFrac} \le 0.32 \land \mathrm{predErr} \le \mathrm{predCap}))
+$$
+
+**4. Desviación frente a mediana con puerta MAD y dos anulaciones (*overrides*):** si $m > 0$, sea $\mathrm{devMed} = \lvert r - m \rvert/m$. La tolerancia de mediana `medTol` se ensancha mediante $s \cdot \mathrm{madFrac}$ solo cuando $n \ge 5$ y se supera la puerta `MAD_WIDEN_MIN_FRAC = 0.05` `[HrvCalculator.mc:298-304]`:
+
+**Ec. (6)**
+
+$$
+\mathrm{medTol} = \min(\tau + s \cdot \mathrm{madFrac},\; 0.55)
+$$
+
+si $n \ge 5 \land \mathrm{madFrac} \ge 0.05$; en otro caso $\mathrm{medTol} = \tau$. El factor de escala $s$ vale $2.0$ si $\mathrm{\_prevWasClean}$ y $1.0$ si $\neg\mathrm{\_prevWasClean}$.
+
+Si $\mathrm{devMed} > \mathrm{medTol}$, el latido se rechaza salvo que cumpla una de dos condiciones acotadas por `MAX_RSA_DEV = 0.55` `[HrvCalculator.mc:305-311]`:
 
 - **Anulación por trayectoria suave (`smoothOverride`):**
-  $$\text{smoothStep} \land \text{\_prev2WasClean} \land \text{highRsaOrStartup} \land (\text{predErr} \le \text{predCap}) \land (\text{devMed} \le 0.55)$$
-- **Anclaje post-rechazo (`postRejectAnchor`):** permite reenganchar con el último latido limpio $r_{\text{prev}}$ tras un artefacto o hueco cuando la mediana aún está rezagada:
-  $$\neg\text{\_prevWasClean} \land (r_{\text{prev}} > 0) \land \left(\frac{|r - r_{\text{prev}}|}{r_{\text{prev}}} \le \tau\right) \land (\text{devMed} \le 0.55)$$
+
+$$
+\mathrm{smoothStep} \land \mathrm{\_prev2WasClean} \land \mathrm{highRsaOrStartup} \land (\mathrm{predErr} \le \mathrm{predCap}) \land (\mathrm{devMed} \le 0.55)
+$$
+
+- **Anclaje post-rechazo (`postRejectAnchor`):** permite reenganchar con el último latido limpio $r_{\mathrm{prev}}$ tras un artefacto o hueco cuando la mediana aún está rezagada:
+
+$$
+\neg\mathrm{\_prevWasClean} \land (r_{\mathrm{prev}} > 0) \land (\frac{\lvert r - r_{\mathrm{prev}} \rvert}{r_{\mathrm{prev}}} \le \tau) \land (\mathrm{devMed} \le 0.55)
+$$
 
 **5. Guarda de suavidad adyacente:** finalmente, si `_prevWasClean && prev > 0 && !smoothStep`, se rechaza el latido `[HrvCalculator.mc:315-317]`.
 
@@ -355,9 +421,9 @@ function addGap():
 
 ### 2.4 Justificación fisiológica y matemática del rediseño
 
-1. **Por qué la respiración guiada a 6 resp/min rompe una ventana causal de 5 latidos:** la guía respiratoria de TrueHRV impone un ciclo de $T_{\text{resp}} = 10\text{ s}$ (4 s inhalación, 6 s exhalación; $0.1\text{ Hz}$) `[MeasureView.mc:472-474]`. En un deportista en reposo con $\text{FC} = 50\text{–}60\text{ bpm}$ ($\overline{RR} = 1000\text{–}1200\text{ ms}$), un ciclo respiratorio completo dura entre 8.3 y 10 latidos. Una ventana causal de **5 latidos** abarca aproximadamente **medio ciclo respiratorio** ($\sim 5\text{–}6\text{ s}$). Al culminar la inhalación (o exhalación), los 5 latidos de la ventana se concentran en un extremo de la onda sinusoidal de RSA, desplazando la mediana hacia ese valle o pico. Cuando comienza la semionda opuesta, los latidos legítimos se alejan de la mediana rezagada casi el doble de la amplitud unilateral de RSA: por ejemplo, con una amplitud de $\pm 15\%$ respecto a la media, si la mediana de 5 latidos se sitúa en $0.88\,\overline{RR}$ y el pico espiratorio alcanza $1.15\,\overline{RR}$, la desviación relativa alcanza $(1.15 - 0.88)/0.88 \approx 30.7\%$, superando tanto el umbral del 20% como el del 25%. Los rechazos congelan la ventana en la fase previa hasta forzar el *re-seed* al 4.º latido, amputando sistemáticamente las pendientes de máxima variabilidad y sesgando a la baja rMSSD (pudiendo además degradar la señal a `QUALITY_POOR`).
-2. **Por qué una ventana $\ge$ un ciclo respiratorio (`WINDOW_SIZE = 11`):** con 11 latidos, la ventana cubre $\approx 11\text{ s}$ a 60 bpm ($\ge 10\text{ s}$ incluso hasta $66\text{ bpm}$, y 2–3 ciclos completos bajo respiración espontánea de 12–15 resp/min). Al contener al menos un periodo completo, la mediana permanece anclada cerca del centro del ciclo y la MAD mide la amplitud real de la modulación respiratoria. En el arranque (`winSize < 8`), cuando aún no se completa un ciclo, `highRsaOrStartup` habilita temporalmente el predictor amortiguado para seguir la pendiente inicial `[HrvCalculator.mc:291]`.
-3. **Por qué cerrar con puerta el ensanchamiento por MAD (`MAD_WIDEN_MIN_FRAC = 0.05`):** en sujetos con HRV baja (estrés agudo, edad avanzada, FC de reposo alta o respiración superficial), la dispersión fisiológica latido a latido es pequeña ($\text{madFrac} < 0.05$). Ensanchar `medTol` incondicionalmente con $2 \cdot \text{madFrac}$ relajaría innecesariamente el filtro en perfiles de baja variabilidad, elevando los falsos negativos frente a ectópicos leves. El comentario explícito en código recoge este criterio: por debajo del 5% se conserva exactamente el umbral del usuario `_thresholdFrac` `[HrvCalculator.mc:12-13,300-304]`.
+1. **Por qué la respiración guiada a 6 resp/min rompe una ventana causal de 5 latidos:** la guía respiratoria de TrueHRV impone un ciclo de $T_{\mathrm{resp}} = 10\,\mathrm{s}$ (4 s inhalación, 6 s exhalación; $0.1\,\mathrm{Hz}$) `[MeasureView.mc:472-474]`. En un deportista en reposo con $\mathrm{FC} = 50$–$60\,\mathrm{bpm}$ ($\overline{RR} = 1000$–$1200\,\mathrm{ms}$), un ciclo respiratorio completo dura entre 8.3 y 10 latidos. Una ventana causal de **5 latidos** abarca aproximadamente **medio ciclo respiratorio** ($\sim 5$–$6\,\mathrm{s}$). Al culminar la inhalación (o exhalación), los 5 latidos de la ventana se concentran en un extremo de la onda sinusoidal de RSA, desplazando la mediana hacia ese valle o pico. Cuando comienza la semionda opuesta, los latidos legítimos se alejan de la mediana rezagada casi el doble de la amplitud unilateral de RSA: por ejemplo, con una amplitud de $\pm 15\%$ respecto a la media, si la mediana de 5 latidos se sitúa en $0.88\,\overline{RR}$ y el pico espiratorio alcanza $1.15\,\overline{RR}$, la desviación relativa alcanza $(1.15 - 0.88)/0.88 \approx 30.7\%$, superando tanto el umbral del 20% como el del 25%. Los rechazos congelan la ventana en la fase previa hasta forzar el *re-seed* al 4.º latido, amputando sistemáticamente las pendientes de máxima variabilidad y sesgando a la baja rMSSD (pudiendo además degradar la señal a `QUALITY_POOR`).
+2. **Por qué una ventana $\ge$ un ciclo respiratorio (`WINDOW_SIZE = 11`):** con 11 latidos, la ventana cubre $\approx 11\,\mathrm{s}$ a 60 bpm ($\ge 10\,\mathrm{s}$ incluso hasta $66\,\mathrm{bpm}$, y 2–3 ciclos completos bajo respiración espontánea de 12–15 resp/min). Al contener al menos un periodo completo, la mediana permanece anclada cerca del centro del ciclo y la MAD mide la amplitud real de la modulación respiratoria. En el arranque (`winSize < 8`), cuando aún no se completa un ciclo, `highRsaOrStartup` habilita temporalmente el predictor amortiguado para seguir la pendiente inicial `[HrvCalculator.mc:291]`.
+3. **Por qué cerrar con puerta el ensanchamiento por MAD (`MAD_WIDEN_MIN_FRAC = 0.05`):** en sujetos con HRV baja (estrés agudo, edad avanzada, FC de reposo alta o respiración superficial), la dispersión fisiológica latido a latido es pequeña ($\mathrm{madFrac} < 0.05$). Ensanchar `medTol` incondicionalmente con $2 \cdot \mathrm{madFrac}$ relajaría innecesariamente el filtro en perfiles de baja variabilidad, elevando los falsos negativos frente a ectópicos leves. El comentario explícito en código recoge este criterio: por debajo del 5% se conserva exactamente el umbral del usuario `_thresholdFrac` `[HrvCalculator.mc:12-13,300-304]`.
 
 > **Estado de validación:** el filtro integrado de 11 latidos fue ajustado mediante simulaciones sintéticas deterministas (`tests/hrv_filter_study.py`: respiración guiada a 6/min, respiración espontánea, baja HRV y artefactos inyectados), pero **no ha sido validado** sobre bases de datos de ECG anotadas clínicamente (p. ej. MIT-BIH) ni sobre registros pareados ECG-banda en humanos.
 
@@ -367,11 +433,11 @@ Al finalizar la medición, `classifyQuality(artPct, validBeats)` asigna uno de t
 
 | Nivel | Código | Condición exacta |
 |---|---|---|
-| `QUALITY_POOR` | `2` | $\text{validBeats} < 20 \;\lor\; \text{artPct} > 10.0\%$ |
-| `QUALITY_FAIR` | `1` | $\text{validBeats} \ge 20 \;\land\; 5.0\% \le \text{artPct} \le 10.0\%$ |
-| `QUALITY_GOOD` | `0` | $\text{validBeats} \ge 20 \;\land\; \text{artPct} < 5.0\%$ |
+| `QUALITY_POOR` | `2` | $\mathrm{validBeats} < 20 \;\lor\; \mathrm{artPct} > 10.0\%$ |
+| `QUALITY_FAIR` | `1` | $\mathrm{validBeats} \ge 20 \;\land\; 5.0\% \le \mathrm{artPct} \le 10.0\%$ |
+| `QUALITY_GOOD` | `0` | $\mathrm{validBeats} \ge 20 \;\land\; \mathrm{artPct} < 5.0\%$ |
 
-donde $\text{artPct} = 100 \cdot \text{artifactCount} / \text{totalBeats}$ (o `0.0` si `totalBeats == 0`) `[HrvCalculator.mc:154-159]`. En el test ortostático, `attachOrthostatic` asigna la peor calidad de ambas fases: `quality = max(supineRes.quality, standRes.quality)` `[HrvCalculator.mc:246-248]`.
+donde $\mathrm{artPct} = 100 \cdot \mathrm{artifactCount} / \mathrm{totalBeats}$ (o `0.0` si `totalBeats == 0`) `[HrvCalculator.mc:154-159]`. En el test ortostático, `attachOrthostatic` asigna la peor calidad de ambas fases: `quality = max(supineRes.quality, standRes.quality)` `[HrvCalculator.mc:246-248]`.
 
 **Puerta de señal pobre (`MeasureView.mc:255-259`):** si `result.quality == QUALITY_POOR` (en protocolo matutino o en **cualquiera** de las dos fases del test ortostático):
 
@@ -387,32 +453,63 @@ Como segunda línea de defensa para registros históricos anteriores a esta puer
 
 ### 3.1 Definición de pares válidos y ecuaciones de métricas
 
-Sea $C = (r_1, \dots, r_N)$ la secuencia de $N = \text{\_cleanRrs.size()}$ intervalos RR aceptados por el filtro (`validBeats`), y sea $\mathcal{P} \subseteq \{2, \dots, N\}$ el subconjunto de índices donde $r_k$ y $r_{k-1}$ son **latidos consecutivos reales aceptados** sin ningún latido rechazado, hueco de radio (`addGap`) ni *re-seed* intermedio (`addPair == true`), con $M = |\mathcal{P}| = \text{\_pairCount}$ y diferencias sucesivas $d_k = r_k - r_{k-1}$ `[HrvCalculator.mc:79-82,107-116]`, `[main:HrvCalculator.mc:64-72,90-96]`.
+Sea $C = (r_1, \dots, r_N)$ la secuencia de $N = \mathrm{\_cleanRrs.size()}$ intervalos RR aceptados por el filtro (`validBeats`), y sea $\mathcal{P} \subseteq \lbrace 2, \dots, N\rbrace$ el subconjunto de índices donde $r_k$ y $r_{k-1}$ son **latidos consecutivos reales aceptados** sin ningún latido rechazado, hueco de radio (`addGap`) ni *re-seed* intermedio (`addPair == true`), con $M = \lvert \mathcal{P} \rvert = \mathrm{\_pairCount}$ y diferencias sucesivas $d_k = r_k - r_{k-1}$ `[HrvCalculator.mc:79-82,107-116]`, `[main:HrvCalculator.mc:64-72,90-96]`.
 
 En `computeResult()` (`HrvCalculator.mc:172-221`; `main:HrvCalculator.mc:152-201`) se calculan:
 
 **Intervalo RR medio y frecuencia cardiaca en reposo** (para $N > 0$) `[HrvCalculator.mc:184-192]`:
-$$\overline{RR} = \frac{1}{N} \sum_{i=1}^{N} r_i \quad [\text{ms}], \qquad \text{RHR} = \frac{60000.0}{\overline{RR}} \quad [\text{bpm}] \tag{7}$$
-Nótese que $\text{RHR}$ equivale a la media armónica de las frecuencias cardiacas instantáneas $60000/r_i$, que es la definición fisiológicamente exacta de frecuencia media sobre el intervalo total de registro (práctica estándar).
 
-**FC mínima y máxima instantáneas:** se actualizan en línea por cada latido aceptado mediante $\text{HR}_i = \text{round}(60000.0 / r_i)$ convertido a entero (`toNumber()`), tomando $\min_{1\le i\le N} \text{HR}_i$ y $\max_{1\le i\le N} \text{HR}_i$ `[HrvCalculator.mc:125-131]`.
+**Ec. (7)** ($\overline{RR}$ en ms; $\mathrm{RHR}$ en bpm)
+
+$$
+\overline{RR} = \frac{1}{N} \sum_{i=1}^{N} r_i
+$$
+
+$$
+\mathrm{RHR} = \frac{60000.0}{\overline{RR}}
+$$
+
+Nótese que $\mathrm{RHR}$ equivale a la media armónica de las frecuencias cardiacas instantáneas $60000/r_i$, que es la definición fisiológicamente exacta de frecuencia media sobre el intervalo total de registro (práctica estándar).
+
+**FC mínima y máxima instantáneas:** se actualizan en línea por cada latido aceptado mediante $\mathrm{HR}_i = \mathrm{round}(60000.0 / r_i)$ convertido a entero (`toNumber()`), tomando $\min_{1\le i\le N} \mathrm{HR}_i$ y $\max_{1\le i\le N} \mathrm{HR}_i$ `[HrvCalculator.mc:125-131]`.
 
 **SDNN** (desviación estándar muestral con corrección de Bessel $N - 1$, para $N > 1$; `0.0` si $N \le 1$) `[HrvCalculator.mc:194-201]`:
-$$\text{SDNN} = \sqrt{\frac{1}{N - 1} \sum_{i=1}^{N} (r_i - \overline{RR})^2} \quad [\text{ms}] \tag{8}$$
+
+**Ec. (8)** ($\mathrm{SDNN}$ en ms)
+
+$$
+\mathrm{SDNN} = \sqrt{\frac{1}{N - 1} \sum_{i=1}^{N} (r_i - \overline{RR})^2}
+$$
 
 **rMSSD** (raíz cuadrática media de diferencias sucesivas, para $M > 0$; `0.0` si $M = 0$) `[HrvCalculator.mc:204-205]`:
-$$\text{rMSSD} = \sqrt{\frac{1}{M} \sum_{k \in \mathcal{P}} d_k^2} \quad [\text{ms}] \tag{9}$$
+
+**Ec. (9)** ($\mathrm{rMSSD}$ en ms)
+
+$$
+\mathrm{rMSSD} = \sqrt{\frac{1}{M} \sum_{k \in \mathcal{P}} d_k^2}
+$$
+
 Durante la medición en curso, `getLiveRmssd()` aplica la misma fórmula pero retorna `0.0` mientras $M < 5$ `[HrvCalculator.mc:165-170]`.
 
-**Logaritmo natural de rMSSD** (práctica estándar para normalizar la distribución asimétrica positiva de rMSSD `[Plews 2013]`), con guarda `rmssd > 0.1f` (si $\text{rMSSD} \le 0.1\text{ ms}$, `lnRmssd` permanece en `0.0`) `[HrvCalculator.mc:207-208]`:
-$$\ln\text{rMSSD} = \ln(\text{rMSSD}) \tag{10}$$
+**Logaritmo natural de rMSSD** (práctica estándar para normalizar la distribución asimétrica positiva de rMSSD `[Plews 2013]`), con guarda `rmssd > 0.1f` (si $\mathrm{rMSSD} \le 0.1\,\mathrm{ms}$, `lnRmssd` permanece en `0.0`) `[HrvCalculator.mc:207-208]`:
+
+**Ec. (10)**
+
+$$
+\ln\mathrm{rMSSD} = \ln(\mathrm{rMSSD})
+$$
 
 **pNN50** (porcentaje de pares adyacentes válidos cuya diferencia absoluta supera **estrictamente** `50.0 ms`, para $M > 0$) `[HrvCalculator.mc:110-112,206]`:
-$$\text{pNN50} = \frac{100.0}{M} \sum_{k \in \mathcal{P}} \mathbf{1}\bigl(|d_k| > 50.0\bigr) \quad [\%] \tag{11}$$
+
+**Ec. (11)** ($\mathrm{pNN50}$ en %)
+
+$$
+\mathrm{pNN50} = \frac{100.0}{M} \sum_{k \in \mathcal{P}} \mathbf{1}(\lvert d_k \rvert > 50.0)
+$$
 
 ### 3.2 Aspectos numéricos
 
-- **Precisión *float32*:** todos los acumuladores (`sumRr`, `sumSqMean`, `_sumSqDiff`) son `Float` de 32 bits (`~7` dígitos significativos). Para `SDNN`, el cálculo emplea un algoritmo en dos pasadas (primero $\overline{RR}$, luego $\sum(r_i - \overline{RR})^2$), evitando la cancelación catastrófica de la fórmula en una pasada $\sum r_i^2 - N\overline{RR}^2$ `[HrvCalculator.mc:185-200]`. Para `rMSSD`, `_sumSqDiff` suma directamente $d_k^2$ (valores no negativos $\sim 10^2\text{–}10^5\text{ ms}^2$), sin compensación de Kahan, suficiente para $M \lesssim 600$ en sesiones de hasta 180 s.
+- **Precisión *float32*:** todos los acumuladores (`sumRr`, `sumSqMean`, `_sumSqDiff`) son `Float` de 32 bits (`~7` dígitos significativos). Para `SDNN`, el cálculo emplea un algoritmo en dos pasadas (primero $\overline{RR}$, luego $\sum(r_i - \overline{RR})^2$), evitando la cancelación catastrófica de la fórmula en una pasada $\sum r_i^2 - N\overline{RR}^2$ `[HrvCalculator.mc:185-200]`. Para `rMSSD`, `_sumSqDiff` suma directamente $d_k^2$ (valores no negativos $\sim 10^2$–$10^5\,\mathrm{ms}^2$), sin compensación de Kahan, suficiente para $M \lesssim 600$ en sesiones de hasta 180 s.
 - **Guarda del logaritmo:** el umbral `res.rmssd > 0.1f` impide evaluar $\ln(0)$ o producir valores extremos negativos con señales degeneradas de variabilidad casi nula `[HrvCalculator.mc:207]`.
 
 ### 3.3 Duraciones, estabilización, respiración guiada y práctica ultra-corta
@@ -424,8 +521,8 @@ $$\text{pNN50} = \frac{100.0}{M} \sum_{k \in \mathcal{P}} \mathbf{1}\bigl(|d_k| 
 | Respiración guiada (`guidedBreathing`) | `false` / `true` | `false` | `[properties.xml:9]`, `[settings.xml:44-46]` |
 
 - **Estabilización (*warm-up*):** al recibir `STATUS_CONNECTED` (o el primer latido en `STATE_SEARCHING`), `MeasureView` entra en `STATE_WARMUP` si `_warmupSec > 0` `[MeasureView.mc:121-123,142-144,172-179]`. Durante `STATE_WARMUP` se muestran FC y RR en vivo pero **no** se alimentan `HrvCalculator` ni `FitRecorder`; al completarse `_warmupSec`, `startSupineRecording()` reinicia `_supineCalc.reset()`, inicia el registro FIT y vibra `[MeasureView.mc:181-187,203-207]`.
-- **Respiración guiada (6 resp/min):** cuando está activa, `drawBreathingCue()` dibuja un anillo pulsante y las etiquetas *Inhale*/*Exhale* exclusivamente en `STATE_RECORDING` (no en `STATE_STANDING`), siguiendo `cycle = _phaseElapsed % 10`: inhalación de 4 s (`cycle < 4`) y exhalación de 6 s (`cycle >= 4`), es decir, $0.1\text{ Hz}$ `[MeasureView.mc:345-349,472-488]`. Dado que la respiración a $0.1\text{ Hz}$ amplifica notablemente la RSA y eleva rMSSD frente a la respiración espontánea, el usuario debe mantener esta opción constante entre sesiones para preservar la comparabilidad longitudinal (no existe en `DailyRecord` un campo que distinga sesiones guiadas de espontáneas `[HrvModels.mc:154-180]`).
-- **Relación con la práctica ultra-corta:** el estándar histórico de análisis de HRV en reposo a corto plazo establece registros de 5 min *(por verificar)* `[Task Force 1996]`. En monitorización deportiva diaria, la práctica ultra-corta (*ultra-short-term HRV*) emplea registros de 60 s *(por verificar)* precedidos de estabilización para $\ln(\text{rMSSD})$, métrica vagal que ha mostrado alta concordancia con registros de 5 min *(por verificar)* en deportistas (ver `[Esco 2014]` *(por verificar duración exacta de estabilización)*, `[Nakamura 2015]` *(por verificar)*, `[Plews 2013]`). Por el contrario, **SDNN** depende directamente de la duración del registro al reflejar la varianza total de todas las componentes espectrales incluidas en la ventana `[Task Force 1996]`, por lo que un SDNN de 60 s no es comparable con referencias de 5 min ni de 24 h *(por verificar)*.
+- **Respiración guiada (6 resp/min):** cuando está activa, `drawBreathingCue()` dibuja un anillo pulsante y las etiquetas *Inhale*/*Exhale* exclusivamente en `STATE_RECORDING` (no en `STATE_STANDING`), siguiendo `cycle = _phaseElapsed % 10`: inhalación de 4 s (`cycle < 4`) y exhalación de 6 s (`cycle >= 4`), es decir, $0.1\,\mathrm{Hz}$ `[MeasureView.mc:345-349,472-488]`. Dado que la respiración a $0.1\,\mathrm{Hz}$ amplifica notablemente la RSA y eleva rMSSD frente a la respiración espontánea, el usuario debe mantener esta opción constante entre sesiones para preservar la comparabilidad longitudinal (no existe en `DailyRecord` un campo que distinga sesiones guiadas de espontáneas `[HrvModels.mc:154-180]`).
+- **Relación con la práctica ultra-corta:** el estándar histórico de análisis de HRV en reposo a corto plazo establece registros de 5 min *(por verificar)* `[Task Force 1996]`. En monitorización deportiva diaria, la práctica ultra-corta (*ultra-short-term HRV*) emplea registros de 60 s *(por verificar)* precedidos de estabilización para $\ln(\mathrm{rMSSD})$, métrica vagal que ha mostrado alta concordancia con registros de 5 min *(por verificar)* en deportistas (ver `[Esco 2014]` *(por verificar duración exacta de estabilización)*, `[Nakamura 2015]` *(por verificar)*, `[Plews 2013]`). Por el contrario, **SDNN** depende directamente de la duración del registro al reflejar la varianza total de todas las componentes espectrales incluidas en la ventana `[Task Force 1996]`, por lo que un SDNN de 60 s no es comparable con referencias de 5 min ni de 24 h *(por verificar)*.
 
 ---
 
@@ -437,7 +534,11 @@ Toda la lógica de línea base, puntuación relativa y recomendaciones diarias r
 
 Un `DailyRecord` $r$ es elegible para alimentar la línea base si y solo si satisface `[BaselineEngine.mc:19-22]`:
 
-$$\text{eligible}(r) \iff (r.\text{rmssd} > 0.0) \;\land\; (r.\text{artPct} \le 10.0) \;\land\; \bigl((r.\text{tags} \mathbin{\&} (\text{TAG\_SICK} \mid \text{TAG\_INJURY})) = 0\bigr) \tag{12}$$
+**Ec. (12)**
+
+$$
+\mathrm{eligible}(r) \iff (r.\mathrm{rmssd} > 0.0) \;\land\; (r.\mathrm{artPct} \le 10.0) \;\land\; ((r.\mathrm{tags} \;\mathrm{AND}\; (\mathrm{TAG\_SICK} \;\mathrm{OR}\; \mathrm{TAG\_INJURY})) = 0)
+$$
 
 donde `TAG_SICK = 4` y `TAG_INJURY = 64` `[HrvModels.mc:33,37]`.
 
@@ -452,27 +553,59 @@ Al invocar `evaluate(todayRecord, history)` `[BaselineEngine.mc:24-46]`:
 
 Con `SEC_PER_DAY = 86400` `[BaselineEngine.mc:5]`, `BaselineEngine.evaluate` define dos ventanas móviles basadas en la marca temporal `todayRecord.ts` y en el orden cronológico del arreglo:
 
-1. **Línea base móvil de 7 días** `[BaselineEngine.mc:49-68]`: recorre `allValid` desde el final hacia atrás, recopilando hasta **7 registros** que verifiquen `todayRecord.ts <= 0 || rec.ts >= todayRecord.ts - 7 * 86400`. Sea $W_7$ ese conjunto y $n_7 = \text{count7} = |W_7|$.
-   - Si $n_7 > 0$: $\mu_7 = \frac{1}{n_7}\sum_{i \in W_7} \ln\text{rMSSD}_i$ (`baseline7d`) y $\text{RHR}_7 = \frac{1}{n_7}\sum_{i \in W_7} \text{RHR}_i$ (`rhr7d`).
-   - Si $n_7 = 0$ (p. ej. hoy está excluido por enfermedad y no hay registros elegibles en los últimos 7 días): se asigna $\mu_7 = \text{todayRecord.lnRmssd}$ y $\text{RHR}_7 = \text{todayRecord.rhr}$.
+1. **Línea base móvil de 7 días** `[BaselineEngine.mc:49-68]`: recorre `allValid` desde el final hacia atrás, recopilando hasta **7 registros** que verifiquen `todayRecord.ts <= 0 || rec.ts >= todayRecord.ts - 7 * 86400`. Sea $W_7$ ese conjunto y $n_7 = \mathrm{count7} = \lvert W_7 \rvert$.
+   - Si $n_7 > 0$: $\mu_7 = \frac{1}{n_7}\sum_{i \in W_7} \ln\mathrm{rMSSD}_i$ (`baseline7d`) y $\mathrm{RHR}_7 = \frac{1}{n_7}\sum_{i \in W_7} \mathrm{RHR}_i$ (`rhr7d`).
+   - Si $n_7 = 0$ (p. ej. hoy está excluido por enfermedad y no hay registros elegibles en los últimos 7 días): se asigna $\mu_7 = \mathrm{todayRecord.lnRmssd}$ y $\mathrm{RHR}_7 = \mathrm{todayRecord.rhr}$.
    - La constante `MIN_7D_SAMPLES = 3` `[BaselineEngine.mc:6]` exige $n_7 \ge 3$ antes de que puedan dispararse las alertas de tendencia de 7 días (`REASON_TREND_DROP`), evitando falsos positivos cuando una ventana dispersa tras huecos de medición contiene solo 1 o 2 muestras `[BaselineEngine.mc:212,224]`.
 
 2. **Ventana de referencia de 60 días** `[BaselineEngine.mc:90-148]`:
    - Selección de fuente: `refSource = (priorValid.size() >= 4) ? priorValid : allValid` `[BaselineEngine.mc:91]`. Así, a partir de 4 días elegibles previos, `todayRecord` queda fuera de su propia referencia; con menos de 4 días previos (incluido el día 4 cuando `priorValid.size() == 3` y `todayRecord` es elegible), `todayRecord` participa en `refSource`.
-   - Filtrado: recorre `refSource` hacia atrás, recopilando hasta **60 registros** que verifiquen `todayRecord.ts <= 0 || rec.ts >= todayRecord.ts - 60 * 86400`. Sea $W_{60}$ (`refWindow`) con $n_{\text{ref}} = |W_{60}|$.
-   - Si $n_{\text{ref}} > 0$, se calculan las medias $\mu_{60}$ (`mean60d`) y $\text{RHR}_{60}$ (`rhrMean60d`); si además $n_{\text{ref}} > 1$, se calculan las desviaciones estándar muestrales ($n_{\text{ref}} - 1$) $s_{60}$ (`sd60d`) y $s_{\text{RHR},60}$ (`rhrSd60d`). Si $n_{\text{ref}} = 0$, se recurre a los valores de hoy con $s_{60} = s_{\text{RHR},60} = 0$ `[BaselineEngine.mc:102-137]`.
+   - Filtrado: recorre `refSource` hacia atrás, recopilando hasta **60 registros** que verifiquen `todayRecord.ts <= 0 || rec.ts >= todayRecord.ts - 60 * 86400`. Sea $W_{60}$ (`refWindow`) con $n_{\mathrm{ref}} = \lvert W_{60} \rvert$.
+   - Si $n_{\mathrm{ref}} > 0$, se calculan las medias $\mu_{60}$ (`mean60d`) y $\mathrm{RHR}_{60}$ (`rhrMean60d`); si además $n_{\mathrm{ref}} > 1$, se calculan las desviaciones estándar muestrales ($n_{\mathrm{ref}} - 1$) $s_{60}$ (`sd60d`) y $s_{\mathrm{RHR},60}$ (`rhrSd60d`). Si $n_{\mathrm{ref}} = 0$, se recurre a los valores de hoy con $s_{60} = s_{\mathrm{RHR},60} = 0$ `[BaselineEngine.mc:102-137]`.
 
-$$\mu_{60} = \frac{1}{n_{\text{ref}}} \sum_{i \in W_{60}} \ln\text{rMSSD}_i, \qquad s_{60} = \sqrt{\frac{1}{n_{\text{ref}} - 1} \sum_{i \in W_{60}} (\ln\text{rMSSD}_i - \mu_{60})^2} \tag{13a}$$
+**Ec. (13a)**
 
-$$s_{\text{eff}} = \max(s_{60},\; 0.08), \qquad s_{\text{RHR,eff}} = \max(s_{\text{RHR},60},\; 1.5\text{ bpm}) \tag{13b}$$
+$$
+\mu_{60} = \frac{1}{n_{\mathrm{ref}}} \sum_{i \in W_{60}} \ln\mathrm{rMSSD}_i
+$$
 
-Los suelos de desviación estándar (`0.08` para $\ln\text{rMSSD}$ y `1.5 bpm` para $\text{RHR}$) son **heurísticas de diseño** que evitan bandas degeneradas o hipersensibles en fases iniciales o rachas muy estables `[BaselineEngine.mc:139-140]`.
+$$
+s_{60} = \sqrt{\frac{1}{n_{\mathrm{ref}} - 1} \sum_{i \in W_{60}} (\ln\mathrm{rMSSD}_i - \mu_{60})^2}
+$$
 
-A partir de ellos se definen el rango normal basado en el *Smallest Worthwhile Change* (SWC = $\pm 0.5\,\text{SD}$ *(por verificar)* de $\ln\text{rMSSD}$, práctica estándar en monitorización de deportistas `[Plews 2013]`, `[Hopkins 2009]`), el umbral de caída severa (heurística) y la bandera de FC elevada (heurística) `[BaselineEngine.mc:142-144,168]`:
+**Ec. (13b)**
 
-$$\text{swcLow} = \mu_{60} - 0.5\,s_{\text{eff}}, \qquad \text{swcHigh} = \mu_{60} + 0.5\,s_{\text{eff}}, \qquad \text{severeLow} = \mu_{60} - 1.0\,s_{\text{eff}} \tag{14a}$$
+$$
+s_{\mathrm{eff}} = \max(s_{60},\; 0.08)
+$$
 
-$$\text{rhrHigh} \iff \text{todayRhr} > \text{RHR}_{60} + 1.5\,s_{\text{RHR,eff}} \tag{14b}$$
+$$
+s_{\mathrm{RHR{,}eff}} = \max(s_{\mathrm{RHR},60},\; 1.5\,\mathrm{bpm})
+$$
+
+Los suelos de desviación estándar (`0.08` para $\ln\mathrm{rMSSD}$ y `1.5 bpm` para $\mathrm{RHR}$) son **heurísticas de diseño** que evitan bandas degeneradas o hipersensibles en fases iniciales o rachas muy estables `[BaselineEngine.mc:139-140]`.
+
+A partir de ellos se definen el rango normal basado en el *Smallest Worthwhile Change* (SWC = $\pm 0.5\,\mathrm{SD}$ *(por verificar)* de $\ln\mathrm{rMSSD}$, práctica estándar en monitorización de deportistas `[Plews 2013]`, `[Hopkins 2009]`), el umbral de caída severa (heurística) y la bandera de FC elevada (heurística) `[BaselineEngine.mc:142-144,168]`:
+
+**Ec. (14a)**
+
+$$
+\mathrm{swcLow} = \mu_{60} - 0.5\,s_{\mathrm{eff}}
+$$
+
+$$
+\mathrm{swcHigh} = \mu_{60} + 0.5\,s_{\mathrm{eff}}
+$$
+
+$$
+\mathrm{severeLow} = \mu_{60} - 1.0\,s_{\mathrm{eff}}
+$$
+
+**Ec. (14b)**
+
+$$
+\mathrm{rhrHigh} \iff \mathrm{todayRhr} > \mathrm{RHR}_{60} + 1.5\,s_{\mathrm{RHR{,}eff}}
+$$
 
 Además, si $\mu_{60} > 0$, se computa `deltaFromBaselinePct = ((todayLn - mean60d) / mean60d) * 100.0f` `[BaselineEngine.mc:146-148]` (almacenado en `BaselineStatus`, no renderizado en la interfaz).
 
@@ -500,19 +633,39 @@ Además, si $\mu_{60} > 0$, se computa `deltaFromBaselinePct = ((todayLn - mean6
 
 Observaciones clave de la tabla:
 - Durante la fase `BUILDING` (`daysCollected < 4`), las etiquetas `TAG_SICK` y `TAG_INJURY` siguen imponiendo un suelo mínimo de `ADVICE_AMBER`, pero `TAG_SICK` nunca produce `ADVICE_RED` antes de 4 días (la regla 1 exige `daysCollected >= 4` y reutiliza `lowToday` para `todayLn < swcLow`) `[BaselineEngine.mc:181,189,195-207]`.
-- Un único día moderadamente bajo ($\text{severeLow} \le \text{todayLn} < \text{swcLow}$, sin confirmación de un día previo elegible bajo `swcLow`) no dispara `REASON_ACUTE_DROP` y permanece en `ADVICE_GREEN` / `REASON_NORMAL` (salvo que concurra otra regla como `TREND_DROP` o `ELEVATED_RHR`), pero `BaselineStatus.rangePos` sigue asignándose a `-1` `[BaselineEngine.mc:154-155]`, de modo que `SummaryView` continúa informando «Por debajo del rango normal» (*Below normal range*).
+- Un único día moderadamente bajo ($\mathrm{severeLow} \le \mathrm{todayLn} < \mathrm{swcLow}$, sin confirmación de un día previo elegible bajo `swcLow`) no dispara `REASON_ACUTE_DROP` y permanece en `ADVICE_GREEN` / `REASON_NORMAL` (salvo que concurra otra regla como `TREND_DROP` o `ELEVATED_RHR`), pero `BaselineStatus.rangePos` sigue asignándose a `-1` `[BaselineEngine.mc:154-155]`, de modo que `SummaryView` continúa informando «Por debajo del rango normal» (*Below normal range*).
 - En la regla 14, la comprobación `todayRecord.sleep > 0` impide que un cuestionario omitido (`sleep == 0`, `fatigue == 0`) satisfaga `sleep <= 2` `[BaselineEngine.mc:236]`, `[QuestionnaireDelegate.mc:53,85-91]`. Las variables subjetivas `soreness`, `stress` y `cond` no intervienen en ninguna regla.
 - `reasonCode` se calcula en `BaselineStatus`, pero no se persiste en `DailyRecord` ni se muestra en ninguna vista `[HrvModels.mc:154-180]`.
 
 #### Confirmación a dos días
 
 - **Definición y límite de antigüedad:** sea `lastPrior` el último elemento de `priorValid` (es decir, la medición elegible previa más reciente, excluyendo la fecha de hoy, señales con `rmssd <= 0` o `artPct > 10%`, y días con `TAG_SICK` o `TAG_INJURY`) `[BaselineEngine.mc:30-36,174-175]`. Con la constante `MAX_CONFIRM_GAP_DAYS = 3` `[BaselineEngine.mc:9]`, la lectura previa se considera reciente (`hasPrev = true`, `prevLn = lastPrior.lnRmssd`) únicamente si `priorValid.size() > 0` y se cumple `[BaselineEngine.mc:172-180]`:
-  $$\text{todayRecord.ts} \le 0 \quad \lor \quad (\text{todayRecord.ts} - \text{lastPrior.ts}) \le 3 \times 86400\text{ s}$$
-  Sobre esta lectura previa se definen cuatro indicadores booleanos `[BaselineEngine.mc:181-184]`:
-  $$\text{lowToday} \equiv (\text{todayLn} < \text{swcLow}), \qquad \text{severeToday} \equiv (\text{todayLn} < \text{severeLow})$$
-  $$\text{confirmedSevere} \equiv \text{severeToday} \land \text{hasPrev} \land (\text{prevLn} < \text{severeLow}), \qquad \text{confirmedLow} \equiv \text{lowToday} \land \text{hasPrev} \land (\text{prevLn} < \text{swcLow})$$
-  Así, `RED` / `REASON_SEVERE_DROP` exige que **hoy y la medición elegible previa** (de como máximo 3 días atrás) estén por debajo de `severeLow` ($\mu_{60} - 1.0\,s_{\text{eff}}$) con `daysCollected >= 7` `[BaselineEngine.mc:209-211]`; `AMBER` / `REASON_ACUTE_DROP` se dispara si **hoy** cae por debajo de `severeLow` (caída fuerte en un solo día) **o** si hoy y la medición elegible previa caen ambas por debajo de `swcLow` ($\mu_{60} - 0.5\,s_{\text{eff}}$) `[BaselineEngine.mc:227-229]`. Si no existe medición elegible dentro de los 3 días previos (`hasPrev = false`), un único día por debajo de `severeLow` solo alcanza `AMBER` y un único día entre `severeLow` y `swcLow` permanece en `GREEN`. Las reglas de tendencia de 7 días (`TREND_DROP`), las reglas ortostáticas, la regla de RHR elevada (`ELEVATED_RHR`), las anulaciones `TAG_SICK`/`TAG_INJURY` y la fase `BUILDING` permanecen sin cambios.
-- **Justificación (decisión de diseño del 2026-11-27):** en la calibración sintética estacionaria ($H_0$, atleta sin cambio fisiológico real, $\text{SD}(\ln\text{rMSSD}) = 0.12$, AR(1) $\phi = 0.3$; véase [`docs/VALIDATION.md`](VALIDATION.md) §4), la regla anterior de un único día producía un `35.7%` de días no verdes (`18.2%` rojos) aislando HRV (`58.2%` verde / `22.2%` ámbar / `19.7%` rojo con ruido de RHR), porque un umbral unilateral de `-1.0 SD` en un día se cruza por puro azar con alta frecuencia. Al adoptar la opción B (confirmación a dos días), los días no verdes en simulación descienden a `27.5%` (`9.3%` rojos) aislando HRV (`65.5%` verde / `23.7%` ámbar / `10.9%` rojo con ruido de RHR), conservando una detección en $\le 2$ días del `80.7%` ante una caída real de `-1.0 SD` de 5 días (latencia media `1.73 d`, frente a `91.3%` y `1.39 d` antes). En la práctica comercial consultada el 2026-11-27 (comportamiento descrito por sus autores, sin inspección de código), la guía Pro de HRV4Training y sus notas de novedades (`marcoaltini.substack.com/p/hrv4training-pro-user-guide`, `marcoaltini.substack.com/p/whats-new-in-hrv4training`) describen que el consejo se apoya en la línea base de 7 días frente al rango normal (descrito como media de 60 días $\pm 1\,\text{SD}$ en la guía Pro actual; material más antiguo empleaba otra ventana) sin que una lectura aislada de un día anule el consejo salvo al marcar enfermedad, y *HRV Status* de Garmin (`garmin.com/en-SG/blog/?p=1191`) compara la media de 7 días con el rango típico. TrueHRV difiere deliberadamente: mantiene un aviso `AMBER` ante un único día muy bajo (`< -1.0 SD`) por ser una aplicación de medición matutina orientada a ofrecer retroalimentación más temprana, y descartó para esta versión la alternativa basada únicamente en media de 7 días frente a la banda SWC (opción D / `V2`) debido a su baja sensibilidad simulada en $\le 2$ días (`38.0%`) y su elevada latencia (`2.63 d`).
+
+$$
+\mathrm{todayRecord.ts} \le 0 \quad \lor \quad (\mathrm{todayRecord.ts} - \mathrm{lastPrior.ts}) \le 3 \times 86400\,\mathrm{s}
+$$
+
+Sobre esta lectura previa se definen cuatro indicadores booleanos `[BaselineEngine.mc:181-184]`:
+
+$$
+\mathrm{lowToday} \equiv (\mathrm{todayLn} < \mathrm{swcLow})
+$$
+
+$$
+\mathrm{severeToday} \equiv (\mathrm{todayLn} < \mathrm{severeLow})
+$$
+
+$$
+\mathrm{confirmedSevere} \equiv \mathrm{severeToday} \land \mathrm{hasPrev} \land (\mathrm{prevLn} < \mathrm{severeLow})
+$$
+
+$$
+\mathrm{confirmedLow} \equiv \mathrm{lowToday} \land \mathrm{hasPrev} \land (\mathrm{prevLn} < \mathrm{swcLow})
+$$
+
+Así, `RED` / `REASON_SEVERE_DROP` exige que **hoy y la medición elegible previa** (de como máximo 3 días atrás) estén por debajo de `severeLow` ($\mu_{60} - 1.0\,s_{\mathrm{eff}}$) con `daysCollected >= 7` `[BaselineEngine.mc:209-211]`; `AMBER` / `REASON_ACUTE_DROP` se dispara si **hoy** cae por debajo de `severeLow` (caída fuerte en un solo día) **o** si hoy y la medición elegible previa caen ambas por debajo de `swcLow` ($\mu_{60} - 0.5\,s_{\mathrm{eff}}$) `[BaselineEngine.mc:227-229]`. Si no existe medición elegible dentro de los 3 días previos (`hasPrev = false`), un único día por debajo de `severeLow` solo alcanza `AMBER` y un único día entre `severeLow` y `swcLow` permanece en `GREEN`. Las reglas de tendencia de 7 días (`TREND_DROP`), las reglas ortostáticas, la regla de RHR elevada (`ELEVATED_RHR`), las anulaciones `TAG_SICK`/`TAG_INJURY` y la fase `BUILDING` permanecen sin cambios.
+
+- **Justificación (decisión de diseño del 2026-11-27):** en la calibración sintética estacionaria ($H_0$, atleta sin cambio fisiológico real, $\mathrm{SD}(\ln\mathrm{rMSSD}) = 0.12$, AR(1) $\phi = 0.3$; véase [`docs/VALIDATION.md`](VALIDATION.md) §4), la regla anterior de un único día producía un `35.7%` de días no verdes (`18.2%` rojos) aislando HRV (`58.2%` verde / `22.2%` ámbar / `19.7%` rojo con ruido de RHR), porque un umbral unilateral de `-1.0 SD` en un día se cruza por puro azar con alta frecuencia. Al adoptar la opción B (confirmación a dos días), los días no verdes en simulación descienden a `27.5%` (`9.3%` rojos) aislando HRV (`65.5%` verde / `23.7%` ámbar / `10.9%` rojo con ruido de RHR), conservando una detección en $\le 2$ días del `80.7%` ante una caída real de `-1.0 SD` de 5 días (latencia media `1.73 d`, frente a `91.3%` y `1.39 d` antes). En la práctica comercial consultada el 2026-11-27 (comportamiento descrito por sus autores, sin inspección de código), la guía Pro de HRV4Training y sus notas de novedades (`marcoaltini.substack.com/p/hrv4training-pro-user-guide`, `marcoaltini.substack.com/p/whats-new-in-hrv4training`) describen que el consejo se apoya en la línea base de 7 días frente al rango normal (descrito como media de 60 días $\pm 1\,\mathrm{SD}$ en la guía Pro actual; material más antiguo empleaba otra ventana) sin que una lectura aislada de un día anule el consejo salvo al marcar enfermedad, y *HRV Status* de Garmin (`garmin.com/en-SG/blog/?p=1191`) compara la media de 7 días con el rango típico. TrueHRV difiere deliberadamente: mantiene un aviso `AMBER` ante un único día muy bajo (`< -1.0 SD`) por ser una aplicación de medición matutina orientada a ofrecer retroalimentación más temprana, y descartó para esta versión la alternativa basada únicamente en media de 7 días frente a la banda SWC (opción D / `V2`) debido a su baja sensibilidad simulada en $\le 2$ días (`38.0%`) y su elevada latencia (`2.63 d`).
 - **Límites explícitos:** la confirmación a dos días y el límite de `3` días son **heurísticas de diseño no validadas clínicamente**, justificadas únicamente por calibración sobre series sintéticas estacionarias AR(1). Además, tanto la regla de tendencia de 7 días (`baseline7d < swcLow`, con banda de `-0.5 SD`) como la regla de RHR elevada en un solo día (`rhrHigh`) se han dejado sin cambios a propósito y constituyen la principal fuente remanente de falsas alarmas bajo $H_0$ (~`7–15%` y ~`5%` de los días, respectivamente; véase [`docs/VALIDATION.md`](VALIDATION.md) §4 y [`docs/RESEARCH.md`](RESEARCH.md) RQ4–RQ5).
 
 ### 4.4 Puntuación 1–10 (`score`)
@@ -520,12 +673,30 @@ Observaciones clave de la tabla:
 TrueHRV define dos fórmulas de puntuación escaladas a $[1.0, 10.0]$ (ambas heurísticas de presentación):
 
 1. **Fórmula absoluta (respaldo / *fallback*):** utilizada en `HrvCalculator.computeResult` antes de evaluar la línea base `[HrvCalculator.mc:209-215]`, en `BaselineEngine.evaluate` mientras `daysCollected < 4` `[BaselineEngine.mc:161-164]` y al restaurar desde Intervals.icu si falta el campo `readiness` `[IntervalsSync.mc:489-495]`:
-   $$S_{\text{abs}} = \begin{cases} \text{clamp}\bigl((\ln\text{rMSSD} - 1.5) \cdot 2.0,\; 1.0,\; 10.0\bigr) & \text{si } \text{rMSSD} > 0.1 \\ 1.0 & \text{en otro caso} \end{cases} \tag{15a}$$
-   En esta escala fija, $\text{rMSSD} \approx 7.4\text{ ms} \mapsto 1.0$, $60\text{ ms} \mapsto 5.2$ y $665\text{ ms} \mapsto 10.0$, sin reflejar la individualidad fisiológica del atleta.
 
-2. **Puntuación relativa al atleta (calibrada, `daysCollected >= 4`):** mapea la puntuación tipificada ($z$-score) del $\ln\text{rMSSD}$ de hoy frente a la referencia personal de 60 días `[BaselineEngine.mc:151-153]`:
-   $$z = \frac{\text{todayLn} - \mu_{60}}{s_{\text{eff}}}, \qquad S_{\text{rel}} = \text{clamp}\bigl(5.0 + 2.5\,z,\; 1.0,\; 10.0\bigr) \tag{15b}$$
-   De este modo, $z = 0 \mapsto 5.0$, los límites SWC ($z = \pm 0.5$) corresponden a $3.75$ y $6.25$, $z = \pm 1.0 \mapsto 2.5$ y $7.5$, y la saturación ocurre en $z = -1.6$ ($1.0$) y $z = +2.0$ ($10.0$).
+**Ec. (15a)**
+
+$$
+S_{\mathrm{abs}} = \mathrm{clamp}((\ln\mathrm{rMSSD} - 1.5) \cdot 2.0,\; 1.0,\; 10.0)
+$$
+
+si $\mathrm{rMSSD} > 0.1$; en otro caso $S_{\mathrm{abs}} = 1.0$.
+
+En esta escala fija, $\mathrm{rMSSD} \approx 7.4\,\mathrm{ms} \mapsto 1.0$, $60\,\mathrm{ms} \mapsto 5.2$ y $665\,\mathrm{ms} \mapsto 10.0$, sin reflejar la individualidad fisiológica del atleta.
+
+2. **Puntuación relativa al atleta (calibrada, `daysCollected >= 4`):** mapea la puntuación tipificada ($z$-score) del $\ln\mathrm{rMSSD}$ de hoy frente a la referencia personal de 60 días `[BaselineEngine.mc:151-153]`:
+
+**Ec. (15b)**
+
+$$
+z = \frac{\mathrm{todayLn} - \mu_{60}}{s_{\mathrm{eff}}}
+$$
+
+$$
+S_{\mathrm{rel}} = \mathrm{clamp}(5.0 + 2.5\,z,\; 1.0,\; 10.0)
+$$
+
+De este modo, $z = 0 \mapsto 5.0$, los límites SWC ($z = \pm 0.5$) corresponden a $3.75$ y $6.25$, $z = \pm 1.0 \mapsto 2.5$ y $7.5$, y la saturación ocurre en $z = -1.6$ ($1.0$) y $z = +2.0$ ($10.0$).
 
 **Propagación y consecuencias en almacenamiento, FIT e Intervals.icu:** la evaluación de `BaselineEngine.evaluate` se ejecuta en dos momentos del flujo:
 1. **Evaluación provisional al concluir la medición (`MeasureView.finishMeasurement`):** inmediatamente tras superar la puerta de señal pobre y **antes** de abrir el cuestionario, se construye un `DailyRecord` provisional con `HrvModels.DailyRecord.fromResult(result, Time.now())` (`tags = 0` y campos subjetivos a `0`), se evalúa `BaselineEngine.evaluate(provisional, HistoryStore.loadAll())`, se asigna `result.score = status.score` y se guarda inmediatamente la actividad FIT con `_fitRecorder.finishAndSave(result, status.adviceCode)` `[MeasureView.mc:263-266]`. Por tanto, el campo FIT `readiness` almacena el consejo **provisional** (sin etiquetas ni cuestionario), y el campo FIT `hrv_score` almacena la puntuación provisional.
@@ -535,13 +706,31 @@ TrueHRV define dos fórmulas de puntuación escaladas a $[1.0, 10.0]$ (ambas heu
 
 Los siguientes cuatro indicadores se calculan únicamente para enriquecer la interpretación en `SummaryView` y **no** modifican `adviceCode`, `reasonCode` ni los umbrales de `BaselineEngine`:
 
-1. **Posición respecto al rango normal (`rangePos`):** cuando `daysCollected >= 4`, vale `-1` si $\text{todayLn} < \text{swcLow}$, `+1` si $\text{todayLn} > \text{swcHigh}$ y `0` si está dentro; mientras `daysCollected < 4`, se fija en `0` `[BaselineEngine.mc:151-166]`. Se muestra bajo el título de consejo en la página 1 de `SummaryView` solo cuando `daysCollected >= 4` `[SummaryView.mc:92,104-109]`.
-2. **Coeficiente de variación de 7 días de $\ln\text{rMSSD}$ (`cv7`, `cv7Valid`):** requiere `count7 >= MIN_CV_SAMPLES` (`4`) y `baseline7d > 0.0f` `[BaselineEngine.mc:7,71-88]`. Usa los mismos $n_7$ registros elegibles de la ventana $W_7$ centrados en la media de 7 días $\mu_7 = \text{baseline7d}$, con desviación estándar muestral ($n_7 - 1$):
-   $$s_7 = \sqrt{\frac{1}{n_7 - 1} \sum_{i \in W_7} (\ln\text{rMSSD}_i - \mu_7)^2}, \qquad \text{CV}_7 = \frac{s_7}{\mu_7} \times 100\% \tag{16}$$
-   Se muestra en la página *Context* de `SummaryView` (o `n/a (<4)` si `!cv7Valid`) `[SummaryView.mc:202-205]`. El seguimiento del CV semanal de $\ln\text{rMSSD}$ como índice de estabilidad autonómica es práctica reconocida en monitorización deportiva (ver `[Plews 2013]`, `[Nakamura 2015]` *(por verificar)*).
-3. **Relación $\text{rMSSD}/\overline{RR}$ (%):** calculada directamente en la página *Context* de `SummaryView` cuando `meanRr > 0.0f` `[SummaryView.mc:209-212]`:
-   $$\text{rMSSD}/\overline{RR} = \frac{\text{rMSSD}}{\overline{RR}} \times 100\% \tag{17}$$
-   No se persiste en `DailyRecord`. Su motivación es contextualizar la variabilidad vagal frente a la longitud media del ciclo cardiaco (práctica explorada en literatura HRV para mitigar la dependencia matemática de rMSSD respecto a la FC; ver `[Plews 2013]` *(por verificar referencia específica sobre normalización rMSSD/RR)*).
+1. **Posición respecto al rango normal (`rangePos`):** cuando `daysCollected >= 4`, vale `-1` si $\mathrm{todayLn} < \mathrm{swcLow}$, `+1` si $\mathrm{todayLn} > \mathrm{swcHigh}$ y `0` si está dentro; mientras `daysCollected < 4`, se fija en `0` `[BaselineEngine.mc:151-166]`. Se muestra bajo el título de consejo en la página 1 de `SummaryView` solo cuando `daysCollected >= 4` `[SummaryView.mc:92,104-109]`.
+2. **Coeficiente de variación de 7 días de $\ln\mathrm{rMSSD}$ (`cv7`, `cv7Valid`):** requiere `count7 >= MIN_CV_SAMPLES` (`4`) y `baseline7d > 0.0f` `[BaselineEngine.mc:7,71-88]`. Usa los mismos $n_7$ registros elegibles de la ventana $W_7$ centrados en la media de 7 días $\mu_7 = \mathrm{baseline7d}$, con desviación estándar muestral ($n_7 - 1$):
+
+**Ec. (16)**
+
+$$
+s_7 = \sqrt{\frac{1}{n_7 - 1} \sum_{i \in W_7} (\ln\mathrm{rMSSD}_i - \mu_7)^2}
+$$
+
+$$
+\mathrm{CV}_7 = \frac{s_7}{\mu_7} \times 100\%
+$$
+
+Se muestra en la página *Context* de `SummaryView` (o `n/a (<4)` si `!cv7Valid`) `[SummaryView.mc:202-205]`. El seguimiento del CV semanal de $\ln\mathrm{rMSSD}$ como índice de estabilidad autonómica es práctica reconocida en monitorización deportiva (ver `[Plews 2013]`, `[Nakamura 2015]` *(por verificar)*).
+
+3. **Relación $\mathrm{rMSSD}/\overline{RR}$ (%):** calculada directamente en la página *Context* de `SummaryView` cuando `meanRr > 0.0f` `[SummaryView.mc:209-212]`:
+
+**Ec. (17)**
+
+$$
+\mathrm{rMSSD}/\overline{RR} = \frac{\mathrm{rMSSD}}{\overline{RR}} \times 100\%
+$$
+
+No se persiste en `DailyRecord`. Su motivación es contextualizar la variabilidad vagal frente a la longitud media del ciclo cardiaco (práctica explorada en literatura HRV para mitigar la dependencia matemática de rMSSD respecto a la FC; ver `[Plews 2013]` *(por verificar referencia específica sobre normalización rMSSD/RR)*).
+
 4. **Referencia personal ortostática (`orthoDhrMean60d`, `orthoCount60d`):** durante el recorrido de `refWindow`, `BaselineEngine` promedia `dHr` sobre los registros elegibles con `ortho == true`; si `orthoCount60d >= MIN_ORTHO_REF_SAMPLES` (`5`), rellena `orthoDhrMean60d` `[BaselineEngine.mc:10,105-120]`. En la página ortostática de `SummaryView`, si se cumple el umbral, se muestra `round(orthoDeltaHr - orthoDhrMean60d)` como `+X vs your avg` `[SummaryView.mc:235,265-272]`. No sustituye los umbrales fijos de `25`/`28 bpm`.
 
 ### 4.6 Test ortostático
@@ -554,9 +743,21 @@ Cuando `protocolType == PROTOCOL_ORTHO` (`1`), `MeasureView` ejecuta una máquin
 
 Al terminar, `HrvCalculator.attachOrthostatic(supineRes, standRes, _peakStandHr)` combina ambos resultados `[MeasureView.mc:249-253]`, `[HrvCalculator.mc:223-251]`:
 
-$$\Delta\text{HR} = \text{standRes.rhr} - \text{supineRes.rhr} \quad [\text{bpm}], \qquad \text{orthoRmssdRatio} = \begin{cases} \dfrac{\text{standRes.rmssd}}{\text{supineRes.rmssd}} & \text{si } \text{supineRes.rmssd} > 0.1 \\ 0.0 & \text{en otro caso} \end{cases} \tag{18}$$
+**Ec. (18)** ($\Delta\mathrm{HR}$ en bpm)
 
-$$\text{peakStandHr} = \max\bigl(\text{\_peakStandHr},\; \text{standRes.maxHr}\bigr)$$
+$$
+\Delta\mathrm{HR} = \mathrm{standRes.rhr} - \mathrm{supineRes.rhr}
+$$
+
+$$
+\mathrm{orthoRmssdRatio} = \frac{\mathrm{standRes.rmssd}}{\mathrm{supineRes.rmssd}}
+$$
+
+si $\mathrm{supineRes.rmssd} > 0.1$; en otro caso $\mathrm{orthoRmssdRatio} = 0.0$.
+
+$$
+\mathrm{peakStandHr} = \max(\mathrm{\_peakStandHr},\; \mathrm{standRes.maxHr})
+$$
 
 Además, se suman `totalBeats`, `validBeats`, `artifactCount` y `durationSec`, se recalcula `artifactPct = 100 * artifactCount / totalBeats` y se conserva `quality = max(supineRes.quality, standRes.quality)` `[HrvCalculator.mc:240-249]`. Obsérvese que `standLnRmssd` y `orthoRmssdRatio` se calculan en `HrvMeasurementResult` (`orthoRmssdRatio` se muestra en `SummaryView.mc:277-278`), pero no se almacenan en `DailyRecord` (que guarda `ortho`, `sRmssd`, `sHr`, `pHr` y `dHr`) `[HrvModels.mc:175-180]`.
 
@@ -575,12 +776,23 @@ TrueHRV permite marcar 8 etiquetas binarias codificadas en una máscara de bits 
 Para cada etiqueta candidata $t$:
 
 1. Si `history.size() < MIN_TAGGED + MIN_UNTAGGED` (`13`), retorna inmediatamente una lista vacía `[InsightsEngine.mc:5-6,48-50]`.
-2. Recorre `history` con acumuladores escalares (sin crear sub-arreglos), dividiendo los registros elegibles en etiquetados $T_t = \{r : (r.\text{tags} \mathbin{\&} \text{mask}_t) \neq 0\}$ (tamaño $n_1$) y no etiquetados $U_t = \{r : (r.\text{tags} \mathbin{\&} \text{mask}_t) = 0\}$ (tamaño $n_0$) `[InsightsEngine.mc:64-82]`.
-3. **Umbrales de inclusión:** exige simultáneamente $n_1 \ge \text{MIN\_TAGGED}$ (`3`) y $n_0 \ge \text{MIN\_UNTAGGED}$ (`10`) `[InsightsEngine.mc:5-6,84]`.
+2. Recorre `history` con acumuladores escalares (sin crear sub-arreglos), dividiendo los registros elegibles en etiquetados $T_t = \lbrace r : (r.\mathrm{tags} \;\mathrm{AND}\; \mathrm{mask}_t) \neq 0\rbrace$ (tamaño $n_1$) y no etiquetados $U_t = \lbrace r : (r.\mathrm{tags} \;\mathrm{AND}\; \mathrm{mask}_t) = 0\rbrace$ (tamaño $n_0$) `[InsightsEngine.mc:64-82]`.
+3. **Umbrales de inclusión:** exige simultáneamente $n_1 \ge \mathrm{MIN\_TAGGED}$ (`3`) y $n_0 \ge \mathrm{MIN\_UNTAGGED}$ (`10`) `[InsightsEngine.mc:5-6,84]`.
 4. **Estimador del cambio porcentual típico en rMSSD** `[InsightsEngine.mc:85-89]`:
-   $$\Delta_{\ln,t} = \frac{1}{n_1} \sum_{i \in T_t} \ln\text{rMSSD}_i - \frac{1}{n_0} \sum_{j \in U_t} \ln\text{rMSSD}_j, \qquad \widehat{E}_t = \bigl(\exp(\Delta_{\ln,t}) - 1\bigr) \times 100\% \tag{19}$$
-   Dado que $\exp(\overline{\ln x})$ es la media geométrica $\text{GM}(x)$, $\widehat{E}_t$ equivale al cambio porcentual relativo de la media geométrica de rMSSD entre días etiquetados y no etiquetados. Al carecer `Toybox.Math` de `Math.exp`, se evalúa mediante `Math.pow(2.718281828459045d, deltaLn.toDouble()).toFloat()` `[InsightsEngine.mc:88]`.
-5. **Indicador de muestra baja y ordenación:** marca `lowSample = (n1 < LOW_SAMPLE_THRESHOLD)` con `LOW_SAMPLE_THRESHOLD = 6` (mostrado con `*` en `InsightsView`) `[InsightsEngine.mc:7,39-41,90]`, `[InsightsView.mc:97]`. Finalmente ordena los resultados en orden descendente de $|\widehat{E}_t|$ mediante ordenación burbuja `[InsightsEngine.mc:95-104]`. En la UI, `Theme.effectColor` colorea en verde si $\widehat{E}_t \ge +3.0\%$, en ámbar si $\widehat{E}_t \le -3.0\%$ y en blanco en el intervalo intermedio `[Theme.mc:92-96]`.
+
+**Ec. (19)**
+
+$$
+\Delta_{\ln,t} = \frac{1}{n_1} \sum_{i \in T_t} \ln\mathrm{rMSSD}_i - \frac{1}{n_0} \sum_{j \in U_t} \ln\mathrm{rMSSD}_j
+$$
+
+$$
+\widehat{E}_t = (\exp(\Delta_{\ln,t}) - 1) \times 100\%
+$$
+
+Dado que $\exp(\overline{\ln x})$ es la media geométrica $\mathrm{GM}(x)$, $\widehat{E}_t$ equivale al cambio porcentual relativo de la media geométrica de rMSSD entre días etiquetados y no etiquetados. Al carecer `Toybox.Math` de `Math.exp`, se evalúa mediante `Math.pow(2.718281828459045d, deltaLn.toDouble()).toFloat()` `[InsightsEngine.mc:88]`.
+
+5. **Indicador de muestra baja y ordenación:** marca `lowSample = (n1 < LOW_SAMPLE_THRESHOLD)` con `LOW_SAMPLE_THRESHOLD = 6` (mostrado con `*` en `InsightsView`) `[InsightsEngine.mc:7,39-41,90]`, `[InsightsView.mc:97]`. Finalmente ordena los resultados en orden descendente de $\lvert \widehat{E}_t \rvert$ mediante ordenación burbuja `[InsightsEngine.mc:95-104]`. En la UI, `Theme.effectColor` colorea en verde si $\widehat{E}_t \ge +3.0\%$, en ámbar si $\widehat{E}_t \le -3.0\%$ y en blanco en el intervalo intermedio `[Theme.mc:92-96]`.
 
 #### Limitaciones estadísticas (explícitas)
 
@@ -588,7 +800,7 @@ El estimador de la Ec. (19) es **puramente descriptivo y exploratorio** (asociac
 
 - **Sin ajuste de covariables ni control de confusión (*confounding*):** la comparación es univariante y uno-contra-el-resto; $U_t$ contiene días con otras etiquetas activas, y etiquetas que co-ocurren con frecuencia (p. ej. `Alcohol` + `Late Meal` + sueño pobre) mezclan sus efectos.
 - **Sin intervalos de confianza ni pruebas de significación:** no se estima el error estándar ni la incertidumbre de $\widehat{E}_t$.
-- **Sin corrección por comparaciones múltiples:** se evalúan hasta 6 etiquetas y se ordenan por $|\widehat{E}_t|$, lo que amplifica el sesgo de selección por ruido en las primeras filas.
+- **Sin corrección por comparaciones múltiples:** se evalúan hasta 6 etiquetas y se ordenan por $\lvert \widehat{E}_t \rvert$, lo que amplifica el sesgo de selección por ruido en las primeras filas.
 - **Autocorrelación y no estacionariedad:** las mediciones diarias de HRV son una serie temporal autocorrelacionada sujeta a ciclos de carga de entrenamiento y estacionalidad (hasta 75 días); la diferencia de medias trata implícitamente las observaciones como independientes.
 - **Tamaños muestrales pequeños:** el umbral mínimo de inclusión ($n_1 \ge 3$, con marca `*` por debajo de 6) produce estimaciones muy sensibles a un único valor extremo.
 
@@ -596,21 +808,53 @@ El estimador de la Ec. (19) es **puramente descriptivo y exploratorio** (asociac
 
 Para evaluar la adherencia sin añadir claves de almacenamiento ni estructuras dinámicas, `computeConsistency(history, todayDateKey)` emplea una máscara de bits entera de 14 bits sobre las fechas civiles `"YYYY-MM-DD"` `[InsightsEngine.mc:9-11,111-142]`:
 
-1. Convierte `todayDateKey` a número entero de día $D_{\text{hoy}}$ con `parseDateToDayNumber`. Si falla ($< 0$), devuelve `(0, 0, true)` `[InsightsEngine.mc:112-115]`.
-2. Inicializa `seenMask = 0`. Para cada registro en `history` (incluidos días de enfermedad o lesión, sin filtrar por `isBaselineEligible`), calcula $D_r = \text{parseDateToDayNumber}(r.\text{date})$ y $\Delta = D_{\text{hoy}} - D_r$. Si $0 \le \Delta < 14$ (`CONSISTENCY_WINDOW_DAYS`), activa el bit correspondiente: `seenMask = seenMask | (1 << diff)` `[InsightsEngine.mc:117-128]`.
+1. Convierte `todayDateKey` a número entero de día $D_{\mathrm{hoy}}$ con `parseDateToDayNumber`. Si falla ($< 0$), devuelve `(0, 0, true)` `[InsightsEngine.mc:112-115]`.
+2. Inicializa `seenMask = 0`. Para cada registro en `history` (incluidos días de enfermedad o lesión, sin filtrar por `isBaselineEligible`), calcula $D_r = \mathrm{parseDateToDayNumber}(r.\mathrm{date})$ y $\Delta = D_{\mathrm{hoy}} - D_r$. Si $0 \le \Delta < 14$ (`CONSISTENCY_WINDOW_DAYS`), activa el bit correspondiente: `seenMask = seenMask | (1 << diff)` `[InsightsEngine.mc:117-128]`.
 3. Cuenta los bits activos en $b \in [0, 13]$ (`days14`) y en $b \in [0, 6]$ (`days7`, con `CONSISTENCY_RECENT_DAYS = 7`), fijando `isLowConsistency = (days7 < 5)` (`CONSISTENCY_AMBER_MIN = 5`) `[InsightsEngine.mc:130-141]`. `HomeView` muestra `days14/14` en color ámbar cuando `isLowConsistency` es verdadero `[HomeView.mc:76-83]`.
 
 #### Conversión de fecha civil a número de día (`parseDateToDayNumber`)
 
-La función valida estrictamente el formato ASCII de longitud 10 (`YYYY-MM-DD`, guiones `45` en posiciones 4 y 7, dígitos `48..57`), comprueba $\text{year} \ge 1970$, $1 \le \text{month} \le 12$ y $1 \le \text{day} \le \text{maxDay}(\text{year}, \text{month})$ aplicando la regla gregoriana completa de año bisiesto `(year % 4 == 0 && year % 100 != 0) || (year % 400 == 0)` `[InsightsEngine.mc:146-183]`. A continuación aplica el algoritmo entero de conversión civil de Hinnant (trasladando el origen del año al 1 de marzo para situar el 29 de febrero al final del año) `[InsightsEngine.mc:185-191]`:
+La función valida estrictamente el formato ASCII de longitud 10 (`YYYY-MM-DD`, guiones `45` en posiciones 4 y 7, dígitos `48..57`), comprueba $\mathrm{year} \ge 1970$, $1 \le \mathrm{month} \le 12$ y $1 \le \mathrm{day} \le \mathrm{maxDay}(\mathrm{year}, \mathrm{month})$ aplicando la regla gregoriana completa de año bisiesto `(year % 4 == 0 && year % 100 != 0) || (year % 400 == 0)` `[InsightsEngine.mc:146-183]`. A continuación aplica el algoritmo entero de conversión civil de Hinnant (trasladando el origen del año al 1 de marzo para situar el 29 de febrero al final del año) `[InsightsEngine.mc:185-191]`:
 
-$$y = \begin{cases} \text{year} - 1 & \text{si } \text{month} \le 2 \\ \text{year} & \text{si } \text{month} > 2 \end{cases}, \qquad \text{era} = \left\lfloor \frac{y}{400} \right\rfloor, \qquad \text{yoe} = y - 400\,\text{era} \tag{20a}$$
+**Ec. (20a)**
 
-$$m' = \text{month} + \begin{cases} 9 & \text{si } \text{month} \le 2 \\ -3 & \text{si } \text{month} > 2 \end{cases}, \qquad \text{doy} = \left\lfloor \frac{153\,m' + 2}{5} \right\rfloor + \text{day} - 1 \tag{20b}$$
+$$
+y = \mathrm{year} - 1
+$$
 
-$$\text{doe} = 365\,\text{yoe} + \left\lfloor \frac{\text{yoe}}{4} \right\rfloor - \left\lfloor \frac{\text{yoe}}{100} \right\rfloor + \text{doy}, \qquad D = 146097\,\text{era} + \text{doe} \tag{20c}$$
+si $\mathrm{month} \le 2$; en otro caso ($\mathrm{month} > 2$) $y = \mathrm{year}$.
 
-Como $y \ge 1969 \ge 0$, la división entera de Monkey C coincide con la parte entera inferior $\lfloor\cdot\rfloor$. Al trabajar exclusivamente con diferencias $D_{\text{hoy}} - D_r$ sobre fechas civiles, el cálculo es inmune a cambios de horario de verano (DST) o husos horarios y no requiere restar el desplazamiento de época Unix.
+$$
+\mathrm{era} = \lfloor y / 400 \rfloor
+$$
+
+$$
+\mathrm{yoe} = y - 400\,\mathrm{era}
+$$
+
+**Ec. (20b)**
+
+$$
+m' = \mathrm{month} + 9
+$$
+
+si $\mathrm{month} \le 2$; en otro caso ($\mathrm{month} > 2$) $m' = \mathrm{month} - 3$.
+
+$$
+\mathrm{doy} = \lfloor (153\,m' + 2) / 5 \rfloor + \mathrm{day} - 1
+$$
+
+**Ec. (20c)**
+
+$$
+\mathrm{doe} = 365\,\mathrm{yoe} + \lfloor \mathrm{yoe} / 4 \rfloor - \lfloor \mathrm{yoe} / 100 \rfloor + \mathrm{doy}
+$$
+
+$$
+D = 146097\,\mathrm{era} + \mathrm{doe}
+$$
+
+Como $y \ge 1969 \ge 0$, la división entera de Monkey C coincide con la parte entera inferior $\lfloor\cdot\rfloor$. Al trabajar exclusivamente con diferencias $D_{\mathrm{hoy}} - D_r$ sobre fechas civiles, el cálculo es inmune a cambios de horario de verano (DST) o husos horarios y no requiere restar el desplazamiento de época Unix.
 
 ---
 
@@ -670,8 +914,8 @@ Cada envío ejecuta `PUT https://intervals.icu/api/v1/athlete/{athleteId}/wellne
 | `hrvSDNN` | `Math.round(rec.sdnn).toNumber()` | Entero (ms) | `[IntervalsSync.mc:131]` |
 | `restingHR` | `Math.round(rec.rhr).toNumber()` | Entero (bpm) | `[IntervalsSync.mc:132]` |
 | `readiness` | `clamp(Math.round(rec.score * 10), 10, 100)` | Escala entera `10..100` | `[IntervalsSync.mc:122-127,133]` |
-| `sleepQuality` | `mapInverseTo4(rec.sleep)` (si `sleep > 0`) | **Inverso con pérdida:** $5\to 1,\; 4\to 2,\; 3\to 3,\; \{1,2\}\to 4$ | `[IntervalsSync.mc:136-138,557-562]` |
-| `fatigue` | `mapDirectTo4(rec.fatigue)` (si `fatigue > 0`) | **Directo con pérdida:** $1\to 1,\; 2\to 2,\; 3\to 3,\; \{4,5\}\to 4$ | `[IntervalsSync.mc:139-141,573-578]` |
+| `sleepQuality` | `mapInverseTo4(rec.sleep)` (si `sleep > 0`) | **Inverso con pérdida:** $5\to 1,\; 4\to 2,\; 3\to 3,\; \lbrace 1,2\rbrace \to 4$ | `[IntervalsSync.mc:136-138,557-562]` |
+| `fatigue` | `mapDirectTo4(rec.fatigue)` (si `fatigue > 0`) | **Directo con pérdida:** $1\to 1,\; 2\to 2,\; 3\to 3,\; \lbrace 4,5\rbrace \to 4$ | `[IntervalsSync.mc:139-141,573-578]` |
 | `soreness` | `mapDirectTo4(rec.soreness)` (si `soreness > 0`) | Igual que `fatigue` | `[IntervalsSync.mc:142-144]` |
 | `stress` | `mapDirectTo4(rec.stress)` (si `stress > 0`) | Igual que `fatigue` | `[IntervalsSync.mc:145-147]` |
 | `comments` | Empieza siempre por `"TrueHRV"` | Añade resumen ortostático si `rec.ortho` y `" \| Tags: ..."` si `rec.tags != 0` | `[IntervalsSync.mc:9,149-159]` |
@@ -684,7 +928,7 @@ Intervals.icu almacena la HRV diaria en un único campo `hrv` por fecha, en el c
 
 #### Algoritmo de restauración (`restoreHistory` y `mergeImportedRecords`)
 
-1. **Particionado en bloques cronológicos:** abarca `RESTORE_DAYS = 75` días divididos en `RESTORE_CHUNKS = 5` bloques secuenciales de `RESTORE_CHUNK_DAYS = 15` días, solicitados **del más antiguo al más reciente** (`chunkIdx = 0` cubre $[t_0 - 74\text{ d}, t_0 - 60\text{ d}]$ hasta `chunkIdx = 4` en $[t_0 - 14\text{ d}, t_0]$) `[IntervalsSync.mc:10-12,59-75,226-231]`.
+1. **Particionado en bloques cronológicos:** abarca `RESTORE_DAYS = 75` días divididos en `RESTORE_CHUNKS = 5` bloques secuenciales de `RESTORE_CHUNK_DAYS = 15` días, solicitados **del más antiguo al más reciente** (`chunkIdx = 0` cubre $[t_0 - 74\,\mathrm{d}, t_0 - 60\,\mathrm{d}]$ hasta `chunkIdx = 4` en $[t_0 - 14\,\mathrm{d}, t_0]$) `[IntervalsSync.mc:10-12,59-75,226-231]`.
 2. **Endpoint de lista con proyección de campos:** consulta `GET /api/v1/athlete/{id}/wellness?oldest=...&newest=...&fields=id,hrv,hrvSDNN,restingHR,readiness,sleepQuality,fatigue,soreness,stress,comments` para minimizar el tamaño del JSON en RAM `[IntervalsSync.mc:15,234-236]`.
 3. **Conmutación automática a modo día-a-día:** en ciertos firmwares de Connect IQ, el analizador JSON de `Communications.makeWebRequest` no soporta arreglos JSON en la raíz (`[...]`) y devuelve código `-400` (`INVALID_HTTP_BODY_IN_NETWORK_RESPONSE`) o un objeto no-`Array` con código `200`. Al detectar `responseCode == -400 || (responseCode == 200 && !(rawObj instanceof Array))`, el cliente activa `_restorePerDayMode = true` y reintenta el mismo bloque consultando individualmente `GET /api/v1/athlete/{id}/wellness/{YYYY-MM-DD}` (que devuelve un objeto JSON `{...}`) `[IntervalsSync.mc:260-267,299-383]`. En modo día-a-día omite fechas ya existentes localmente (`_restoreExisting`) o ya capturadas en el bloque, trata `404` como día vacío y detiene la operación ante cualquier otro error HTTP conservando lo ya fusionado `[IntervalsSync.mc:307-310,388-405]`.
 4. **Reconstrucción de registros (`parseWellnessEntry`):** verifica la presencia de `"TrueHRV"` en `comments`, una fecha válida (`id` o `date`, convertida a `ts` mediante `HistoryStore.dateKeyToTimestamp` fijando las 07:00 UTC menos `System.getClockTime().timeZoneOffset`) y `hrv > 0.0` `[IntervalsSync.mc:435-470]`, `[HistoryStore.mc:17-52]`. Calcula `lnRmssd = Math.ln(hrv).toFloat()`, `score = clamp(readiness / 10, 1, 10)` (o la Ec. (15a) si `readiness <= 0`), mapea de vuelta las escalas subjetivas (`mapInverseFrom4`: $1\to 5, 2\to 4, 3\to 3, \ge 4\to 2$; `mapDirectFrom4`: $1\to 1, 2\to 2, 3\to 3, \ge 4\to 4$), reconstruye `tags` buscando los nombres completos tras `"Tags:"` en `comments`, y fija `artPct = 0.0f`, `dur = 60`, `src = SRC_RESTORED` (`"Intervals"`) y `synced = true` `[IntervalsSync.mc:472-542,565-586]`. Las métricas ortostáticas no se reconstruyen desde `comments`.

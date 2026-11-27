@@ -4,7 +4,7 @@ Executes the real Monkey C `HrvCalculator` inside the Garmin Connect IQ simulato
 
 ## Components
 
-- `gen_sequences.py` & `sequences.json`: deterministic generator of 12 synthetic RR sequences (120–400 beats each, quantized to BLE $1/1024\text{ s}$, ANT+ $1\text{ ms}$, or $0.1\text{ ms}$, including `addGap()` events) evaluated across thresholds `15`, `20`, and `25` (36 runs per device/variant). Writes `sequences.json` and `Sequences.mc`.
+- `gen_sequences.py` & `sequences.json`: deterministic generator of 12 synthetic RR sequences (120–400 beats each, quantized to BLE $1/1024\,\mathrm{s}$, ANT+ $1\,\mathrm{ms}$, or $0.1\,\mathrm{ms}$, including `addGap()` events) evaluated across thresholds `15`, `20`, and `25` (36 runs per device/variant). Writes `sequences.json` and `Sequences.mc`.
 - `shell/`: minimal Connect IQ `watch-app` shell (`ValSimApp.mc`, `Harness.mc`, `Tests.mc` with `(:test)` functions, `manifest.xml`, `monkey.jungle`).
 - `variants/`: historical Monkey C snapshots (`legacy_HrvCalculator.mc` from `main`, and `prev_HrvCalculator.mc` prior to the `MAD_WIDEN_MIN_FRAC` gate) compared alongside the current `source/hrv/HrvCalculator.mc`.
 - `assemble.sh`: creates temporary `proj-<device>-<variant>/` build directories copying `source/hrv/HrvCalculator.mc` and `source/models/HrvModels.mc` from the repository root.

@@ -6,7 +6,7 @@ Independent Python ports of `source/hrv/HrvCalculator.mc` with IEEE-754 binary32
 
 - **`LegacyCalc`** (`mc_port.py`): port of the original `main` 5-beat rolling median filter + fixed 25% step guard.
 - **`NewCalc`** (`mc_port.py`): port of the first RSA-aware redesign (11-beat window, MAD tolerance widening, damped trend prediction, compensatory-pause guard) **before** adding the `MAD_WIDEN_MIN_FRAC` gate.
-- **`PatchedCalc`** (`mc_port_patched.py`): line-by-line port of the final `source/hrv/HrvCalculator.mc`, adding `MAD_WIDEN_MIN_FRAC = 0.05` (tolerance widening activates only when $\text{MAD}/\text{median} \ge 5\%$) and literal `sortFloatPrefix` scratch sorting.
+- **`PatchedCalc`** (`mc_port_patched.py`): line-by-line port of the final `source/hrv/HrvCalculator.mc`, adding `MAD_WIDEN_MIN_FRAC = 0.05` (tolerance widening activates only when $\mathrm{MAD}/\mathrm{median} \ge 5\%$) and literal `sortFloatPrefix` scratch sorting.
 - **`variants.py`**: exploratory parameter gates (`vA`–`vG`) evaluated when selecting `MAD_WIDEN_MIN_FRAC = 0.05`.
 
 ## Requirements
