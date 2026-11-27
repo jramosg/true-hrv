@@ -98,7 +98,7 @@ class QuestionnaireDelegate extends WatchUi.BehaviorDelegate {
         rec.advice = status.adviceCode;
         rec.synced = false;
 
-        HistoryStore.saveRecord(rec);
+        HistoryStore.saveRecordInto(history, rec);
 
         var sView = new SummaryView(_result, rec, status, _fitSaved);
         var sDelegate = new SummaryDelegate(sView);

@@ -7,7 +7,49 @@ import Toybox.Time.Gregorian;
 module HistoryStore {
     const STORAGE_KEY = "hrv_history_v1";
     const GLANCE_KEY = "hrv_glance_v1";
+    // Records kept on devices with enough memory; behaviour unchanged.
     const MAX_RECORDS = 75;
+    // The 128 KB-class watches (fr245, fenix6, fenix6s, enduro: totalMemory
+    // 126,784 B) cannot hold a full history as objects next to the UI, so
+    // they keep only the most recent LOW_MEMORY_MAX_RECORDS days.
+    const LOW_MEMORY_BYTES = 262144;
+    const LOW_MEMORY_MAX_RECORDS = 7;
+
+    // Maximum number of daily records this device keeps in Storage.
+    function maxRecords() as Number {
+        if (System.getSystemStats().totalMemory >= LOW_MEMORY_BYTES) {
+            return MAX_RECORDS;
+        }
+        return LOW_MEMORY_MAX_RECORDS;
+    }
+
+    // Start-up housekeeping, called once from TrueHrvApp.getInitialView before
+    // any view reads the history. It is not in onStart() because onStart() also
+    // runs in the glance process, where HistoryStore does not exist.
+    function prepareAtStart() as Void {
+        trimStoredToCap();
+        ensureGlanceSeeded();
+    }
+
+    // One-time trim of data stored by older versions: on low-memory devices
+    // cut the raw Storage array to the last maxRecords() entries without ever
+    // building DailyRecord objects. Same key and format; never throws.
+    function trimStoredToCap() as Void {
+        try {
+            var cap = maxRecords();
+            if (cap >= MAX_RECORDS) {
+                return;
+            }
+            var raw = Storage.getValue(STORAGE_KEY);
+            var n = (raw instanceof Array) ? (raw as Array).size() : 0;
+            if (n > cap) {
+                var kept = (raw as Array<Storage.ValueType>).slice(n - cap, n);
+                raw = null; // free the dropped entries before writing back
+                Storage.setValue(STORAGE_KEY, kept);
+            }
+        } catch (ex) {
+        }
+    }
 
     function formatDateKey(moment as Time.Moment) as String {
         var info = Gregorian.info(moment, Time.FORMAT_SHORT);
@@ -91,9 +133,10 @@ module HistoryStore {
             return 0;
         }
         sortByTimestamp(merged);
-        if (merged.size() > MAX_RECORDS) {
+        var cap = maxRecords();
+        if (merged.size() > cap) {
             var trimmed = [] as Array<HrvModels.DailyRecord>;
-            var startIdx = merged.size() - MAX_RECORDS;
+            var startIdx = merged.size() - cap;
             for (var i = startIdx; i < merged.size(); i++) {
                 trimmed.add(merged[i]);
             }
@@ -159,8 +202,9 @@ module HistoryStore {
     function saveAll(records as Array<HrvModels.DailyRecord>) as Boolean {
         var raw = [] as Array<Storage.ValueType>;
         var startIdx = 0;
-        if (records.size() > MAX_RECORDS) {
-            startIdx = records.size() - MAX_RECORDS;
+        var cap = maxRecords();
+        if (records.size() > cap) {
+            startIdx = records.size() - cap;
         }
         for (var i = startIdx; i < records.size(); i++) {
             raw.add(records[i].toCompact() as Storage.ValueType);
@@ -176,8 +220,13 @@ module HistoryStore {
         }
     }
 
-    function saveRecord(rec as HrvModels.DailyRecord) as Boolean {
-        var all = loadAll();
+    // Adds or replaces (same date) `rec` in `all`, the history the caller
+    // already loaded, and saves it. Reusing it avoids a second full loadAll()
+    // while the first copy is still alive.
+    function saveRecordInto(
+        all as Array<HrvModels.DailyRecord>,
+        rec as HrvModels.DailyRecord
+    ) as Boolean {
         var replaced = false;
         for (var i = 0; i < all.size(); i++) {
             if (all[i].date.equals(rec.date)) {
@@ -201,8 +250,12 @@ module HistoryStore {
         return all[all.size() - 1];
     }
 
-    function getRecent(days as Number) as Array<HrvModels.DailyRecord> {
-        var all = loadAll();
+    // Last `days` records of an already loaded history (the array itself when
+    // it is not longer), so callers need not load the history twice.
+    function recentOf(
+        all as Array<HrvModels.DailyRecord>,
+        days as Number
+    ) as Array<HrvModels.DailyRecord> {
         var count = all.size();
         if (count <= days) {
             return all;

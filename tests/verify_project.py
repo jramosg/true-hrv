@@ -624,7 +624,7 @@ def check_interpretation_features():
             fail(f"BaselineEngine.mc missing expected interpretation symbol: {sym}")
 
     # Verify QuestionnaireDelegate assigns both rec.score and _result.score from status.score
-    # AFTER BaselineEngine.evaluate and BEFORE HistoryStore.saveRecord (and no longer touches FitRecorder)
+    # AFTER BaselineEngine.evaluate and BEFORE HistoryStore.saveRecordInto (and no longer touches FitRecorder)
     qdel_src = open(os.path.join(ROOT, "source/ui/QuestionnaireDelegate.mc"), "r", encoding="utf-8").read()
     fn_match = re.search(r"\bfunction\s+finalizeAndOpenSummary\s*\(", qdel_src)
     if not fn_match:
@@ -638,7 +638,7 @@ def check_interpretation_features():
     eval_idx = fn_body.find("BaselineEngine.evaluate(")
     rec_score_idx = fn_body.find("rec.score = status.score;")
     res_score_idx = fn_body.find("_result.score = status.score;")
-    save_idx = fn_body.find("HistoryStore.saveRecord(rec)")
+    save_idx = fn_body.find("HistoryStore.saveRecordInto(history, rec)")
 
     if -1 in (eval_idx, rec_score_idx, res_score_idx, save_idx):
         fail(
@@ -648,9 +648,9 @@ def check_interpretation_features():
         )
     else:
         if not (eval_idx < rec_score_idx < save_idx):
-            fail("rec.score = status.score must occur after evaluate and before saveRecord")
+            fail("rec.score = status.score must occur after evaluate and before saveRecordInto")
         if not (eval_idx < res_score_idx < save_idx):
-            fail("_result.score = status.score must occur after evaluate and before saveRecord")
+            fail("_result.score = status.score must occur after evaluate and before saveRecordInto")
 
     summary_src = open(os.path.join(ROOT, "source/ui/SummaryView.mc"), "r", encoding="utf-8").read()
     for sym in (
@@ -772,6 +772,87 @@ def check_fit_save_at_measurement_end():
 
 
 # --- Reference Algorithm Tests (mirroring Monkey C logic 1:1) ---
+
+
+def mc_function_body(src, name):
+    m = re.search(r"\bfunction\s+" + re.escape(name) + r"\s*\(", src)
+    return extract_brace_block(src, m.start()) if m else None
+
+
+def check_low_memory_history_cap():
+    """Static invariants of the adaptive record cap (128 KB-class watches)."""
+    read = lambda rel: open(os.path.join(ROOT, rel), "r", encoding="utf-8").read()
+    hist = read("source/storage/HistoryStore.mc")
+    app = read("source/TrueHrvApp.mc")
+    qdel = read("source/ui/QuestionnaireDelegate.mc")
+    trends = read("source/ui/TrendsView.mc")
+
+    for sym in (
+        "const MAX_RECORDS = 75;",
+        "const LOW_MEMORY_BYTES = 262144;",
+        'const STORAGE_KEY = "hrv_history_v1";',
+        'const GLANCE_KEY = "hrv_glance_v1";',
+    ):
+        if sym not in hist:
+            fail(f"HistoryStore.mc missing expected symbol: {sym}")
+    if not re.search(r"const LOW_MEMORY_MAX_RECORDS = \d+;", hist):
+        fail("HistoryStore.mc missing const LOW_MEMORY_MAX_RECORDS")
+    if sorted(re.findall(r'const (\w*KEY) = "', hist)) != ["GLANCE_KEY", "STORAGE_KEY"]:
+        fail("HistoryStore.mc must keep exactly the two existing storage keys (no new keys)")
+
+    max_body = mc_function_body(hist, "maxRecords")
+    if not max_body or "System.getSystemStats().totalMemory >= LOW_MEMORY_BYTES" not in max_body \
+            or "return MAX_RECORDS;" not in max_body or "return LOW_MEMORY_MAX_RECORDS;" not in max_body:
+        fail("HistoryStore.maxRecords() must pick MAX_RECORDS or LOW_MEMORY_MAX_RECORDS from totalMemory")
+    trim_body = mc_function_body(hist, "trimStoredToCap") or ""
+    outside = hist.replace(max_body or "", "").replace(trim_body, "")
+    if len(re.findall(r"\bMAX_RECORDS\b", outside)) != 1:
+        fail("MAX_RECORDS may only be declared in HistoryStore (and read by maxRecords/trimStoredToCap); every trim must use maxRecords()")
+    for fn in ("saveAll", "mergeImportedRecords"):
+        body = mc_function_body(hist, fn)
+        if not body or "maxRecords()" not in body:
+            fail(f"HistoryStore.{fn} must trim to maxRecords()")
+    if re.search(r"\bMAX_RECORDS\b", read("source/export/IntervalsSync.mc")):
+        fail("IntervalsSync.mc must not use MAX_RECORDS")
+
+    trim = mc_function_body(hist, "trimStoredToCap")
+    if not trim:
+        fail("HistoryStore.trimStoredToCap() missing")
+    else:
+        for req in ("maxRecords()", "Storage.getValue(STORAGE_KEY)", ".slice(", "Storage.setValue(STORAGE_KEY", "try {", "catch"):
+            if req not in trim:
+                fail(f"trimStoredToCap() missing {req}")
+        for forbidden in ("loadAll", "fromCompact", "fromDict", "DailyRecord", "saveAll", "clearValues", "deleteValue"):
+            if forbidden in trim:
+                fail(f"trimStoredToCap() must work on the raw Storage array only (found {forbidden})")
+        if trim.find("raw = null") == -1 or trim.find("raw = null") > trim.find("Storage.setValue"):
+            fail("trimStoredToCap() must release the full raw array before writing the trimmed one back")
+
+    prep = mc_function_body(hist, "prepareAtStart")
+    if not prep or not (0 <= prep.find("trimStoredToCap()") < prep.find("ensureGlanceSeeded()")):
+        fail("HistoryStore.prepareAtStart() must trim before ensureGlanceSeeded() can load the history")
+    init = mc_function_body(app, "getInitialView")
+    if not init or not (0 <= init.find("HistoryStore.prepareAtStart()") < init.find("new HomeView()")):
+        fail("TrueHrvApp.getInitialView() must call HistoryStore.prepareAtStart() before creating HomeView")
+    on_start = mc_function_body(app, "onStart")
+    if on_start is None or "HistoryStore" in on_start:
+        fail("TrueHrvApp.onStart() also runs in the glance process: it must not reference HistoryStore")
+
+    fin = mc_function_body(qdel, "finalizeAndOpenSummary") or ""
+    if fin.count("HistoryStore.loadAll()") != 1 or "HistoryStore.saveRecord(" in fin \
+            or "HistoryStore.saveRecordInto(history, rec)" not in fin:
+        fail("finalizeAndOpenSummary must load the history once and save with saveRecordInto(history, rec)")
+    into = mc_function_body(hist, "saveRecordInto") or ""
+    if not into or "loadAll" in into or "saveAll(all)" not in into:
+        fail("HistoryStore.saveRecordInto must reuse the given history (no loadAll) and end in saveAll")
+    t_upd = mc_function_body(trends, "onUpdate") or ""
+    if t_upd.count("HistoryStore.loadAll()") != 1 or "getRecent" in trends or "HistoryStore.recentOf(all, 14)" not in t_upd:
+        fail("TrendsView.onUpdate must load the history once and derive the last 14 with HistoryStore.recentOf")
+    for rel in ("source/ui/HomeView.mc", "source/ui/InsightsView.mc", "source/ui/HistoryView.mc"):
+        if read(rel).count("HistoryStore.loadAll()") > 2:
+            fail(f"{rel} loads the history more than once per action")
+    ok("Low-memory history cap static invariants (maxRecords, raw trim, single load per action) verified")
+
 
 def ref_ant_parse_stream(packets):
     """Mirrors AntHrmReceiver.handleBroadcast (with signed-byte & 0xFF masking)"""
@@ -1758,6 +1839,104 @@ def ref_compute_consistency(history, today_date_key):
     }
 
 
+
+def ref_max_records(total_memory, max_records=75, low_bytes=262144, low_cap=7):
+    """Mirror of HistoryStore.maxRecords()."""
+    return max_records if total_memory >= low_bytes else low_cap
+
+
+def ref_trim_stored(raw, total_memory, cap_src=None):
+    """Mirror of HistoryStore.trimStoredToCap(): returns (value_in_storage, wrote)."""
+    try:
+        cap = ref_max_records(total_memory, low_cap=cap_src["low"]) if cap_src else ref_max_records(total_memory)
+        if cap >= 75:
+            return raw, False
+        if isinstance(raw, list) and len(raw) > cap:
+            return raw[len(raw) - cap:], True
+    except Exception:
+        pass
+    return raw, False
+
+
+def ref_save_all(records, cap):
+    """Mirror of HistoryStore.saveAll() trimming (records sorted ascending)."""
+    return records[len(records) - cap:] if len(records) > cap else list(records)
+
+
+def ref_save_record_into(history, rec, cap):
+    """Mirror of HistoryStore.saveRecordInto(): in-place replace-or-add, sort, trim."""
+    for i, r in enumerate(history):
+        if r["date"] == rec["date"]:
+            history[i] = rec
+            break
+    else:
+        history.append(rec)
+    history.sort(key=lambda r: r["ts"])
+    return ref_save_all(history, cap)
+
+
+def run_low_memory_cap_tests():
+    src = open(os.path.join(ROOT, "source/storage/HistoryStore.mc"), "r", encoding="utf-8").read()
+    low_cap = int(re.search(r"const LOW_MEMORY_MAX_RECORDS = (\d+);", src).group(1))
+    assert 4 <= low_cap <= 12, f"unexpected LOW_MEMORY_MAX_RECORDS={low_cap}"
+    cap_src = {"low": low_cap}
+
+    # Total heap per device measured with System.getSystemStats().totalMemory in the simulator
+    small = {"fr245": 126784, "fenix6": 126784, "fenix6s": 126784, "enduro": 126784}
+    large = {"fr255": 519872, "fenix7pro": 781880, "instinct3amoled45mm": 781880, "venu3": 781880,
+             "vivoactive5": 781880, "fenix6pro": 1306040, "fr245m": 1306040}
+    for dev, mem in small.items():
+        assert ref_max_records(mem, low_cap=low_cap) == low_cap, dev
+    for dev, mem in large.items():
+        assert ref_max_records(mem, low_cap=low_cap) == 75, dev
+    assert ref_max_records(262143, low_cap=low_cap) == low_cap and ref_max_records(262144, low_cap=low_cap) == 75
+
+    def recs(n, start=0):
+        return [make_daily_record(f"2026-03-{d:02d}", 1_770_000_000 + d * SEC_PER_DAY, math.log(55.0 + d)) for d in range(start + 1, start + n + 1)]
+
+    # trimStoredToCap: raw array only, last N entries, order kept, objects untouched (compact lists and legacy dicts)
+    raw22 = [[f"2026-03-{d:02d}", 1_770_000_000 + d * SEC_PER_DAY, 55.0] for d in range(1, 23)]
+    raw22[3] = {"date": "2026-03-04", "ts": 1_770_000_000 + 4 * SEC_PER_DAY, "rmssd": 56.0}  # legacy dict entry
+    out, wrote = ref_trim_stored(raw22, 126784, cap_src)
+    assert wrote and out == raw22[-low_cap:] and all(a is b for a, b in zip(out, raw22[-low_cap:]))
+    out2, wrote2 = ref_trim_stored(out, 126784, cap_src)
+    assert not wrote2 and out2 == out  # idempotent: second start writes nothing
+    raw75 = [[f"d{i}", i, 1.0] for i in range(75)]
+    out, wrote = ref_trim_stored(raw75, 126784, cap_src)
+    assert wrote and len(out) == low_cap and out[-1] == raw75[-1] and out[0] == raw75[75 - low_cap]
+    exact = raw75[:low_cap]
+    assert ref_trim_stored(exact, 126784, cap_src) == (exact, False)
+    # large-memory devices: never touched
+    assert ref_trim_stored(raw75, 781880, cap_src) == (raw75, False)
+    assert ref_trim_stored(raw75, 262144, cap_src) == (raw75, False)
+    # missing / malformed key: no write and no exception
+    for bad in (None, "garbage", 42, 3.5, True, {"a": 1}, [], {}):
+        assert ref_trim_stored(bad, 126784, cap_src) == (bad, False)
+    ok(f"HistoryStore.maxRecords/trimStoredToCap mirror (cap {low_cap} on 128 KB class, 75 elsewhere; raw trim, idempotent, malformed-safe) verified")
+
+    # saveRecordInto == old saveRecord(loadAll-twice) result for both caps; cap applied after sort
+    for cap in (low_cap, 75):
+        hist = recs(cap)
+        new_rec = make_daily_record("2026-04-01", 1_770_000_000 + 200 * SEC_PER_DAY, math.log(60.0))
+        saved = ref_save_record_into([dict(r) for r in hist], dict(new_rec), cap)
+        assert len(saved) == cap and saved[-1]["date"] == "2026-04-01" and saved[0]["date"] == hist[1]["date"]
+        same = make_daily_record(hist[-1]["date"], hist[-1]["ts"], math.log(70.0))
+        saved = ref_save_record_into([dict(r) for r in hist], dict(same), cap)
+        assert len(saved) == cap and abs(saved[-1]["lnRmssd"] - math.log(70.0)) < 1e-9  # same date replaced
+    ok("saveRecordInto keeps one record per date, sorts by timestamp and keeps the newest maxRecords()")
+
+    # mergeImportedRecords trims to maxRecords() (the newest days survive)
+    existing = [make_daily_record(f"2026-03-{d:02d}", ref_date_to_ts(f"2026-03-{d:02d}"), math.log(55.0)) for d in range(10, 10 + low_cap)]
+    wellness_days = [d for d in range(1, 26) if not (10 <= d < 10 + low_cap)]
+    wellness = [{"id": f"2026-03-{d:02d}", "hrv": 60.0, "restingHR": 50, "comments": "TrueHRV"} for d in wellness_days]
+    merged_small, added = ref_merge_imported_records(existing, wellness, max_records=ref_max_records(126784, low_cap=low_cap))
+    assert added == len(wellness_days) and len(merged_small) == low_cap
+    assert [r["date"] for r in merged_small] == [f"2026-03-{d:02d}" for d in range(26 - low_cap, 26)]
+    merged_big, added_big = ref_merge_imported_records(existing, wellness, max_records=ref_max_records(781880, low_cap=low_cap))
+    assert added_big == len(wellness_days) and len(merged_big) == 25  # all kept, as with the previous fixed 75
+    ok("mergeImportedRecords trimming uses maxRecords() (small: newest N only; large: unchanged)")
+
+
 def run_algorithm_tests():
     # 1. ANT+ rollover across 65535 -> 0 + duplicate frame + Page 4 recovery + gap
     t0 = 65000
@@ -2626,6 +2805,8 @@ if __name__ == "__main__":
     check_interpretation_features()
     check_fit_save_at_measurement_end()
     check_insights_and_consistency()
+    check_low_memory_history_cap()
+    run_low_memory_cap_tests()
     run_algorithm_tests()
 
     if ERRORS:

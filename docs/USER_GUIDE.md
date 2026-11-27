@@ -285,6 +285,12 @@ Express) y algunos desde el menú del reloj.
 | Guardar actividad FIT | Sí / No | Sí |
 | Sincronizar con Intervals.icu | Sí / No | No |
 
+**Relojes con poca memoria.** En el Forerunner 245, fēnix 6 / 6S y Enduro
+(la clase de 128 KB) TrueHRV guarda solo los **últimos 7 días**; en el resto
+de relojes se guardan 75. Con 7 días Insights no tiene datos suficientes y
+muestra su pantalla vacía, y el rango normal se calcula con esos 7 días. Si ya
+tenías más días guardados, al abrir la app se conservan los 7 más recientes.
+
 ## 9. Intervals.icu
 
 La sincronización se hace **directamente desde el reloj**, a la API de
@@ -436,6 +442,12 @@ days (in 15-day chunks, or automatically day-by-day on watches that cannot read
 lists, where restore may take a few minutes): only days marked with `TrueHRV`
 are restored, so Garmin's overnight HRV is never imported into your morning
 baseline and existing local days are never overwritten.
+
+**Low-memory watches:** on the Forerunner 245, fēnix 6 / 6S and Enduro (the
+128 KB class) TrueHRV keeps only the **last 7 days** of readings; all other
+watches keep 75. With 7 days Insights does not have enough data and shows its
+empty screen, and the normal range is built from those 7 days. If more days
+were already stored, the 7 most recent are kept when the app starts.
 
 **FIT:** up to 13 fields (0–12) are saved per test as a generic-sport activity.
 The FIT session is closed and saved immediately when the measurement ends (before

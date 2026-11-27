@@ -24,8 +24,8 @@ class TrendsView extends WatchUi.View {
         dc.drawText(cx, (h * 0.15f).toNumber(), Graphics.FONT_SMALL, WatchUi.loadResource(Rez.Strings.TrendsTitle) as String,
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
-        var recent = HistoryStore.getRecent(14);
         var all = HistoryStore.loadAll();
+        var recent = HistoryStore.recentOf(all, 14);
         var status = BaselineEngine.computeLatestStatus(all);
 
         if (recent.size() < 2 || status == null) {

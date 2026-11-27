@@ -15,7 +15,7 @@ class TrueHrvApp extends Application.AppBase {
 
     public function getInitialView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] {
         LicenseManager.ensureTrialStarted();
-        HistoryStore.ensureGlanceSeeded();
+        HistoryStore.prepareAtStart();
         return [new HomeView(), new HomeDelegate()];
     }
 
