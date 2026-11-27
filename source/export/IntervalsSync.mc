@@ -207,6 +207,9 @@ class IntervalsSync {
 
         _batchMode = false;
         var cb = _callback;
+        // The caller (e.g. SummaryView) owns this object, so keeping its
+        // method reference would form a cycle that is never freed.
+        _callback = null;
         if (cb != null) {
             cb.invoke(ok);
         }

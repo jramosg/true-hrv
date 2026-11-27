@@ -92,6 +92,7 @@ class MeasureView extends WatchUi.View {
     public function cancelAndExit() as Void {
         _completed = true;
         stopHardware(true);
+        _sensorMgr.dispose();
         WatchUi.popView(WatchUi.SLIDE_RIGHT);
     }
 
@@ -242,6 +243,7 @@ class MeasureView extends WatchUi.View {
     private function finishMeasurement() as Void {
         _completed = true;
         stopHardware(false);
+        _sensorMgr.dispose();
         _fitRecorder.stopRecording();
         vibrateDouble();
 

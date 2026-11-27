@@ -95,6 +95,15 @@ class SensorManager {
         }
     }
 
+    // Ends this manager for good: stops the radios and drops the view.
+    // MeasureView and SensorManager reference each other, and Monkey C's
+    // reference counting never frees such a cycle, so the owner must break
+    // it when the measurement ends or is cancelled.
+    public function dispose() as Void {
+        stop();
+        _delegate = null;
+    }
+
     public function getStatus() as Number {
         return _status;
     }
