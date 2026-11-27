@@ -138,5 +138,5 @@ training load, baseline
 
 ## Support
 
-Contact: {{CONTACT_EMAIL}}
-Privacy policy: see `PRIVACY.md` ({{PRIVACY_URL}})
+Contact: jonurnieta@gmail.com
+Privacy policy: https://jramosg.github.io/true-hrv/en/privacy/ (also `PRIVACY.md`)

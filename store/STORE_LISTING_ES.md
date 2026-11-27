@@ -142,5 +142,5 @@ Intervals.icu, carga de entrenamiento, línea base
 
 ## Soporte
 
-Contacto: {{CONTACT_EMAIL}}
-Política de privacidad: ver `PRIVACY.md` ({{PRIVACY_URL}})
+Contacto: jonurnieta@gmail.com
+Política de privacidad: https://jramosg.github.io/true-hrv/es/privacy/ (también en `PRIVACY.md`)

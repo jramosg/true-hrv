@@ -10,6 +10,9 @@ bin/
 *.prg.debug.xml
 *.iq
 mir/
+web/node_modules/
+web/.astro/
+web/dist/
 
 # OS & IDE files
 .DS_Store

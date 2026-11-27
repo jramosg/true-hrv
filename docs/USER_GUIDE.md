@@ -288,7 +288,7 @@ genérica en Garmin Connect con hasta 13 campos (0 a 12):
 | Números distintos a otra app | Otro algoritmo, duración o filtro | Compara solo con tus propias lecturas de TrueHRV, mismas condiciones |
 | No veo la actividad en Garmin Connect | FIT desactivado o falta sincronizar el reloj | Activa "Guardar actividad FIT" y sincroniza el reloj |
 
-Si algo no se resuelve, contacta en {{CONTACT_EMAIL}} indicando modelo de
+Si algo no se resuelve, contacta en jonurnieta@gmail.com indicando modelo de
 reloj, banda y versión de TrueHRV (1.0.1).
 
 ---

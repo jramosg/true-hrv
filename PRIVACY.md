@@ -1,7 +1,7 @@
 # TrueHRV — Privacy Policy / Política de Privacidad
 
 **Effective / Vigente desde:** 2026-11-26 · **App version / Versión:** 1.0.1
-**Publisher / Editor:** Jon ("TrueHRV") · **Contact / Contacto:** {{CONTACT_EMAIL}}
+**Publisher / Editor:** Jon ("TrueHRV") · **Contact / Contacto:** jonurnieta@gmail.com
 
 English first · Español más abajo ([ir a la versión en español](#política-de-privacidad-español))
 
@@ -154,7 +154,7 @@ or have symptoms, consult a health professional.
 
 If this policy changes, the new version will be published at the same
 location with a new effective date, and material changes will be noted in the
-app's Store "What's New". Questions: **{{CONTACT_EMAIL}}**.
+app's Store "What's New". Questions: **jonurnieta@gmail.com**.
 
 ---
 
@@ -310,4 +310,4 @@ mal o tienes síntomas, consulta a un profesional sanitario.
 
 Si esta política cambia, se publicará la nueva versión en la misma ubicación
 con una nueva fecha de vigencia y los cambios relevantes se indicarán en las
-novedades de la tienda. Consultas: **{{CONTACT_EMAIL}}**.
+novedades de la tienda. Consultas: **jonurnieta@gmail.com**.
