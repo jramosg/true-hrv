@@ -1,6 +1,6 @@
 # Validación y Verificación de TrueHRV
 
-Este documento recoge la evidencia técnica de verificación y validación preliminar de **TrueHRV** (aplicación nativa Garmin Connect IQ en Monkey C, versión `1.0.2` en `manifest.xml`, dirigida a `94` familias de relojes, para monitorización matutina de HRV y test ortostático exclusivamente con bandas externas `ANT+`/`BLE`). El texto se redacta como soporte documental para una memoria de TFM/tesis y aplica una regla estricta de trazabilidad: cada cifra procede de los ficheros de código, registros de ejecución o resultados medidos del proyecto.
+Este documento recoge la evidencia técnica de verificación y validación preliminar de **TrueHRV** (aplicación nativa Garmin Connect IQ en Monkey C, versión `1.1.0` en `manifest.xml`, dirigida a `94` familias de relojes, para monitorización matutina de HRV y test ortostático exclusivamente con bandas externas `ANT+`/`BLE`). El texto se redacta como soporte documental para una memoria de TFM/tesis y aplica una regla estricta de trazabilidad: cada cifra procede de los ficheros de código, registros de ejecución o resultados medidos del proyecto.
 
 > **Advertencia sobre alcance de la evidencia:** La evidencia cuantitativa principal de este documento procede de pruebas estáticas, estudios sintéticos reproducibles y ejecución en el simulador de Connect IQ, complementados con un estudio piloto de sujeto único ($n = 1$, `4` grabaciones FIT del propio autor). **Los resultados sobre datos sintéticos no constituyen validación fisiológica ni clínica en el mundo real.**
 
