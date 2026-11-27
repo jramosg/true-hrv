@@ -56,6 +56,16 @@ module HistoryStore {
         return (info.year as Number).format("%04d") + "-" + (info.month as Number).format("%02d") + "-" + (info.day as Number).format("%02d");
     }
 
+    function formatShortDate(dateStr as String) as String {
+        if (dateStr.length() >= 10) {
+            var sub = dateStr.substring(5, 10);
+            if (sub != null) {
+                return sub;
+            }
+        }
+        return dateStr;
+    }
+
     function dateKeyToTimestamp(dateStr as String) as Number {
         if (dateStr.length() < 10) {
             return 0;
@@ -242,6 +252,42 @@ module HistoryStore {
         return saveAll(all);
     }
 
+    function deleteRecord(dateStr as String) as Boolean {
+        var all = loadAll();
+        var kept = [] as Array<HrvModels.DailyRecord>;
+        for (var i = 0; i < all.size(); i++) {
+            if (!all[i].date.equals(dateStr)) {
+                kept.add(all[i]);
+            }
+        }
+        if (kept.size() == all.size()) {
+            return false;
+        }
+        all = [] as Array<HrvModels.DailyRecord>;
+        if (kept.size() == 0) {
+            clearAll();
+            return true;
+        }
+        // Recompute only the newest remaining record's advice so GlanceView stays aligned with HomeView;
+        // earlier records retain the advice dot recorded on the day they were captured.
+        var latestStatus = BaselineEngine.computeLatestStatus(kept);
+        if (latestStatus != null) {
+            kept[kept.size() - 1].advice = latestStatus.adviceCode;
+        }
+        return saveAll(kept);
+    }
+
+    function clearAll() as Void {
+        try {
+            Storage.deleteValue(STORAGE_KEY);
+        } catch (ex) {
+        }
+        try {
+            Storage.deleteValue(GLANCE_KEY);
+        } catch (ex) {
+        }
+    }
+
     function getLatest() as HrvModels.DailyRecord? {
         var all = loadAll();
         if (all.size() == 0) {
@@ -267,11 +313,11 @@ module HistoryStore {
         return slice;
     }
 
-    function markSynced(dateStr as String) as Boolean {
+    function markSynced(dateStr as String, ts as Number) as Boolean {
         var all = loadAll();
         var changed = false;
         for (var i = 0; i < all.size(); i++) {
-            if (all[i].date.equals(dateStr)) {
+            if (all[i].date.equals(dateStr) && (ts <= 0 || all[i].ts == ts)) {
                 all[i].synced = true;
                 changed = true;
             }

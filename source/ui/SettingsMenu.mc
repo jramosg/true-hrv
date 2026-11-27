@@ -73,8 +73,24 @@ module SettingsMenu {
             :forget_sensor,
             null
         ));
+        menu.addItem(new WatchUi.MenuItem(
+            WatchUi.loadResource(Rez.Strings.MenuDeleteReadings) as String,
+            readingsCountLabel(HistoryStore.loadAll().size()),
+            :delete_readings,
+            null
+        ));
 
         return menu;
+    }
+
+    function readingsCountLabel(count as Number) as String {
+        if (count == 0) {
+            return WatchUi.loadResource(Rez.Strings.MenuNoReadings) as String;
+        }
+        if (count == 1) {
+            return "1 " + (WatchUi.loadResource(Rez.Strings.MenuReadingSingular) as String);
+        }
+        return count.toString() + " " + (WatchUi.loadResource(Rez.Strings.MenuReadingsCount) as String);
     }
 
     function protocolLabel(proto as Number) as String {
@@ -97,12 +113,14 @@ module SettingsMenu {
 }
 
 class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
+    private var _menu as WatchUi.Menu2;
     private var _sync as IntervalsSync;
     private var _syncItem as WatchUi.MenuItem? = null;
     private var _restoreItem as WatchUi.MenuItem? = null;
 
-    public function initialize() {
+    public function initialize(menu as WatchUi.Menu2) {
         Menu2InputDelegate.initialize();
+        _menu = menu;
         _sync = new IntervalsSync();
     }
 
@@ -162,6 +180,29 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
         } else if (id == :forget_sensor) {
             AppConfig.clearPreferredSensors();
             item.setSubLabel(WatchUi.loadResource(Rez.Strings.MenuSensorCleared) as String);
+        } else if (id == :delete_readings) {
+            var count = HistoryStore.loadAll().size();
+            if (count == 0) {
+                item.setSubLabel(SettingsMenu.readingsCountLabel(0));
+                return;
+            }
+            var subMenu = new WatchUi.Menu2({ :title => WatchUi.loadResource(Rez.Strings.MenuDeleteReadings) as String });
+            var countLabel = SettingsMenu.readingsCountLabel(count);
+            var selectItem = new WatchUi.MenuItem(
+                WatchUi.loadResource(Rez.Strings.MenuSelectReading) as String,
+                countLabel,
+                :open_history,
+                null
+            );
+            var deleteAllItem = new WatchUi.MenuItem(
+                WatchUi.loadResource(Rez.Strings.DeleteAllReadings) as String,
+                countLabel,
+                :delete_all,
+                null
+            );
+            subMenu.addItem(selectItem);
+            subMenu.addItem(deleteAllItem);
+            WatchUi.pushView(subMenu, new ManageReadingsDelegate(selectItem, deleteAllItem, item), WatchUi.SLIDE_LEFT);
         }
     }
 
@@ -185,6 +226,13 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
         } else if (ok) {
             if (restoredCount > 0) {
                 ri.setSubLabel("+" + restoredCount.toString() + " " + (WatchUi.loadResource(Rez.Strings.MenuRestoreOk) as String));
+                var delIdx = _menu.findItemById(:delete_readings);
+                if (delIdx >= 0) {
+                    var delItem = _menu.getItem(delIdx);
+                    if (delItem != null) {
+                        delItem.setSubLabel(SettingsMenu.readingsCountLabel(HistoryStore.loadAll().size()));
+                    }
+                }
             } else {
                 ri.setSubLabel(WatchUi.loadResource(Rez.Strings.MenuRestoreNone) as String);
             }
@@ -195,6 +243,59 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
                 ri.setSubLabel(WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String);
             }
         }
+        WatchUi.requestUpdate();
+    }
+
+    public function onBack() as Void {
+        WatchUi.popView(WatchUi.SLIDE_RIGHT);
+    }
+}
+
+class ManageReadingsDelegate extends WatchUi.Menu2InputDelegate {
+    private var _selectItem as WatchUi.MenuItem;
+    private var _deleteAllItem as WatchUi.MenuItem;
+    private var _settingsItem as WatchUi.MenuItem;
+
+    public function initialize(
+        selectItem as WatchUi.MenuItem,
+        deleteAllItem as WatchUi.MenuItem,
+        settingsItem as WatchUi.MenuItem
+    ) {
+        Menu2InputDelegate.initialize();
+        _selectItem = selectItem;
+        _deleteAllItem = deleteAllItem;
+        _settingsItem = settingsItem;
+    }
+
+    public function onSelect(item as WatchUi.MenuItem) as Void {
+        var id = item.getId();
+        if (id == :open_history) {
+            if (HistoryStore.loadAll().size() > 0) {
+                var hv = new HistoryView();
+                WatchUi.pushView(hv, new HistoryDelegate(hv, true, method(:refreshCounts)), WatchUi.SLIDE_LEFT);
+            }
+        } else if (id == :delete_all) {
+            if (HistoryStore.loadAll().size() > 0) {
+                WatchUi.pushView(
+                    new WatchUi.Confirmation(WatchUi.loadResource(Rez.Strings.DeleteConfirmAll) as String),
+                    new ConfirmActionDelegate(method(:executeDeleteAll)),
+                    WatchUi.SLIDE_LEFT
+                );
+            }
+        }
+    }
+
+    public function executeDeleteAll() as Void {
+        HistoryStore.clearAll();
+        refreshCounts();
+    }
+
+    public function refreshCounts() as Void {
+        var count = HistoryStore.loadAll().size();
+        var label = SettingsMenu.readingsCountLabel(count);
+        _selectItem.setSubLabel(label);
+        _deleteAllItem.setSubLabel(label);
+        _settingsItem.setSubLabel(label);
         WatchUi.requestUpdate();
     }
 

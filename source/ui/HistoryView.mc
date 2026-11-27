@@ -1,32 +1,132 @@
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.System;
 import Toybox.WatchUi;
 
 class HistoryView extends WatchUi.View {
     private const VISIBLE_ROWS = 4;
+    private var _records as Array<HrvModels.DailyRecord> = [] as Array<HrvModels.DailyRecord>;
     private var _offset as Number = 0;
+    private var _selectedIdx as Number = 0;
+    private var _rowStartY as Number = 0;
+    private var _rowStep as Number = 0;
+    private var _hintTopY as Number = 0;
+    private var _hintBotY as Number = 0;
+
+    private var _headerStr as String;
+    private var _emptyStr as String;
+    private var _hintStr as String;
 
     public function initialize() {
         View.initialize();
+        _headerStr = WatchUi.loadResource(Rez.Strings.HistoryHeaderShort) as String;
+        _emptyStr = WatchUi.loadResource(Rez.Strings.HistoryEmpty) as String;
+        var isTouch = System.getDeviceSettings().isTouchScreen;
+        _hintStr = WatchUi.loadResource(isTouch ? Rez.Strings.HistoryDeleteHintTouch : Rez.Strings.HistoryDeleteHint) as String;
+        reloadData();
     }
 
-    public function scrollDown() as Boolean {
-        var count = HistoryStore.loadAll().size();
-        if (_offset + VISIBLE_ROWS < count) {
-            _offset += 1;
+    public function onShow() as Void {
+        reloadData();
+    }
+
+    public function onDataChanged() as Void {
+        reloadData();
+        WatchUi.requestUpdate();
+    }
+
+    private function reloadData() as Void {
+        _records = HistoryStore.loadAll();
+        syncSelection();
+    }
+
+    public function moveDown() as Boolean {
+        if (_selectedIdx + 1 < _records.size()) {
+            _selectedIdx += 1;
+            if (_selectedIdx >= _offset + VISIBLE_ROWS) {
+                _offset = _selectedIdx - VISIBLE_ROWS + 1;
+            }
             WatchUi.requestUpdate();
             return true;
         }
         return false;
     }
 
-    public function scrollUp() as Boolean {
-        if (_offset > 0) {
-            _offset -= 1;
+    public function moveUp() as Boolean {
+        if (_selectedIdx > 0) {
+            _selectedIdx -= 1;
+            if (_selectedIdx < _offset) {
+                _offset = _selectedIdx;
+            }
             WatchUi.requestUpdate();
             return true;
         }
         return false;
+    }
+
+    public function getRecordCount() as Number {
+        return _records.size();
+    }
+
+    public function getSelectedRecord() as HrvModels.DailyRecord? {
+        var count = _records.size();
+        if (count == 0) {
+            return null;
+        }
+        syncSelection();
+        return _records[count - 1 - _selectedIdx];
+    }
+
+    // Returns: 0 = ignore tap, 1 = newly selected row, 2 = open delete prompt
+    public function handleTapY(tapY as Number) as Number {
+        var count = _records.size();
+        if (count == 0) {
+            return 0;
+        }
+        var visibleRows = count - _offset;
+        if (visibleRows > VISIBLE_ROWS) {
+            visibleRows = VISIBLE_ROWS;
+        }
+        var regionTop = _rowStartY - (_rowStep / 2);
+        if (_rowStep > 0 && visibleRows > 0 && tapY >= regionTop && tapY < regionTop + (visibleRows * _rowStep)) {
+            var rowIdx = (tapY - regionTop) / _rowStep;
+            var target = _offset + rowIdx;
+            if (target >= 0 && target < count) {
+                if (target == _selectedIdx) {
+                    return 2;
+                }
+                _selectedIdx = target;
+                WatchUi.requestUpdate();
+                return 1;
+            }
+        }
+        if (_hintBotY > _hintTopY && tapY >= _hintTopY && tapY <= _hintBotY) {
+            return 2;
+        }
+        return 0;
+    }
+
+    private function syncSelection() as Void {
+        var count = _records.size();
+        if (count <= 0) {
+            _selectedIdx = 0;
+            _offset = 0;
+            return;
+        }
+        if (_selectedIdx >= count) {
+            _selectedIdx = count - 1;
+        } else if (_selectedIdx < 0) {
+            _selectedIdx = 0;
+        }
+        if (_selectedIdx < _offset) {
+            _offset = _selectedIdx;
+        } else if (_selectedIdx >= _offset + VISIBLE_ROWS) {
+            _offset = _selectedIdx - VISIBLE_ROWS + 1;
+        }
+        var maxOffset = (count > VISIBLE_ROWS) ? (count - VISIBLE_ROWS) : 0;
+        if (_offset > maxOffset) {
+            _offset = maxOffset;
+        }
     }
 
     public function onUpdate(dc as Graphics.Dc) as Void {
@@ -42,59 +142,97 @@ class HistoryView extends WatchUi.View {
         dc.clear();
         Theme.drawSubtleBorder(dc, cx, cy, minDim);
 
+        var count = _records.size();
+        syncSelection();
+
+        var title = _headerStr;
+        if (count > 0) {
+            title = title + " " + (_selectedIdx + 1).toString() + "/" + count.toString();
+        }
+        var titleFont = (minDim >= 360) ? Graphics.FONT_SMALL : Graphics.FONT_XTINY;
         dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.15f).toNumber(), Graphics.FONT_SMALL, WatchUi.loadResource(Rez.Strings.HistoryTitle) as String,
+        dc.drawText(cx, (h * 0.14f).toNumber(), titleFont, title,
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
-        var all = HistoryStore.loadAll();
-        var count = all.size();
         if (count == 0) {
             dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, (h * 0.48f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.HistoryEmpty) as String,
+            dc.drawText(cx, (h * 0.48f).toNumber(), Graphics.FONT_XTINY, _emptyStr,
                 Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
             return;
         }
 
         var leftX = (w * 0.14f).toNumber();
         var rightX = (w * 0.86f).toNumber();
-        var y = (h * 0.30f).toNumber();
-        var rowStep = (h * 0.145f).toNumber();
+        _rowStartY = (h * 0.28f).toNumber();
+        _rowStep = (h * 0.135f).toNumber();
+        var fontH = dc.getFontHeight(Graphics.FONT_XTINY);
+        var dotR = (fontH >= 24) ? 5 : 4;
+        var haloR = dotR + 3;
+        var padY = (fontH >= 24) ? 4 : 2;
+        var textGap = haloR + 6;
+        var boxX = (w * 0.09f).toNumber();
+        var boxW = (w * 0.82f).toNumber();
+        var boxH = fontH + (padY * 2);
+        var availW = rightX - (leftX + textGap) - 6;
+        var y = _rowStartY;
 
         for (var i = 0; i < VISIBLE_ROWS; i++) {
-            var revIdx = count - 1 - (_offset + i);
+            var listIdx = _offset + i;
+            var revIdx = count - 1 - listIdx;
             if (revIdx < 0) {
                 break;
             }
-            var rec = all[revIdx];
+            var rec = _records[revIdx];
+            var isSelected = (listIdx == _selectedIdx);
+
+            if (isSelected) {
+                dc.setColor(Theme.SURFACE, Graphics.COLOR_TRANSPARENT);
+                dc.fillRoundedRectangle(boxX, y - (boxH / 2), boxW, boxH, 6);
+                dc.setPenWidth(1);
+                dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
+                dc.drawRoundedRectangle(boxX, y - (boxH / 2), boxW, boxH, 6);
+            }
+
             var dotColor = Theme.adviceColor(rec.advice);
             dc.setColor(Theme.adviceHalo(rec.advice), Graphics.COLOR_TRANSPARENT);
-            dc.fillCircle(leftX + 3, y, 7);
+            dc.fillCircle(leftX + 3, y, haloR);
             dc.setColor(dotColor, Graphics.COLOR_TRANSPARENT);
-            dc.fillCircle(leftX + 3, y, 4);
+            dc.fillCircle(leftX + 3, y, dotR);
 
-            var shortDate = rec.date;
-            if (rec.date.length() >= 10) {
-                var sub = rec.date.substring(5, 10);
-                if (sub != null) { shortDate = sub; }
-            }
-            var leftTxt = shortDate;
+            var leftTxt = HistoryStore.formatShortDate(rec.date);
             if (rec.ortho) { leftTxt += " O"; }
             if (rec.tags != 0) { leftTxt += " #"; }
 
-            dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(leftX + 16, y, Graphics.FONT_XTINY, leftTxt,
-                Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
-
             var rightTxt = rec.rmssd.format("%.0f") + "ms  " + rec.rhr.format("%.0f") + "bpm";
             if (rec.synced) { rightTxt += " *"; }
+
+            var leftW = dc.getTextWidthInPixels(leftTxt, Graphics.FONT_XTINY);
+            if (leftW + dc.getTextWidthInPixels(rightTxt, Graphics.FONT_XTINY) > availW) {
+                rightTxt = rec.rmssd.format("%.0f") + "ms " + rec.rhr.format("%.0f") + (rec.synced ? "*" : "");
+                if (leftW + dc.getTextWidthInPixels(rightTxt, Graphics.FONT_XTINY) > availW) {
+                    rightTxt = rec.rmssd.format("%.0f") + "ms";
+                }
+            }
+
+            dc.setColor(isSelected ? Theme.TEXT : Theme.MUTED, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(leftX + textGap, y, Graphics.FONT_XTINY, leftTxt,
+                Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+
             dc.setColor(Theme.TEXT, Graphics.COLOR_TRANSPARENT);
             dc.drawText(rightX, y, Graphics.FONT_XTINY, rightTxt,
                 Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
 
-            if (i < VISIBLE_ROWS - 1 && revIdx > 0) {
-                Theme.drawDivider(dc, leftX, rightX, y + (rowStep / 2));
+            if (!isSelected && i < VISIBLE_ROWS - 1 && revIdx > 0 && (listIdx + 1) != _selectedIdx) {
+                Theme.drawDivider(dc, leftX, rightX, y + (_rowStep / 2));
             }
-            y += rowStep;
+            y += _rowStep;
         }
+
+        var hintY = (h * 0.855f).toNumber();
+        _hintTopY = hintY - (fontH / 2) - 4;
+        _hintBotY = hintY + (fontH / 2) + 4;
+        dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx, hintY, Graphics.FONT_XTINY, _hintStr,
+            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 }

@@ -23,7 +23,7 @@ class TrendsDelegate extends WatchUi.BehaviorDelegate {
 
     public function onNextPage() as Boolean {
         var hv = new HistoryView();
-        WatchUi.switchToView(hv, new HistoryDelegate(hv), WatchUi.SLIDE_UP);
+        WatchUi.switchToView(hv, new HistoryDelegate(hv, false, null), WatchUi.SLIDE_UP);
         return true;
     }
 

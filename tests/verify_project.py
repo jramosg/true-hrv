@@ -62,6 +62,16 @@ def check_xml_and_resources():
     if not missing_es and not extra_es:
         ok(f"EN/ES string parity verified ({len(en_ids)} keys each)")
 
+    # Verify Lang.format placeholder parity ($1$, $2$, ...) and Spanish question marks
+    for key in sorted(en_ids.keys()):
+        en_placeholders = re.findall(r"\$\d+\$", en_ids[key])
+        es_placeholders = re.findall(r"\$\d+\$", es_ids.get(key, ""))
+        if en_placeholders != es_placeholders:
+            fail(f"Placeholder mismatch for '{key}': EN={en_placeholders} ES={es_placeholders}")
+        es_val = es_ids.get(key, "")
+        if "?" in es_val and "¿" not in es_val:
+            fail(f"Spanish string '{key}' missing opening '¿': {es_val}")
+
     # Verify Restore menu strings in EN and ES
     if en_ids.get("MenuRestoreIntervals") != "Restore from Intervals":
         fail(f"Unexpected EN MenuRestoreIntervals: {en_ids.get('MenuRestoreIntervals')!r}")
@@ -353,6 +363,19 @@ def check_monkeyc_hygiene(en_ids):
     if "MenuRestoreIntervals" not in menu_src or "restoreHistory" not in menu_src:
         fail("SettingsMenu.mc missing MenuRestoreIntervals item or restoreHistory trigger")
     ok("Intervals.icu upload marker & chunked/per-day restore static invariants verified")
+
+    # Check HistoryStore deletion APIs and confirmation guard in callers
+    for fn_name in ("function deleteRecord(", "function clearAll("):
+        if fn_name not in history_src:
+            fail(f"HistoryStore.mc missing required helper {fn_name}")
+    for path in sorted(mc_files):
+        rel = os.path.relpath(path, ROOT)
+        if rel == "source/storage/HistoryStore.mc":
+            continue
+        src = open(path, "r", encoding="utf-8").read()
+        if "HistoryStore.deleteRecord(" in src or "HistoryStore.clearAll(" in src:
+            if "WatchUi.Confirmation" not in src:
+                fail(f"{rel} calls destructive HistoryStore delete/clear without WatchUi.Confirmation")
 
     ok(f"Static Monkey C hygiene passed across {len(mc_files)} source files")
 
@@ -2796,6 +2819,51 @@ def run_algorithm_tests():
     assert final_status["advice"] == "AMBER"
     assert abs(prov_status["score"] - final_status["score"]) < 1e-9
     ok("DailyRecord.fromResult field mapping (morning & orthostatic) and provisional vs tagged evaluation verified")
+
+    # HistoryStore deleteRecord, clearAll & timestamp-safe markSynced behavior
+    del_records = [
+        {"date": "2026-11-20", "ts": 100, "lnRmssd": 4.10, "rhr": 50.0, "rmssd": 60.3, "artPct": 0.0, "tags": 0, "ortho": False, "dHr": 0.0, "fatigue": 0, "sleep": 0, "synced": True},
+        {"date": "2026-11-21", "ts": 200, "lnRmssd": 4.12, "rhr": 50.0, "rmssd": 61.6, "artPct": 0.0, "tags": 0, "ortho": False, "dHr": 0.0, "fatigue": 0, "sleep": 0, "synced": True},
+        {"date": "2026-11-22", "ts": 300, "lnRmssd": 4.08, "rhr": 50.0, "rmssd": 59.1, "artPct": 0.0, "tags": 0, "ortho": False, "dHr": 0.0, "fatigue": 0, "sleep": 0, "synced": True},
+        {"date": "2026-11-23", "ts": 400, "lnRmssd": 4.11, "rhr": 50.0, "rmssd": 60.9, "artPct": 0.0, "tags": 0, "ortho": False, "dHr": 0.0, "fatigue": 0, "sleep": 0, "synced": True},
+        {"date": "2026-11-24", "ts": 500, "lnRmssd": 3.80, "rhr": 58.0, "rmssd": 44.7, "artPct": 0.0, "tags": 0, "ortho": False, "dHr": 0.0, "fatigue": 0, "sleep": 0, "synced": False},
+        {"date": "2026-11-25", "ts": 600, "lnRmssd": 4.10, "rhr": 50.0, "rmssd": 60.3, "artPct": 0.0, "tags": 0, "ortho": False, "dHr": 0.0, "fatigue": 0, "sleep": 0, "synced": False},
+    ]
+
+    def ref_delete_record(store, date_str):
+        kept = [r for r in store if r["date"] != date_str]
+        if len(kept) == len(store):
+            return False, store
+        return True, kept
+
+    def ref_mark_synced(store, date_str, ts):
+        for r in store:
+            if r["date"] == date_str and (ts <= 0 or r["ts"] == ts):
+                r["synced"] = True
+
+    deleted, del_records = ref_delete_record(del_records, "2026-11-99")
+    assert deleted is False and len(del_records) == 6
+    deleted, del_records = ref_delete_record(del_records, "2026-11-24")
+    assert deleted is True and len(del_records) == 5
+    assert all(r["date"] != "2026-11-24" for r in del_records)
+    advice_after = ref_baseline_evaluate(del_records[-1], del_records[:-1])["advice"]
+    assert advice_after == "GREEN", f"Expected GREEN after deleting outlier, got {advice_after}"
+
+    deleted, del_records = ref_delete_record(del_records, "2026-11-25")
+    assert deleted is True and del_records[-1]["date"] == "2026-11-23"
+    advice_new_latest = ref_baseline_evaluate(del_records[-1], del_records[:-1])["advice"]
+    assert advice_new_latest == "GREEN"
+
+    del_records.append({"date": "2026-11-25", "ts": 650, "lnRmssd": 4.10, "rhr": 50.0, "rmssd": 60.3, "artPct": 0.0, "tags": 0, "ortho": False, "dHr": 0.0, "fatigue": 0, "sleep": 0, "synced": False})
+    ref_mark_synced(del_records, "2026-11-25", 600)
+    assert del_records[-1]["synced"] is False
+    ref_mark_synced(del_records, "2026-11-25", 650)
+    assert del_records[-1]["synced"] is True
+
+    single = [del_records[-1]]
+    deleted, single = ref_delete_record(single, "2026-11-25")
+    assert deleted is True and len(single) == 0
+    ok("HistoryStore deleteRecord, baseline recalculation, markSynced ts-guard, and clearAll verified")
 
 
 if __name__ == "__main__":

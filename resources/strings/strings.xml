@@ -188,7 +188,18 @@
         <string id="InsightsTagCaff">Late Caff.</string>
         <string id="InsightsTagCycle">Cycle</string>
         <string id="HistoryTitle">Recent Readings</string>
+        <string id="HistoryHeaderShort">History</string>
         <string id="HistoryEmpty">No history recorded yet</string>
+        <string id="HistoryDeleteHint">START: Delete</string>
+        <string id="HistoryDeleteHintTouch">Tap: Delete</string>
+        <string id="HistoryMenuTitle">History Options</string>
+        <string id="DeleteReading">Delete Reading</string>
+        <string id="DeleteAllReadings">Delete All</string>
+        <string id="DeleteConfirmOne">Delete $1$ ($2$ms)?</string>
+        <string id="DeleteConfirmAll">Delete all readings?</string>
+        <string id="DeleteLocalOnly">Local history only</string>
+        <string id="ReadingDeleted">Reading Deleted</string>
+        <string id="PressBackContinue">BACK to return</string>
 
         <!-- Menu -->
         <string id="MenuTitle">TrueHRV Settings</string>
@@ -203,6 +214,11 @@
         <string id="MenuSyncNow">Sync Intervals.icu</string>
         <string id="MenuRestoreIntervals">Restore from Intervals</string>
         <string id="MenuForgetSensor">Forget Paired Sensor</string>
+        <string id="MenuDeleteReadings">Delete Readings</string>
+        <string id="MenuSelectReading">Select Reading</string>
+        <string id="MenuReadingSingular">reading</string>
+        <string id="MenuReadingsCount">readings</string>
+        <string id="MenuNoReadings">No readings</string>
         <string id="MenuOn">On</string>
         <string id="MenuOff">Off</string>
         <string id="MenuSyncOk">Synced!</string>
