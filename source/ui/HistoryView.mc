@@ -189,7 +189,9 @@ class HistoryView extends WatchUi.View {
         var haloR = dotR + 3;
         var padY = (fontH >= 24) ? 4 : 2;
         var textGap = 16;
-        var boxX = (w * (wide ? 0.06f : 0.09f)).toNumber();
+        // Same on every screen: 0.06 on the 454 px watches put the corners of
+        // the first row's box outside the circle.
+        var boxX = (w * 0.09f).toNumber();
         var boxW = w - (2 * boxX);
         var boxH = fontH + (padY * 2);
         var availW = rightX - (leftX + textGap) - 6;
