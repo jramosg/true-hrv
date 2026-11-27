@@ -2,10 +2,25 @@ import Toybox.Lang;
 import Toybox.Math;
 
 class HrvCalculator {
+    private const WINDOW_SIZE = 11;
+    private const MIN_RR_MS = 300.0f;
+    private const MAX_RR_MS = 2000.0f;
+    private const MAX_RSA_DEV = 0.55f;
+    private const MAX_SLOPE_JUMP = 0.32f;
+    private const TREND_DAMP = 0.65f;
+    private const HIGH_RSA_MAD_FRAC = 0.08f;
+    // Below this MAD/median the beat-to-beat spread is not RSA: keep the user threshold
+    private const MAD_WIDEN_MIN_FRAC = 0.05f;
+
     private var _thresholdFrac as Float = 0.20f;
     private var _cleanRrs as Array<Float> = [] as Array<Float>;
     private var _recentWindow as Array<Float> = [] as Array<Float>;
+    private var _sortScratch as Array<Float> = [0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f] as Array<Float>;
+    private var _winMed as Float = 0.0f;
+    private var _winMad as Float = 0.0f;
     private var _prevWasClean as Boolean = false;
+    private var _prev2WasClean as Boolean = false;
+    private var _lastRejectedShort as Boolean = false;
     private var _consecutiveRejects as Number = 0;
     private var _sumSqDiff as Float = 0.0f;
     private var _pairCount as Number = 0;
@@ -24,7 +39,11 @@ class HrvCalculator {
     public function reset() as Void {
         _cleanRrs = [] as Array<Float>;
         _recentWindow = [] as Array<Float>;
+        _winMed = 0.0f;
+        _winMad = 0.0f;
         _prevWasClean = false;
+        _prev2WasClean = false;
+        _lastRejectedShort = false;
         _consecutiveRejects = 0;
         _sumSqDiff = 0.0f;
         _pairCount = 0;
@@ -40,51 +59,49 @@ class HrvCalculator {
         _totalBeats += 1;
 
         // Physiological bounds check (30 - 200 bpm)
-        if (rrMs < 300.0f || rrMs > 2000.0f) {
+        if (rrMs < MIN_RR_MS || rrMs > MAX_RR_MS) {
             _artifactCount += 1;
             _prevWasClean = false;
+            _prev2WasClean = false;
+            _lastRejectedShort = (rrMs < MIN_RR_MS);
             return false;
         }
 
-        // Local median filter once we have >= 3 recent clean beats
-        var rejected = false;
-        if (_recentWindow.size() >= 3) {
-            var med = computeWindowMedian();
-            if (med > 0.0f) {
-                var dev = absFloat(rrMs - med) / med;
-                if (dev > _thresholdFrac) {
-                    rejected = true;
-                }
-            }
-        }
+        var winSize = _recentWindow.size();
+        var cleanCount = _cleanRrs.size();
+        var med = (winSize >= 3) ? _winMed : 0.0f;
+        var prev = (cleanCount > 0) ? _cleanRrs[cleanCount - 1] : 0.0f;
 
-        // Adjacent beat jump guard against isolated ectopics
+        var rejected = isBeatArtifact(rrMs, med, prev, winSize, cleanCount);
+
         var addPair = false;
         var diff = 0.0f;
-        if (!rejected && _prevWasClean && _cleanRrs.size() > 0) {
-            var prevRr = _cleanRrs[_cleanRrs.size() - 1];
-            diff = rrMs - prevRr;
-            if (absFloat(diff) / prevRr > 0.25f) {
-                rejected = true;
-            } else {
-                addPair = true;
-            }
+        if (!rejected && _prevWasClean && prev > 0.0f) {
+            diff = rrMs - prev;
+            addPair = true;
         }
 
         if (rejected) {
+            _lastRejectedShort = (med > 0.0f && rrMs < med * (1.0f - 0.5f * _thresholdFrac));
             _consecutiveRejects += 1;
             if (_consecutiveRejects >= 4) {
                 // Re-seed window on sustained physiological HR shift without bridging across stale beats
                 _recentWindow = [] as Array<Float>;
+                _winMed = 0.0f;
+                _winMad = 0.0f;
                 _consecutiveRejects = 0;
+                _lastRejectedShort = false;
+                _prev2WasClean = false;
                 addPair = false;
             } else {
                 _artifactCount += 1;
                 _prevWasClean = false;
+                _prev2WasClean = false;
                 return false;
             }
         } else {
             _consecutiveRejects = 0;
+            _lastRejectedShort = false;
         }
 
         if (addPair) {
@@ -93,16 +110,17 @@ class HrvCalculator {
             if (absFloat(diff) > 50.0f) {
                 _nn50Count += 1;
             }
+            _prev2WasClean = true;
+        } else {
+            _prev2WasClean = false;
         }
 
         _cleanRrs.add(rrMs);
         _lastRr = rrMs;
         _prevWasClean = true;
 
-        _recentWindow.add(rrMs);
-        if (_recentWindow.size() > 5) {
-            _recentWindow = _recentWindow.slice(1, null) as Array<Float>;
-        }
+        pushRecentWindow(rrMs);
+        updateWindowStats();
 
         var instHr = Math.round(60000.0f / rrMs).toNumber();
         if (_minHr == 0 || instHr < _minHr) {
@@ -117,6 +135,8 @@ class HrvCalculator {
 
     public function addGap() as Void {
         _prevWasClean = false;
+        _prev2WasClean = false;
+        _lastRejectedShort = false;
     }
 
     public function getTotalBeats() as Number {
@@ -240,25 +260,121 @@ class HrvCalculator {
         return HrvModels.QUALITY_GOOD;
     }
 
-    private function computeWindowMedian() as Float {
-        var n = _recentWindow.size();
-        var sorted = [] as Array<Float>;
-        for (var i = 0; i < n; i++) {
-            sorted.add(_recentWindow[i]);
+    private function isBeatArtifact(
+        rrMs as Float,
+        med as Float,
+        prev as Float,
+        winSize as Number,
+        cleanCount as Number
+    ) as Boolean {
+        // Compensatory pause guard immediately after a rejected premature beat
+        if (_lastRejectedShort && med > 0.0f) {
+            if (((rrMs - med) / med) > 0.5f * _thresholdFrac) {
+                return true;
+            }
+            if (prev > 0.0f && ((rrMs - prev) / prev) > 0.5f * _thresholdFrac && rrMs > med) {
+                return true;
+            }
         }
-        for (var i = 0; i < n - 1; i++) {
-            for (var j = 0; j < n - i - 1; j++) {
-                if (sorted[j] > sorted[j + 1]) {
-                    var tmp = sorted[j];
-                    sorted[j] = sorted[j + 1];
-                    sorted[j + 1] = tmp;
+
+        var jumpFrac = (_prevWasClean && prev > 0.0f) ? (absFloat(rrMs - prev) / prev) : 0.0f;
+        var predErr = 999.0f;
+        if (_prevWasClean && _prev2WasClean && cleanCount >= 2) {
+            var prev2 = _cleanRrs[cleanCount - 2];
+            var pred = prev + TREND_DAMP * (prev - prev2);
+            predErr = absFloat(rrMs - pred) / prev;
+        }
+
+        var jumpCap = minFloat(_thresholdFrac + 0.05f, 0.25f);
+        var predCap = minFloat(_thresholdFrac + 0.05f, 0.24f);
+        var madFrac = (winSize >= 5 && med > 0.0f) ? (_winMad / med) : 0.0f;
+        var highRsaOrStartup = (winSize < 8 || madFrac >= HIGH_RSA_MAD_FRAC);
+        var smoothStep = _prevWasClean && (
+            jumpFrac <= jumpCap ||
+            (_prev2WasClean && highRsaOrStartup && jumpFrac <= MAX_SLOPE_JUMP && predErr <= predCap)
+        );
+
+        // Local median deviation check (MAD-scaled for high RSA, bounded by MAX_RSA_DEV)
+        if (med > 0.0f) {
+            var devMed = absFloat(rrMs - med) / med;
+            var medTol = _thresholdFrac;
+            if (winSize >= 5 && madFrac >= MAD_WIDEN_MIN_FRAC) {
+                var madScale = _prevWasClean ? 2.0f : 1.0f;
+                medTol = minFloat(_thresholdFrac + madScale * madFrac, MAX_RSA_DEV);
+            }
+            if (devMed > medTol) {
+                var smoothOverride = smoothStep && _prev2WasClean && highRsaOrStartup && predErr <= predCap && devMed <= MAX_RSA_DEV;
+                var postRejectAnchor = !_prevWasClean && prev > 0.0f && (absFloat(rrMs - prev) / prev) <= _thresholdFrac && devMed <= MAX_RSA_DEV;
+                if (!smoothOverride && !postRejectAnchor) {
+                    return true;
                 }
             }
         }
-        if ((n % 2) == 1) {
-            return sorted[n / 2];
+
+        // Adjacent jump / trajectory smoothness guard on continuous clean pairs
+        if (_prevWasClean && prev > 0.0f && !smoothStep) {
+            return true;
         }
-        return (sorted[n / 2 - 1] + sorted[n / 2]) / 2.0f;
+
+        return false;
+    }
+
+    private function pushRecentWindow(rrMs as Float) as Void {
+        var n = _recentWindow.size();
+        if (n < WINDOW_SIZE) {
+            _recentWindow.add(rrMs);
+            return;
+        }
+        for (var i = 0; i < WINDOW_SIZE - 1; i++) {
+            _recentWindow[i] = _recentWindow[i + 1];
+        }
+        _recentWindow[WINDOW_SIZE - 1] = rrMs;
+    }
+
+    private function updateWindowStats() as Void {
+        var n = _recentWindow.size();
+        if (n < 3) {
+            _winMed = 0.0f;
+            _winMad = 0.0f;
+            return;
+        }
+        for (var i = 0; i < n; i++) {
+            _sortScratch[i] = _recentWindow[i];
+        }
+        sortFloatPrefix(_sortScratch, n);
+        _winMed = medianFromSorted(_sortScratch, n);
+        if (n < 5) {
+            _winMad = 0.0f;
+            return;
+        }
+        for (var i = 0; i < n; i++) {
+            _sortScratch[i] = absFloat(_sortScratch[i] - _winMed);
+        }
+        sortFloatPrefix(_sortScratch, n);
+        _winMad = medianFromSorted(_sortScratch, n);
+    }
+
+    private function sortFloatPrefix(arr as Array<Float>, n as Number) as Void {
+        for (var i = 0; i < n - 1; i++) {
+            for (var j = 0; j < n - i - 1; j++) {
+                if (arr[j] > arr[j + 1]) {
+                    var tmp = arr[j];
+                    arr[j] = arr[j + 1];
+                    arr[j + 1] = tmp;
+                }
+            }
+        }
+    }
+
+    private function medianFromSorted(arr as Array<Float>, n as Number) as Float {
+        if ((n % 2) == 1) {
+            return arr[n / 2];
+        }
+        return (arr[n / 2 - 1] + arr[n / 2]) / 2.0f;
+    }
+
+    private function minFloat(a as Float, b as Float) as Float {
+        return (a < b) ? a : b;
     }
 
     private function absFloat(v as Float) as Float {

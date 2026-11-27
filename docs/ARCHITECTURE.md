@@ -41,8 +41,9 @@ stateDiagram-v2
 
 1. **Artifact Rejection (`HrvCalculator.mc`):**
    - Rejects non-physiological intervals outside `[300, 2000]` ms.
-   - Compares each beat against the median of a 5-beat sliding window; deviations above the configured threshold (`15% / 20% / 25%`) are flagged as artifacts.
-   - Adjacent beat jumps `> 25%` are also rejected as isolated ectopics; any rejected beat or radio gap breaks the adjacent pair chain for `rMSSD` and `pNN50`.
+   - Tracks an 11-beat sliding window of accepted intervals, computing its local median and MAD so the deviation envelope adapts to smooth high-amplitude respiratory sinus arrhythmia (including 6 breaths/min guided breathing) up to a hard `55%` cap while remaining tight at low HRV around the configured threshold (`15% / 20% / 25%`).
+   - Guards continuous beat pairs with an adjacent jump cap (`min(threshold + 5%, 25%)`) relaxed up to `32%` only along a smooth damped linear trend (`pred = prev + 0.65 * (prev - prev2)`), rejects compensatory-pause rebounds immediately following a rejected premature beat, and re-seeds the window after 4 consecutive physiological rejections; any rejected beat or radio gap breaks the adjacent pair chain for `rMSSD` and `pNN50`.
+   - The tolerance is widened only if window MAD/median >= 5% (`MAD_WIDEN_MIN_FRAC`). Known trade-off (synthetic data and simulator, no recorded RR yet): with normal or high RSA the effective rejection boundary can lie a few percentage points above the configured threshold, and sustained level shifts can briefly alternate accept/reject (a few beats).
 2. **Baseline Classification (`BaselineEngine.mc`):**
    - Filters baseline-eligible records via `isBaselineEligible(r)`: excludes readings with `rmssd <= 0`, `artPct > 10%`, `TAG_SICK`, or `TAG_INJURY` from the 7-day rolling mean, 60-day HRV/RHR mean/SD/SWC, and `daysCollected` (including today's record when ineligible).
    - Computes 7-day rolling mean of `ln(rMSSD)` (`baseline7d`, tracking sample count in `BaselineStatus.count7`) and 60-day normal range (`mean60d +/- 0.5 * max(sd60d, 0.08)`).

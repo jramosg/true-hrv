@@ -685,12 +685,25 @@ def ref_ble_parse_packet(raw_bytes):
 
 
 class RefHrvCalc:
-    """Mirrors HrvCalculator.mc (v1.0.1 with 4-reject window re-seed)"""
+    """Mirrors HrvCalculator.mc (11-beat MAD-adaptive RSA window, trend smoothness, comp-pause guard, 4-reject re-seed)"""
+    WINDOW_SIZE = 11
+    MIN_RR_MS = 300.0
+    MAX_RR_MS = 2000.0
+    MAX_RSA_DEV = 0.55
+    MAX_SLOPE_JUMP = 0.32
+    TREND_DAMP = 0.65
+    HIGH_RSA_MAD_FRAC = 0.08
+    MAD_WIDEN_MIN_FRAC = 0.05
+
     def __init__(self, thresh_pct=20):
         self.thresh = thresh_pct / 100.0
         self.clean = []
         self.window = []
+        self.win_med = 0.0
+        self.win_mad = 0.0
         self.prev_clean = False
+        self.prev2_clean = False
+        self.last_rejected_short = False
         self.sum_sq = 0.0
         self.pairs = 0
         self.nn50 = 0
@@ -698,54 +711,131 @@ class RefHrvCalc:
         self.artifacts = 0
         self.consecutive_rejects = 0
 
+    @staticmethod
+    def _median_sorted(s):
+        n = len(s)
+        return s[n // 2] if n % 2 == 1 else (s[n // 2 - 1] + s[n // 2]) / 2.0
+
+    def _update_window_stats(self):
+        n = len(self.window)
+        if n < 3:
+            self.win_med = 0.0
+            self.win_mad = 0.0
+            return
+        s = sorted(self.window)
+        self.win_med = self._median_sorted(s)
+        if n < 5:
+            self.win_mad = 0.0
+            return
+        devs = sorted(abs(x - self.win_med) for x in s)
+        self.win_mad = self._median_sorted(devs)
+
+    def _is_beat_artifact(self, rr_ms, med, prev, dev_med, pred_err, pred_cap, mad_frac, high_rsa_or_startup, smooth_step, win_size):
+        if self.last_rejected_short and med > 0.0:
+            if (rr_ms - med) / med > 0.5 * self.thresh:
+                return True
+            if prev > 0.0 and (rr_ms - prev) / prev > 0.5 * self.thresh and rr_ms > med:
+                return True
+
+        if med > 0.0:
+            med_tol = self.thresh
+            if win_size >= 5 and mad_frac >= self.MAD_WIDEN_MIN_FRAC:
+                mad_scale = 2.0 if self.prev_clean else 1.0
+                med_tol = min(self.thresh + mad_scale * mad_frac, self.MAX_RSA_DEV)
+            if dev_med > med_tol:
+                smooth_override = smooth_step and self.prev2_clean and high_rsa_or_startup and pred_err <= pred_cap and dev_med <= self.MAX_RSA_DEV
+                post_reject_anchor = (not self.prev_clean) and prev > 0.0 and (abs(rr_ms - prev) / prev) <= self.thresh and dev_med <= self.MAX_RSA_DEV
+                if not smooth_override and not post_reject_anchor:
+                    return True
+
+        if self.prev_clean and prev > 0.0 and not smooth_step:
+            return True
+
+        return False
+
     def add_beat(self, rr_ms):
         self.total += 1
-        if rr_ms < 300.0 or rr_ms > 2000.0:
+        if rr_ms < self.MIN_RR_MS or rr_ms > self.MAX_RR_MS:
             self.artifacts += 1
             self.prev_clean = False
+            self.prev2_clean = False
+            self.last_rejected_short = (rr_ms < self.MIN_RR_MS)
             return False
-        rejected = False
-        if len(self.window) >= 3:
-            s = sorted(self.window)
-            n = len(s)
-            med = s[n // 2] if n % 2 == 1 else (s[n // 2 - 1] + s[n // 2]) / 2.0
-            if med > 0.0 and abs(rr_ms - med) / med > self.thresh:
-                rejected = True
+
+        win_size = len(self.window)
+        clean_count = len(self.clean)
+        med = self.win_med if win_size >= 3 else 0.0
+        prev = self.clean[-1] if clean_count > 0 else 0.0
+        dev_med = abs(rr_ms - med) / med if med > 0.0 else 0.0
+        jump_frac = abs(rr_ms - prev) / prev if (self.prev_clean and prev > 0.0) else 0.0
+
+        pred_err = 999.0
+        if self.prev_clean and self.prev2_clean and clean_count >= 2:
+            prev2 = self.clean[-2]
+            pred = prev + self.TREND_DAMP * (prev - prev2)
+            pred_err = abs(rr_ms - pred) / prev
+
+        jump_cap = min(self.thresh + 0.05, 0.25)
+        pred_cap = min(self.thresh + 0.05, 0.24)
+        mad_frac = (self.win_mad / med) if (win_size >= 5 and med > 0.0) else 0.0
+        high_rsa_or_startup = (win_size < 8 or mad_frac >= self.HIGH_RSA_MAD_FRAC)
+        smooth_step = self.prev_clean and (
+            jump_frac <= jump_cap or
+            (self.prev2_clean and high_rsa_or_startup and jump_frac <= self.MAX_SLOPE_JUMP and pred_err <= pred_cap)
+        )
+
+        rejected = self._is_beat_artifact(
+            rr_ms, med, prev, dev_med, pred_err, pred_cap,
+            mad_frac, high_rsa_or_startup, smooth_step, win_size
+        )
+
         add_pair = False
         diff = 0.0
-        if not rejected and self.prev_clean and len(self.clean) > 0:
-            prev = self.clean[-1]
+        if not rejected and self.prev_clean and prev > 0.0:
             diff = rr_ms - prev
-            if abs(diff) / prev > 0.25:
-                rejected = True
-            else:
-                add_pair = True
+            add_pair = True
+
         if rejected:
+            self.last_rejected_short = (med > 0.0 and rr_ms < med * (1.0 - 0.5 * self.thresh))
             self.consecutive_rejects += 1
             if self.consecutive_rejects >= 4:
                 self.window = []
+                self.win_med = 0.0
+                self.win_mad = 0.0
                 self.consecutive_rejects = 0
+                self.last_rejected_short = False
+                self.prev2_clean = False
                 add_pair = False
             else:
                 self.artifacts += 1
                 self.prev_clean = False
+                self.prev2_clean = False
                 return False
         else:
             self.consecutive_rejects = 0
+            self.last_rejected_short = False
+
         if add_pair:
             self.sum_sq += diff * diff
             self.pairs += 1
             if abs(diff) > 50.0:
                 self.nn50 += 1
+            self.prev2_clean = True
+        else:
+            self.prev2_clean = False
+
         self.clean.append(rr_ms)
         self.prev_clean = True
         self.window.append(rr_ms)
-        if len(self.window) > 5:
+        if len(self.window) > self.WINDOW_SIZE:
             self.window = self.window[1:]
+        self._update_window_stats()
         return True
 
     def add_gap(self):
         self.prev_clean = False
+        self.prev2_clean = False
+        self.last_rejected_short = False
 
     def compute(self):
         mean_rr = sum(self.clean) / len(self.clean)
@@ -1548,6 +1638,48 @@ def run_algorithm_tests():
     assert reseed_calc.artifacts == 3
     assert reseed_calc.pairs == 4  # 3 from 1000ms + (650->655)
     ok("HrvCalculator 4-reject physiological window re-seed verified")
+
+    # 3c. Paced 6/min high-RSA sinus series preservation (no false artifact rejection or downward rMSSD bias)
+    for mean_rr, amp in ((1200.0, 0.20), (1400.0, 0.25)):
+        rsa_seq = []
+        t_sec = 0.0
+        while t_sec < 120.0:
+            rr = mean_rr * (1.0 + amp * math.sin(2.0 * math.pi * 0.1 * t_sec))
+            rsa_seq.append(rr)
+            t_sec += rr / 1000.0
+        gt_diffs = [rsa_seq[i + 1] - rsa_seq[i] for i in range(len(rsa_seq) - 1)]
+        gt_rmssd = math.sqrt(sum(d * d for d in gt_diffs) / len(gt_diffs))
+        rsa_calc = RefHrvCalc(20)
+        for rr in rsa_seq:
+            assert rsa_calc.add_beat(rr) is True, f"False reject on 6/min RSA mean={mean_rr} amp={amp}"
+        rsa_res = rsa_calc.compute()
+        assert rsa_res["artifacts"] == 0
+        assert abs(rsa_res["rmssd"] - gt_rmssd) < 0.01
+
+    # 3d. Premature ectopic (-35%) + partial compensatory pause (+20%) rejected even at 25% threshold in low HRV
+    comp_calc = RefHrvCalc(25)
+    for rr in (800.0, 805.0, 795.0, 802.0, 798.0):
+        assert comp_calc.add_beat(rr) is True
+    assert comp_calc.add_beat(520.0) is False  # premature -35%
+    assert comp_calc.add_beat(960.0) is False  # partial compensatory pause +20%
+    assert comp_calc.add_beat(801.0) is True   # clean resumption without pairing to 960
+    assert comp_calc.artifacts == 2
+    assert comp_calc.compute()["rmssd"] < 10.0
+
+    # 3e. 2-step ramp artifact rejected in low-variability rhythm + add_gap clears comp-pause latch
+    ramp_calc = RefHrvCalc(20)
+    for _ in range(8):
+        assert ramp_calc.add_beat(1000.0) is True
+    assert ramp_calc.add_beat(1180.0) is True   # within 20%
+    assert ramp_calc.add_beat(1400.0) is False  # +40% from 1000ms median blocked (low MAD)
+
+    gap_calc = RefHrvCalc(20)
+    for rr in (1000.0, 1005.0, 995.0, 1002.0, 998.0):
+        assert gap_calc.add_beat(rr) is True
+    assert gap_calc.add_beat(650.0) is False
+    gap_calc.add_gap()
+    assert gap_calc.add_beat(1120.0) is True  # +12% <= 20% after gap, not flagged as comp pause
+    ok("HrvCalculator 6/min RSA preservation, compensatory-pause rejection, ramp guard, and gap reset verified")
 
     # 4. BaselineEngine states
     priors_ln = [4.10, 4.12, 4.08, 4.11, 4.09, 4.10, 4.13, 4.07, 4.10, 4.12]
