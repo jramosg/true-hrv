@@ -1,4 +1,5 @@
 import Toybox.Lang;
+import Toybox.System;
 import Toybox.WatchUi;
 
 class HistoryDelegate extends WatchUi.BehaviorDelegate {
@@ -82,17 +83,24 @@ class HistoryDelegate extends WatchUi.BehaviorDelegate {
 }
 
 class ConfirmActionDelegate extends WatchUi.ConfirmationDelegate {
+    // START both opens the dialog and confirms it, so a "Yes" that arrives
+    // within this time of the dialog opening is a double press, not a decision.
+    private const MIN_DECISION_MS = 700;
+
     private var _onConfirm as Method?;
+    private var _openedAt as Number;
 
     public function initialize(onConfirm as Method) {
         ConfirmationDelegate.initialize();
         _onConfirm = onConfirm;
+        _openedAt = System.getTimer();
     }
 
     public function onResponse(response as WatchUi.Confirm) as Boolean {
         var cb = _onConfirm;
         _onConfirm = null;
-        if (response == WatchUi.CONFIRM_YES && cb != null) {
+        if (response == WatchUi.CONFIRM_YES && cb != null &&
+            (System.getTimer() - _openedAt) >= MIN_DECISION_MS) {
             cb.invoke();
         }
         return true;

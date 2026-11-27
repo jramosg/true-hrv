@@ -1021,6 +1021,11 @@ def check_delete_readings():
     if "CONFIRM_YES" not in resp or "_onConfirm = null" not in resp \
             or not (0 <= resp.find("_onConfirm = null") < resp.find(".invoke(")):
         fail("ConfirmActionDelegate.onResponse must clear _onConfirm and invoke it only on CONFIRM_YES")
+    # a Yes right after the dialog opened is the double press of START that opened it, not a decision
+    if "System.getTimer() - _openedAt" not in resp or "MIN_DECISION_MS" not in resp:
+        fail("ConfirmActionDelegate.onResponse must ignore a Yes that arrives within MIN_DECISION_MS of the dialog opening")
+    if "_openedAt = System.getTimer()" not in read("source/ui/HistoryDelegate.mc"):
+        fail("ConfirmActionDelegate.initialize must record when the dialog opened")
 
     # (g) the Intervals.icu upload never deletes remote data.
     if "HTTP_REQUEST_METHOD_DELETE" in read("source/export/IntervalsSync.mc"):
