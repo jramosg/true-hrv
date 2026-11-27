@@ -150,7 +150,7 @@ class IntervalsSync {
         if (rec.ortho) {
             comments = COMMENT_MARKER + " Ortho: Sup " + rec.rmssd.format("%.0f") + "ms/" + rec.rhr.format("%.0f") +
                 "bpm | Stand " + rec.sRmssd.format("%.0f") + "ms/" + rec.sHr.format("%.0f") +
-                "bpm | Peak " + rec.pHr.toString() + "bpm | dHR +" + rec.dHr.format("%.0f");
+                "bpm | Peak " + rec.pHr.toString() + "bpm | dHR " + ((rec.dHr >= 0.0f) ? "+" : "") + rec.dHr.format("%.0f");
         }
         var tagsText = HrvModels.formatTagsFull(rec.tags);
         if (tagsText.length() > 0) {

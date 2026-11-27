@@ -1340,7 +1340,7 @@ def ref_build_upload_comments(rec):
         comments = (
             f"TrueHRV Ortho: Sup {rec['rmssd']:.0f}ms/{rec['rhr']:.0f}bpm"
             f" | Stand {rec['sRmssd']:.0f}ms/{rec['sHr']:.0f}bpm"
-            f" | Peak {int(rec['pHr'])}bpm | dHR +{rec['dHr']:.0f}"
+            f" | Peak {int(rec['pHr'])}bpm | dHR {'+' if rec['dHr'] >= 0 else ''}{rec['dHr']:.0f}"
         )
     tags_text = ref_format_tags_full(rec.get("tags", 0))
     if tags_text:
@@ -2091,6 +2091,8 @@ def run_algorithm_tests():
     # 5. Intervals.icu upload marker + restore parse/merge rules (mixed marked, Garmin unmarked, duplicates)
     c_plain = ref_build_upload_comments({"ortho": False, "tags": 0})
     assert c_plain == "TrueHRV", f"Expected 'TrueHRV', got {c_plain!r}"
+    c_neg = ref_build_upload_comments({"ortho": True, "tags": 0, "rmssd": 63, "rhr": 49, "sRmssd": 42, "sHr": 46, "pHr": 60, "dHr": -3})
+    assert "dHR -3" in c_neg and "+-" not in c_neg, f"negative dHR sign wrong: {c_neg!r}"
     c_tags = ref_build_upload_comments({"ortho": False, "tags": 1 | 8 | 32})
     assert c_tags == "TrueHRV | Tags: Alcohol, Hard Session, Late Caffeine"
     assert ref_parse_tags_from_comments(c_tags) == (1 | 8 | 32)
