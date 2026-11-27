@@ -25,7 +25,7 @@ to wrist data.
 
 ### Two test protocols
 
-- **Morning HRV** — a single supine reading of 60, 90 or 120 seconds.
+- **Morning HRV** — a single supine reading of 60, 90, 120 or 180 seconds.
 - **Guided Orthostatic Test** — Supine → 15 s Stand-up → Standing. The watch
   vibrates at each phase change. Each phase is 90 s or 120 s. It records
   supine and standing rMSSD, heart rate, peak heart rate after standing and

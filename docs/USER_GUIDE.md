@@ -90,7 +90,7 @@ Lo mejor es medir **cada día en las mismas condiciones**.
 1. Mide justo al despertar, tras ir al baño si lo necesitas, antes del café y
    antes de mirar el móvil.
 2. Túmbate boca arriba y quédate quieto. Respira con normalidad, sin hablar.
-3. Elige la duración en ajustes: **60 s** (por defecto), 90 s o 120 s. Mantén
+3. Elige la duración en ajustes: **60 s** (por defecto), 90 s, 120 s o 180 s. Mantén
    siempre la misma.
 4. Pulsa START. Tras la estabilización (0, 10 o 15 s) empieza la medición. El
    reloj vibra al comenzar y al terminar.
@@ -217,7 +217,7 @@ Express) y algunos desde el menú del reloj.
 | Ajuste | Opciones | Por defecto |
 |---|---|---|
 | Protocolo de test | HRV matutina / Test ortostático | Matutina |
-| Duración de la medición | 60 / 90 / 120 s | 60 s |
+| Duración de la medición | 60 / 90 / 120 / 180 s | 60 s |
 | Longitud de fase ortostática | 90 + 90 s / 120 + 120 s | 120 s |
 | Estabilización | 0 / 10 / 15 s | 10 s |
 | Modo de sensor | Auto / ANT+ / BLE | Auto |
@@ -315,7 +315,7 @@ show "No RR Intervals!".
   Auto). Menu names may vary by Beat version.
 
 **Morning protocol:** measure on waking, supine, same conditions daily.
-Duration 60 s (default), 90 s or 120 s. Answer the check-in and add any of
+Duration 60 s (default), 90 s, 120 s or 180 s. Answer the check-in and add any of
 the 8 tags. You need 4 valid days before advice appears.
 
 **Orthostatic test:** Supine (90 or 120 s) → 15 s stand-up → Standing (90 or

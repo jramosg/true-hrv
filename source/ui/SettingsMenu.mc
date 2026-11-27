@@ -109,7 +109,7 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
             item.setSubLabel(SettingsMenu.protocolLabel(nextP));
         } else if (id == :duration) {
             var d = AppConfig.getMeasureDurationSec();
-            var nextD = (d == 60) ? 90 : ((d == 90) ? 120 : 60);
+            var nextD = (d == 60) ? 90 : ((d == 90) ? 120 : ((d == 120) ? 180 : 60));
             AppConfig.setProp("measureDurationSec", nextD);
             item.setSubLabel(nextD.toString() + " s");
         } else if (id == :ortho_phase) {

@@ -35,6 +35,7 @@
         <string id="SetDur60">60 seconds</string>
         <string id="SetDur90">90 seconds</string>
         <string id="SetDur120">120 seconds</string>
+        <string id="SetDur180">180 seconds</string>
         <string id="SetWarmup">Stabilization Warmup</string>
         <string id="SetWarmup0">None (0 s)</string>
         <string id="SetWarmup10">10 seconds</string>

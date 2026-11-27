@@ -25,7 +25,7 @@ recurre a datos de muñeca.
 
 ### Dos protocolos de test
 
-- **HRV matutina**: una lectura en decúbito supino de 60, 90 o 120 segundos.
+- **HRV matutina**: una lectura en decúbito supino de 60, 90, 120 o 180 segundos.
 - **Test ortostático guiado**: Supino → 15 s de levantarse → De pie. El reloj
   vibra en cada cambio de fase. Cada fase dura 90 s o 120 s. Registra rMSSD
   y frecuencia cardiaca en supino y de pie, la FC máxima al incorporarte y

@@ -5,6 +5,11 @@ All notable changes to **TrueHRV** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Added 180-second (3-minute) measurement duration option for Morning HRV in Connect IQ settings (`measureDurationSec`) and the on-watch settings menu (`60 s -> 90 s -> 120 s -> 180 s`).
+
 ## [1.0.2] - 2026-11-27
 
 ### Fixed

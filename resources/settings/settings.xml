@@ -11,6 +11,7 @@
                 <listEntry value="60">@Strings.SetDur60</listEntry>
                 <listEntry value="90">@Strings.SetDur90</listEntry>
                 <listEntry value="120">@Strings.SetDur120</listEntry>
+                <listEntry value="180">@Strings.SetDur180</listEntry>
             </settingConfig>
         </setting>
         <setting propertyKey="@Properties.orthoPhaseSec" title="@Strings.SetOrthoPhase">
