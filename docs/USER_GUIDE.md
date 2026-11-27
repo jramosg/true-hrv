@@ -294,6 +294,24 @@ que en esos relojes no se abre (**SELECT** en Tendencia no hace nada), y el
 rango normal se calcula con esos 7 días. Si ya
 tenías más días guardados, al abrir la app se conservan los 7 más recientes.
 
+### Historial: eliminar lecturas
+
+En la pantalla **Historial** (`UP` desde la pantalla principal, o `DOWN` desde
+**Tendencia 14d**) la lectura seleccionada aparece resaltada.
+
+- **START** o un toque sobre la lectura seleccionada (o sobre la línea de ayuda)
+  elimina esa lectura; un toque en otra fila la selecciona primero. **MENU**
+  elimina todas. Siempre pide confirmación y no se borra nada si respondes que
+  no o pulsas BACK.
+- Eliminar solo la quita **del reloj**: la actividad FIT en Garmin Connect y la
+  entrada de Intervals.icu permanecen.
+- **Restaurar desde Intervals** vuelve a traer los días que ya se habían
+  subido, aunque los hayas eliminado del reloj.
+- Eliminar días cambia tu línea base, el rango normal de 60 días y la línea de
+  constancia de 14 días; con menos de 4 días válidos la línea base vuelve a
+  **CALIBRANDO**. El consejo y la puntuación de la última lectura que queda se
+  recalculan.
+
 ## 9. Intervals.icu
 
 La sincronización se hace **directamente desde el reloj**, a la API de
@@ -447,6 +465,17 @@ days (in 15-day chunks, or automatically day-by-day on watches that cannot read
 lists, where restore may take a few minutes): only days marked with `TrueHRV`
 are restored, so Garmin's overnight HRV is never imported into your morning
 baseline and existing local days are never overwritten.
+
+**History and deleting readings:** the History screen (`UP` from Home, or
+`DOWN` from Trends) highlights the selected reading. `START` or a tap on the
+selected row (or on the hint line) deletes that reading (a tap on another row
+selects it first) and `MENU` deletes all readings, always after a
+confirmation (nothing is deleted if you answer no or press `BACK`). This
+removes them **from the watch only**: the FIT activity in Garmin Connect and
+the Intervals.icu entry stay, and **Restore from Intervals** brings uploaded
+days back. Deleting days changes the baseline, the 60-day normal range and
+the consistency line, and with fewer than 4 valid days the baseline returns
+to BUILDING.
 
 **Low-memory watches:** on the Forerunner 245, fēnix 6 / 6S and Enduro (the
 128 KB class) TrueHRV keeps only the **last 7 days** of readings; all other

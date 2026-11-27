@@ -14,7 +14,6 @@ class SummaryView extends WatchUi.View {
     private var _totalPages as Number = 3;
     private var _syncState as Number = 0; // 0=off, 1=pending, 2=ok, 3=fail
     private var _syncStarted as Boolean = false;
-    private var _deleted as Boolean = false;
 
     public function initialize(
         result as HrvModels.HrvMeasurementResult,
@@ -44,9 +43,6 @@ class SummaryView extends WatchUi.View {
     }
 
     public function onSyncResult(ok as Boolean) as Void {
-        if (_deleted) {
-            return;
-        }
         _syncState = ok ? 2 : 3;
         _record.synced = ok;
         WatchUi.requestUpdate();
@@ -62,23 +58,6 @@ class SummaryView extends WatchUi.View {
         WatchUi.requestUpdate();
     }
 
-    public function getRecord() as HrvModels.DailyRecord {
-        return _record;
-    }
-
-    public function isDeleted() as Boolean {
-        return _deleted;
-    }
-
-    public function hasExternalCopy() as Boolean {
-        return _fitSaved || _syncState == 1 || _syncState == 2;
-    }
-
-    public function markDeleted() as Void {
-        _deleted = true;
-        WatchUi.requestUpdate();
-    }
-
     public function onUpdate(dc as Graphics.Dc) as Void {
         Theme.enableAA(dc);
 
@@ -90,23 +69,6 @@ class SummaryView extends WatchUi.View {
 
         dc.setColor(Theme.BG, Theme.BG);
         dc.clear();
-
-        if (_deleted) {
-            Theme.drawSubtleBorder(dc, cx, cy, minDim);
-            dc.setColor(Theme.AMBER, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, (h * 0.30f).toNumber(), Graphics.FONT_SMALL, WatchUi.loadResource(Rez.Strings.ReadingDeleted) as String,
-                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-            dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, (h * 0.46f).toNumber(), Graphics.FONT_XTINY, _record.date + " • " + _record.rmssd.format("%.0f") + " ms",
-                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-            if (hasExternalCopy()) {
-                dc.drawText(cx, (h * 0.58f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.DeleteLocalOnly) as String,
-                    Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-            }
-            dc.drawText(cx, (h * 0.76f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.PressBackContinue) as String,
-                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-            return;
-        }
 
         if (_page == 0) {
             drawMainPage(dc, cx, cy, h, minDim);

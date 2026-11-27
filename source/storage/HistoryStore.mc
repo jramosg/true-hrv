@@ -252,29 +252,36 @@ module HistoryStore {
         return saveAll(all);
     }
 
-    function deleteRecord(dateStr as String) as Boolean {
-        var all = loadAll();
-        var kept = [] as Array<HrvModels.DailyRecord>;
-        for (var i = 0; i < all.size(); i++) {
-            if (!all[i].date.equals(dateStr)) {
-                kept.add(all[i]);
+    // Removes the day `dateStr` from `all`, the history the caller already
+    // loaded (it never calls loadAll(), so no second copy is built), then
+    // saves it. The newest remaining record gets its advice and score
+    // recomputed so HomeView and GlanceView agree; older records keep what
+    // was recorded on their day. An empty result clears the stored keys.
+    function deleteRecordFrom(
+        all as Array<HrvModels.DailyRecord>,
+        dateStr as String
+    ) as Boolean {
+        var removed = false;
+        for (var i = all.size() - 1; i >= 0; i--) {
+            if (all[i].date.equals(dateStr)) {
+                all.remove(all[i]);
+                removed = true;
             }
         }
-        if (kept.size() == all.size()) {
+        if (!removed) {
             return false;
         }
-        all = [] as Array<HrvModels.DailyRecord>;
-        if (kept.size() == 0) {
+        if (all.size() == 0) {
             clearAll();
             return true;
         }
-        // Recompute only the newest remaining record's advice so GlanceView stays aligned with HomeView;
-        // earlier records retain the advice dot recorded on the day they were captured.
-        var latestStatus = BaselineEngine.computeLatestStatus(kept);
-        if (latestStatus != null) {
-            kept[kept.size() - 1].advice = latestStatus.adviceCode;
+        var st = BaselineEngine.computeLatestStatus(all);
+        if (st != null) {
+            var latest = all[all.size() - 1];
+            latest.advice = st.adviceCode;
+            latest.score = st.score;
         }
-        return saveAll(kept);
+        return saveAll(all);
     }
 
     function clearAll() as Void {

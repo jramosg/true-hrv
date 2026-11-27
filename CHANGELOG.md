@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Delete readings from the watch.** On the History screen, `START` (or a tap on the selected row or on the hint line) deletes the selected reading and `MENU` deletes all readings, always after a confirmation that says "from watch" (EN/ES). Deleting is local only: the FIT activity in Garmin Connect and the Intervals.icu entry stay, and "Restore from Intervals" can bring an uploaded day back. After a deletion the advice and score of the new latest reading are recomputed (the glance is updated), and deleting every reading clears the glance too. The history is loaded once per History visit, so deleting does not add a second copy in memory on 128 KB watches. An Intervals.icu upload now marks only the exact record it sent (`markSynced(date, ts)`), not a later re-measurement of the same day.
+
 ## [1.1.0] - 2026-11-27
 
 ### Added

@@ -10,36 +10,12 @@ class SummaryDelegate extends WatchUi.BehaviorDelegate {
     }
 
     public function onNextPage() as Boolean {
-        if (!_view.isDeleted()) {
-            _view.nextPage();
-        }
+        _view.nextPage();
         return true;
     }
 
     public function onPreviousPage() as Boolean {
-        if (!_view.isDeleted()) {
-            _view.prevPage();
-        }
-        return true;
-    }
-
-    public function onTap(clickEvent as WatchUi.ClickEvent) as Boolean {
-        if (_view.isDeleted()) {
-            WatchUi.popView(WatchUi.SLIDE_RIGHT);
-            return true;
-        }
-        return false;
-    }
-
-    public function onMenu() as Boolean {
-        if (_view.isDeleted()) {
-            return true;
-        }
-        WatchUi.pushView(
-            new WatchUi.Confirmation(Theme.formatDeleteConfirm(_view.getRecord())),
-            new ConfirmActionDelegate(method(:executeDelete)),
-            WatchUi.SLIDE_LEFT
-        );
+        _view.prevPage();
         return true;
     }
 
@@ -51,10 +27,5 @@ class SummaryDelegate extends WatchUi.BehaviorDelegate {
     public function onBack() as Boolean {
         WatchUi.popView(WatchUi.SLIDE_RIGHT);
         return true;
-    }
-
-    public function executeDelete() as Void {
-        HistoryStore.deleteRecord(_view.getRecord().date);
-        _view.markDeleted();
     }
 }

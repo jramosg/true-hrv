@@ -6,6 +6,7 @@ import Toybox.WatchUi;
 class HistoryView extends WatchUi.View {
     private const VISIBLE_ROWS = 4;
     private var _records as Array<HrvModels.DailyRecord> = [] as Array<HrvModels.DailyRecord>;
+    private var _loaded as Boolean = false;
     private var _offset as Number = 0;
     private var _selectedIdx as Number = 0;
     private var _rowStartY as Number = 0;
@@ -19,25 +20,41 @@ class HistoryView extends WatchUi.View {
 
     public function initialize() {
         View.initialize();
-        _headerStr = WatchUi.loadResource(Rez.Strings.HistoryHeaderShort) as String;
+        _headerStr = WatchUi.loadResource(Rez.Strings.HistoryTitle) as String;
         _emptyStr = WatchUi.loadResource(Rez.Strings.HistoryEmpty) as String;
         var isTouch = System.getDeviceSettings().isTouchScreen;
         _hintStr = WatchUi.loadResource(isTouch ? Rez.Strings.HistoryDeleteHintTouch : Rez.Strings.HistoryDeleteHint) as String;
-        reloadData();
     }
 
+    // The history is loaded once, on the first show. Returning from a
+    // confirmation dialog must not load it again: the delete functions below
+    // keep _records up to date.
     public function onShow() as Void {
-        reloadData();
-    }
-
-    public function onDataChanged() as Void {
-        reloadData();
-        WatchUi.requestUpdate();
+        if (!_loaded) {
+            reloadData();
+        }
     }
 
     private function reloadData() as Void {
+        // Drop the old array before loadAll() builds the new one.
+        _records = [] as Array<HrvModels.DailyRecord>;
         _records = HistoryStore.loadAll();
+        _loaded = true;
         syncSelection();
+    }
+
+    // Deletes the day `d` from the loaded history and saves it.
+    public function deleteDate(d as String) as Void {
+        HistoryStore.deleteRecordFrom(_records, d);
+        syncSelection();
+        WatchUi.requestUpdate();
+    }
+
+    public function deleteAll() as Void {
+        HistoryStore.clearAll();
+        _records = [] as Array<HrvModels.DailyRecord>;
+        syncSelection();
+        WatchUi.requestUpdate();
     }
 
     public function moveDown() as Boolean {

@@ -364,19 +364,6 @@ def check_monkeyc_hygiene(en_ids):
         fail("SettingsMenu.mc missing MenuRestoreIntervals item or restoreHistory trigger")
     ok("Intervals.icu upload marker & chunked/per-day restore static invariants verified")
 
-    # Check HistoryStore deletion APIs and confirmation guard in callers
-    for fn_name in ("function deleteRecord(", "function clearAll("):
-        if fn_name not in history_src:
-            fail(f"HistoryStore.mc missing required helper {fn_name}")
-    for path in sorted(mc_files):
-        rel = os.path.relpath(path, ROOT)
-        if rel == "source/storage/HistoryStore.mc":
-            continue
-        src = open(path, "r", encoding="utf-8").read()
-        if "HistoryStore.deleteRecord(" in src or "HistoryStore.clearAll(" in src:
-            if "WatchUi.Confirmation" not in src:
-                fail(f"{rel} calls destructive HistoryStore delete/clear without WatchUi.Confirmation")
-
     ok(f"Static Monkey C hygiene passed across {len(mc_files)} source files")
 
 
@@ -919,6 +906,136 @@ def check_low_memory_ui_behaviour():
         if m.get("TrendsTitle", "").count("$1$") != 1:
             fail(f"{name} TrendsTitle must contain exactly one $1$ placeholder (got {m.get('TrendsTitle')!r})")
     ok("Low-memory UI rules (Insights not opened, 7/7 consistency, plotted-point Trends title) static checks passed")
+
+
+def check_delete_readings():
+    """Static invariants of the History delete feature (function bodies, not
+    a Python copy of the logic)."""
+    read = lambda rel: open(os.path.join(ROOT, rel), "r", encoding="utf-8").read()
+
+    def strip_mc(src):
+        return re.sub(
+            r'"(?:\\.|[^"\\])*"|//[^\n]*|/\*.*?\*/',
+            lambda m: '""' if m.group(0).startswith('"') else "",
+            src,
+            flags=re.S,
+        )
+
+    def body(src, name):
+        return strip_mc(mc_function_body(src, name) or "")
+
+    hist = read("source/storage/HistoryStore.mc")
+    view = read("source/ui/HistoryView.mc")
+    deleg = read("source/ui/HistoryDelegate.mc")
+
+    # (a) deleteRecordFrom works on the caller's array and fixes the new latest.
+    dfrom = body(hist, "deleteRecordFrom")
+    if not dfrom:
+        fail("HistoryStore.deleteRecordFrom() missing")
+    else:
+        if "loadAll(" in dfrom:
+            fail("HistoryStore.deleteRecordFrom must not call loadAll (it works on the caller's history)")
+        for req in (".advice =", ".score =", "saveAll(", "clearAll()"):
+            if req not in dfrom:
+                fail(f"HistoryStore.deleteRecordFrom missing {req}")
+    if "function deleteRecord(" in hist:
+        fail("HistoryStore.deleteRecord (loads its own history) must not come back; use deleteRecordFrom")
+
+    # (b) clearAll removes both stored keys.
+    clear = body(hist, "clearAll")
+    for req in ("Storage.deleteValue(STORAGE_KEY)", "Storage.deleteValue(GLANCE_KEY)"):
+        if req not in clear:
+            fail(f"HistoryStore.clearAll missing {req}")
+
+    # markSynced only marks the uploaded record, not a later re-measurement.
+    if "all[i].ts == ts" not in body(hist, "markSynced"):
+        fail("HistoryStore.markSynced must match the uploaded record's ts")
+
+    # (c) HistoryView draws from memory; the history is loaded once.
+    on_update = body(view, "onUpdate")
+    if not on_update:
+        fail("HistoryView.onUpdate() missing")
+    elif "HistoryStore." in on_update.replace("HistoryStore.formatShortDate(", ""):
+        fail("HistoryView.onUpdate must not use HistoryStore (only the pure formatShortDate is allowed)")
+    if "reloadData(" in body(view, "initialize") or "loadAll(" in body(view, "initialize"):
+        fail("HistoryView.initialize must not load the history (onShow does, once)")
+    if "if (!_loaded)" not in body(view, "onShow") or "reloadData()" not in body(view, "onShow"):
+        fail("HistoryView.onShow must call reloadData() only while !_loaded")
+    # (d) the old array is dropped before the new one is built.
+    reload_body = body(view, "reloadData")
+    i_clear = reload_body.find("_records = []")
+    i_load = reload_body.find("loadAll(")
+    if not (0 <= i_clear < i_load):
+        fail("HistoryView.reloadData must reset _records = [] before HistoryStore.loadAll()")
+    if "onDataChanged" in view or "onDataChanged" in deleg:
+        fail("HistoryView.onDataChanged must not come back (it reloaded the history while the old one was alive)")
+
+    # (e) every delete runs inside an execute* callback behind a pushed
+    # Confirmation, and nothing calls an execute* function directly.
+    guarded = ("deleteDate", "deleteAll", "clearAll", "deleteRecordFrom")
+    confirm_uses = 0
+    for dirpath, _, filenames in os.walk(os.path.join(ROOT, "source")):
+        for fn in sorted(filenames):
+            if not fn.endswith(".mc"):
+                continue
+            rel = os.path.relpath(os.path.join(dirpath, fn), ROOT)
+            if rel == "source/storage/HistoryStore.mc":
+                continue
+            src = strip_mc(open(os.path.join(dirpath, fn), "r", encoding="utf-8").read())
+            funcs = []
+            for m in re.finditer(r"\bfunction\s+(\w+)\s*\(", src):
+                blk = extract_brace_block(src, m.start())
+                if blk is not None:
+                    start = src.find(blk, m.start())
+                    funcs.append((m.group(1), start, start + len(blk)))
+            for m in re.finditer(r"\b(" + "|".join(guarded) + r")\s*\(", src):
+                if src[: m.start()].rstrip().endswith("function"):
+                    continue
+                owner = [n for n, st, en in funcs if st <= m.start() < en]
+                name = owner[-1] if owner else ""
+                wrapper = rel == "source/ui/HistoryView.mc" and name in ("deleteDate", "deleteAll")
+                if not (name.startswith("execute") or wrapper):
+                    fail(f"{rel}: {m.group(1)}( is called from '{name or 'class level'}', not from an execute* callback")
+            uses = list(re.finditer(r"new ConfirmActionDelegate\(\s*method\(:execute\w+\)\s*\)", src))
+            confirm_uses += len(uses)
+            for m in uses:
+                before = src[max(0, m.start() - 300) : m.start()]
+                if "pushView(" not in before or "new WatchUi.Confirmation(" not in before:
+                    fail(f"{rel}: ConfirmActionDelegate must be pushed together with a WatchUi.Confirmation")
+            rest = re.sub(r"\bfunction\s+execute\w+", "", src)
+            rest = re.sub(r"new ConfirmActionDelegate\(\s*method\(:execute\w+\)\s*\)", "", rest)
+            if re.search(r"\bexecute[A-Z]\w*", rest):
+                fail(f"{rel}: execute* functions may only be reached through ConfirmActionDelegate")
+    if confirm_uses != 2:
+        fail(f"Expected 2 confirmed delete actions (one reading, all readings), found {confirm_uses}")
+
+    # (f) ConfirmActionDelegate lives in HistoryDelegate.mc and acts only on YES.
+    owners = []
+    for dirpath, _, filenames in os.walk(os.path.join(ROOT, "source")):
+        for fn in filenames:
+            if fn.endswith(".mc") and "class ConfirmActionDelegate" in read(os.path.relpath(os.path.join(dirpath, fn), ROOT)):
+                owners.append(fn)
+    if owners != ["HistoryDelegate.mc"]:
+        fail(f"class ConfirmActionDelegate must be defined only in HistoryDelegate.mc, found {owners}")
+    resp = body(deleg, "onResponse")
+    if "CONFIRM_YES" not in resp or "_onConfirm = null" not in resp \
+            or not (0 <= resp.find("_onConfirm = null") < resp.find(".invoke(")):
+        fail("ConfirmActionDelegate.onResponse must clear _onConfirm and invoke it only on CONFIRM_YES")
+
+    # (g) the Intervals.icu upload never deletes remote data.
+    if "HTTP_REQUEST_METHOD_DELETE" in read("source/export/IntervalsSync.mc"):
+        fail("IntervalsSync.mc must never send HTTP DELETE (deleting a reading is local only)")
+
+    # (h) both confirmations say the reading leaves the watch only.
+    for rel, word in (("resources/strings/strings.xml", "watch"), ("resources-spa/strings/strings.xml", "reloj")):
+        strings = {el.attrib["id"]: (el.text or "") for el in ET.parse(os.path.join(ROOT, rel)).getroot().findall(".//string")}
+        keys = [k for k in strings if k.startswith("DeleteConfirm")]
+        if len(keys) != 2:
+            fail(f"{rel}: expected DeleteConfirmOne and DeleteConfirmAll, found {keys}")
+        for k in keys:
+            if word not in strings[k]:
+                fail(f"{rel}: {k} must say the reading is deleted from the {word}: {strings[k]!r}")
+    ok("History delete invariants (single load, confirmed execute* callbacks, local-only wording) verified")
 
 
 def ref_ant_parse_stream(packets):
@@ -2924,51 +3041,6 @@ def run_algorithm_tests():
     assert abs(prov_status["score"] - final_status["score"]) < 1e-9
     ok("DailyRecord.fromResult field mapping (morning & orthostatic) and provisional vs tagged evaluation verified")
 
-    # HistoryStore deleteRecord, clearAll & timestamp-safe markSynced behavior
-    del_records = [
-        {"date": "2026-11-20", "ts": 100, "lnRmssd": 4.10, "rhr": 50.0, "rmssd": 60.3, "artPct": 0.0, "tags": 0, "ortho": False, "dHr": 0.0, "fatigue": 0, "sleep": 0, "synced": True},
-        {"date": "2026-11-21", "ts": 200, "lnRmssd": 4.12, "rhr": 50.0, "rmssd": 61.6, "artPct": 0.0, "tags": 0, "ortho": False, "dHr": 0.0, "fatigue": 0, "sleep": 0, "synced": True},
-        {"date": "2026-11-22", "ts": 300, "lnRmssd": 4.08, "rhr": 50.0, "rmssd": 59.1, "artPct": 0.0, "tags": 0, "ortho": False, "dHr": 0.0, "fatigue": 0, "sleep": 0, "synced": True},
-        {"date": "2026-11-23", "ts": 400, "lnRmssd": 4.11, "rhr": 50.0, "rmssd": 60.9, "artPct": 0.0, "tags": 0, "ortho": False, "dHr": 0.0, "fatigue": 0, "sleep": 0, "synced": True},
-        {"date": "2026-11-24", "ts": 500, "lnRmssd": 3.80, "rhr": 58.0, "rmssd": 44.7, "artPct": 0.0, "tags": 0, "ortho": False, "dHr": 0.0, "fatigue": 0, "sleep": 0, "synced": False},
-        {"date": "2026-11-25", "ts": 600, "lnRmssd": 4.10, "rhr": 50.0, "rmssd": 60.3, "artPct": 0.0, "tags": 0, "ortho": False, "dHr": 0.0, "fatigue": 0, "sleep": 0, "synced": False},
-    ]
-
-    def ref_delete_record(store, date_str):
-        kept = [r for r in store if r["date"] != date_str]
-        if len(kept) == len(store):
-            return False, store
-        return True, kept
-
-    def ref_mark_synced(store, date_str, ts):
-        for r in store:
-            if r["date"] == date_str and (ts <= 0 or r["ts"] == ts):
-                r["synced"] = True
-
-    deleted, del_records = ref_delete_record(del_records, "2026-11-99")
-    assert deleted is False and len(del_records) == 6
-    deleted, del_records = ref_delete_record(del_records, "2026-11-24")
-    assert deleted is True and len(del_records) == 5
-    assert all(r["date"] != "2026-11-24" for r in del_records)
-    advice_after = ref_baseline_evaluate(del_records[-1], del_records[:-1])["advice"]
-    assert advice_after == "GREEN", f"Expected GREEN after deleting outlier, got {advice_after}"
-
-    deleted, del_records = ref_delete_record(del_records, "2026-11-25")
-    assert deleted is True and del_records[-1]["date"] == "2026-11-23"
-    advice_new_latest = ref_baseline_evaluate(del_records[-1], del_records[:-1])["advice"]
-    assert advice_new_latest == "GREEN"
-
-    del_records.append({"date": "2026-11-25", "ts": 650, "lnRmssd": 4.10, "rhr": 50.0, "rmssd": 60.3, "artPct": 0.0, "tags": 0, "ortho": False, "dHr": 0.0, "fatigue": 0, "sleep": 0, "synced": False})
-    ref_mark_synced(del_records, "2026-11-25", 600)
-    assert del_records[-1]["synced"] is False
-    ref_mark_synced(del_records, "2026-11-25", 650)
-    assert del_records[-1]["synced"] is True
-
-    single = [del_records[-1]]
-    deleted, single = ref_delete_record(single, "2026-11-25")
-    assert deleted is True and len(single) == 0
-    ok("HistoryStore deleteRecord, baseline recalculation, markSynced ts-guard, and clearAll verified")
-
 
 if __name__ == "__main__":
     en_ids = check_xml_and_resources() or {}
@@ -2979,6 +3051,7 @@ if __name__ == "__main__":
     check_insights_and_consistency()
     check_low_memory_history_cap()
     check_low_memory_ui_behaviour()
+    check_delete_readings()
     run_low_memory_cap_tests()
     run_low_memory_ui_tests()
     run_algorithm_tests()

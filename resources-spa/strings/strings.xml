@@ -188,18 +188,11 @@
         <string id="InsightsTagCaff">Cafeína</string>
         <string id="InsightsTagCycle">Ciclo</string>
         <string id="HistoryTitle">Historial</string>
-        <string id="HistoryHeaderShort">Historial</string>
         <string id="HistoryEmpty">Aún no hay registros</string>
         <string id="HistoryDeleteHint">START: Eliminar</string>
         <string id="HistoryDeleteHintTouch">Tocar: Eliminar</string>
-        <string id="HistoryMenuTitle">Opciones historial</string>
-        <string id="DeleteReading">Eliminar lectura</string>
-        <string id="DeleteAllReadings">Eliminar todas</string>
-        <string id="DeleteConfirmOne">¿Eliminar $1$ ($2$ms)?</string>
-        <string id="DeleteConfirmAll">¿Eliminar todas las lecturas?</string>
-        <string id="DeleteLocalOnly">Solo historial local</string>
-        <string id="ReadingDeleted">Lectura eliminada</string>
-        <string id="PressBackContinue">BACK para volver</string>
+        <string id="DeleteConfirmOne">¿Eliminar $1$ ($2$ ms) del reloj?</string>
+        <string id="DeleteConfirmAll">¿Eliminar las $1$ lecturas del reloj?</string>
 
         <!-- Menu -->
         <string id="MenuTitle">Ajustes TrueHRV</string>
@@ -214,11 +207,6 @@
         <string id="MenuSyncNow">Sincronizar Intervals</string>
         <string id="MenuRestoreIntervals">Restaurar desde Intervals</string>
         <string id="MenuForgetSensor">Olvidar Sensor</string>
-        <string id="MenuDeleteReadings">Eliminar lecturas</string>
-        <string id="MenuSelectReading">Elegir lectura</string>
-        <string id="MenuReadingSingular">lectura</string>
-        <string id="MenuReadingsCount">lecturas</string>
-        <string id="MenuNoReadings">Sin lecturas</string>
         <string id="MenuOn">Sí</string>
         <string id="MenuOff">No</string>
         <string id="MenuSyncOk">Sincronizado</string>
