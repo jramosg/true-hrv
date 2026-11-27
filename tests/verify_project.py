@@ -387,6 +387,114 @@ def check_poor_signal_gate():
     ok("MeasureView QUALITY_POOR gate, FIT discard, and PoorSignal UI checks passed")
 
 
+def check_interpretation_features():
+    en_root = ET.parse(os.path.join(ROOT, "resources/strings/strings.xml")).getroot()
+    es_root = ET.parse(os.path.join(ROOT, "resources-spa/strings/strings.xml")).getroot()
+    en_map = {el.attrib["id"]: (el.text or "") for el in en_root.findall(".//string")}
+    es_map = {el.attrib["id"]: (el.text or "") for el in es_root.findall(".//string")}
+
+    interp_str_ids = [
+        "SummaryRangeAbove",
+        "SummaryRangeWithin",
+        "SummaryRangeBelow",
+        "SummaryContextTitle",
+        "SummaryCv7",
+        "SummaryCvNa",
+        "SummaryRmssdRr",
+        "SummaryRhr7d",
+        "SummaryRhr60d",
+        "SummaryBaselineDays",
+        "SummaryOrthoVsAvg",
+    ]
+    for sid in interp_str_ids:
+        if not en_map.get(sid):
+            fail(f"Missing or empty EN string id: {sid}")
+        if not es_map.get(sid):
+            fail(f"Missing or empty ES string id: {sid}")
+
+    expected_en = {
+        "SummaryRangeAbove": "Above normal range",
+        "SummaryRangeWithin": "Within normal range",
+        "SummaryRangeBelow": "Below normal range",
+        "SummaryContextTitle": "Context",
+        "SummaryCvNa": "n/a (<4)",
+        "SummaryOrthoVsAvg": "vs your avg",
+    }
+    for sid, expected_val in expected_en.items():
+        if en_map.get(sid) != expected_val:
+            fail(f"Unexpected EN {sid}: {en_map.get(sid)!r} (expected {expected_val!r})")
+    ok(f"Interpretation string IDs verified in both EN and ES ({len(interp_str_ids)} keys)")
+
+    models_src = open(os.path.join(ROOT, "source/models/HrvModels.mc"), "r", encoding="utf-8").read()
+    for field_decl in (
+        "public var score as Float = 1.0f;",
+        "public var rangePos as Number = 0;",
+        "public var cv7 as Float = 0.0f;",
+        "public var cv7Valid as Boolean = false;",
+        "public var orthoDhrMean60d as Float = 0.0f;",
+        "public var orthoCount60d as Number = 0;",
+    ):
+        if field_decl not in models_src:
+            fail(f"HrvModels.mc missing BaselineStatus field: {field_decl}")
+
+    baseline_src = open(os.path.join(ROOT, "source/hrv/BaselineEngine.mc"), "r", encoding="utf-8").read()
+    for sym in (
+        "const MIN_CV_SAMPLES = 4;",
+        "const MIN_ORTHO_REF_SAMPLES = 5;",
+        "status.score =",
+        "status.rangePos =",
+        "status.cv7 =",
+        "status.cv7Valid =",
+        "status.orthoDhrMean60d =",
+        "status.orthoCount60d =",
+    ):
+        if sym not in baseline_src:
+            fail(f"BaselineEngine.mc missing expected interpretation symbol: {sym}")
+
+    # Verify QuestionnaireDelegate assigns both rec.score and _result.score from status.score
+    # AFTER BaselineEngine.evaluate and BEFORE HistoryStore.saveRecord and _fitRecorder.finishAndSave
+    qdel_src = open(os.path.join(ROOT, "source/ui/QuestionnaireDelegate.mc"), "r", encoding="utf-8").read()
+    fn_match = re.search(r"\bfunction\s+finalizeAndOpenSummary\s*\(", qdel_src)
+    if not fn_match:
+        fail("QuestionnaireDelegate.mc missing finalizeAndOpenSummary()")
+        return
+    fn_body = extract_brace_block(qdel_src, fn_match.start())
+    if not fn_body:
+        fail("Could not parse finalizeAndOpenSummary() body in QuestionnaireDelegate.mc")
+        return
+
+    eval_idx = fn_body.find("BaselineEngine.evaluate(")
+    rec_score_idx = fn_body.find("rec.score = status.score;")
+    res_score_idx = fn_body.find("_result.score = status.score;")
+    save_idx = fn_body.find("HistoryStore.saveRecord(rec)")
+    fit_idx = fn_body.find("_fitRecorder.finishAndSave(")
+
+    if -1 in (eval_idx, rec_score_idx, res_score_idx, save_idx, fit_idx):
+        fail(
+            "QuestionnaireDelegate.finalizeAndOpenSummary missing expected call/assignment: "
+            f"eval={eval_idx}, rec.score={rec_score_idx}, _result.score={res_score_idx}, "
+            f"save={save_idx}, fit={fit_idx}"
+        )
+    else:
+        if not (eval_idx < rec_score_idx < save_idx and rec_score_idx < fit_idx):
+            fail("rec.score = status.score must occur after evaluate and before saveRecord and finishAndSave")
+        if not (eval_idx < res_score_idx < save_idx and res_score_idx < fit_idx):
+            fail("_result.score = status.score must occur after evaluate and before saveRecord and finishAndSave")
+
+    summary_src = open(os.path.join(ROOT, "source/ui/SummaryView.mc"), "r", encoding="utf-8").read()
+    for sym in (
+        "_totalPages = result.isOrthostatic ? 4 : 3;",
+        "drawContextPage(",
+        "Theme.rangePosLabel(",
+        "Theme.rangePosColor(",
+        "SummaryOrthoVsAvg",
+    ):
+        if sym not in summary_src:
+            fail(f"SummaryView.mc missing expected symbol: {sym}")
+
+    ok("Interpretation static checks (BaselineStatus, QuestionnaireDelegate ordering, SummaryView) passed")
+
+
 # --- Reference Algorithm Tests (mirroring Monkey C logic 1:1) ---
 
 def ref_ant_parse_stream(packets):
@@ -530,8 +638,18 @@ class RefHrvCalc:
 
 SEC_PER_DAY = 86400
 MIN_7D_SAMPLES = 3
+MIN_CV_SAMPLES = 4
+MIN_ORTHO_REF_SAMPLES = 5
 TAG_SICK = 4
 TAG_INJURY = 64
+
+
+def clamp_float(val, min_val, max_val):
+    if val < min_val:
+        return min_val
+    if val > max_val:
+        return max_val
+    return val
 
 
 def make_daily_record(
@@ -589,6 +707,12 @@ def ref_baseline_evaluate(today_rec, history):
         "rhr_sd60d": 0.0,
         "today_ln": today_rec["lnRmssd"],
         "today_rhr": today_rec["rhr"],
+        "score": 1.0,
+        "range_pos": 0,
+        "cv7": 0.0,
+        "cv7_valid": False,
+        "ortho_dhr_mean60d": 0.0,
+        "ortho_count60d": 0,
     }
 
     prior_valid = [
@@ -621,6 +745,23 @@ def ref_baseline_evaluate(today_rec, history):
         status["baseline7d"] = today_rec["lnRmssd"]
         status["rhr7d"] = today_rec["rhr"]
 
+    if count7 >= MIN_CV_SAMPLES and status["baseline7d"] > 0.0:
+        var7_ln = 0.0
+        seen7 = 0
+        for rec in reversed(all_valid):
+            if seen7 >= count7:
+                break
+            if today_rec["ts"] <= 0 or rec["ts"] >= cutoff7:
+                dl7 = rec["lnRmssd"] - status["baseline7d"]
+                var7_ln += dl7 * dl7
+                seen7 += 1
+        sd7 = math.sqrt(var7_ln / float(count7 - 1))
+        status["cv7"] = (sd7 / status["baseline7d"]) * 100.0
+        status["cv7_valid"] = True
+    else:
+        status["cv7"] = 0.0
+        status["cv7_valid"] = False
+
     ref_source = prior_valid if len(prior_valid) >= 4 else all_valid
     ref_window = []
     cutoff60 = today_rec["ts"] - (60 * SEC_PER_DAY)
@@ -634,6 +775,10 @@ def ref_baseline_evaluate(today_rec, history):
     if n_ref > 0:
         status["mean60d"] = sum(r["lnRmssd"] for r in ref_window) / float(n_ref)
         status["rhr_mean60d"] = sum(r["rhr"] for r in ref_window) / float(n_ref)
+        ortho_recs = [r for r in ref_window if r["ortho"]]
+        status["ortho_count60d"] = len(ortho_recs)
+        if len(ortho_recs) >= MIN_ORTHO_REF_SAMPLES:
+            status["ortho_dhr_mean60d"] = sum(r["dHr"] for r in ortho_recs) / float(len(ortho_recs))
         if n_ref > 1:
             var_ln = sum((r["lnRmssd"] - status["mean60d"]) ** 2 for r in ref_window)
             var_rhr = sum((r["rhr"] - status["rhr_mean60d"]) ** 2 for r in ref_window)
@@ -649,6 +794,23 @@ def ref_baseline_evaluate(today_rec, history):
     status["swc_low"] = status["mean60d"] - 0.5 * eff_sd
     status["swc_high"] = status["mean60d"] + 0.5 * eff_sd
     status["severe_low"] = status["mean60d"] - 1.0 * eff_sd
+
+    if status["days_collected"] >= 4:
+        z = (status["today_ln"] - status["mean60d"]) / eff_sd
+        status["score"] = clamp_float(5.0 + 2.5 * z, 1.0, 10.0)
+        if status["today_ln"] < status["swc_low"]:
+            status["range_pos"] = -1
+        elif status["today_ln"] > status["swc_high"]:
+            status["range_pos"] = 1
+        else:
+            status["range_pos"] = 0
+    else:
+        status["score"] = (
+            clamp_float((status["today_ln"] - 1.5) * 2.0, 1.0, 10.0)
+            if today_rec["rmssd"] > 0.1
+            else 1.0
+        )
+        status["range_pos"] = 0
 
     rhr_high = status["today_rhr"] > (status["rhr_mean60d"] + 1.5 * eff_rhr_sd)
     is_sick = (today_rec["tags"] & TAG_SICK) != 0
@@ -920,11 +1082,172 @@ def run_algorithm_tests():
 
     ok("BaselineEngine hardening (Sick/Injury exclusion, count7 >= 3 trend floor, safety overrides) verified")
 
+    # 4c. Athlete-relative score, rangePos, 7-day CV, and 60d orthostatic reference
+    # (a) Relative score at z = -2, -1, 0, +1, +2 and clamping (with unfloored SD > 0.08 and floored SD = 0.08)
+    # Uniform prior history: mean60d = 4.00, sd60d = 0.0 -> eff_sd = 0.08
+    flat_hist = [
+        make_daily_record(f"2025-01-{i + 1:02d}", t_today - (10 - i) * SEC_PER_DAY, 4.00, rhr=50.0)
+        for i in range(10)
+    ]
+    z_cases = [
+        (-3.0, 1.0),
+        (-2.0, 1.0),
+        (-1.6, 1.0),
+        (-1.0, 2.5),
+        (0.0, 5.0),
+        (1.0, 7.5),
+        (2.0, 10.0),
+        (3.0, 10.0),
+    ]
+    for z_val, expected_score in z_cases:
+        rec_z = make_daily_record("2025-01-31", t_today, 4.00 + z_val * 0.08, rhr=50.0)
+        st_z = ref_baseline_evaluate(rec_z, flat_hist)
+        assert abs(st_z["score"] - expected_score) < 1e-6, (
+            f"z={z_val}: expected score {expected_score}, got {st_z['score']}"
+        )
+
+    # Non-floored SD (> 0.08): alternating 3.80 and 4.20 (10 samples -> mean=4.00, sample SD = sqrt(10*0.04/9) ~ 0.2108185)
+    wide_hist = [
+        make_daily_record(
+            f"2025-01-{i + 1:02d}",
+            t_today - (10 - i) * SEC_PER_DAY,
+            3.80 if (i % 2 == 0) else 4.20,
+            rhr=50.0,
+        )
+        for i in range(10)
+    ]
+    expected_wide_sd = math.sqrt(10 * 0.04 / 9.0)
+    assert expected_wide_sd > 0.08
+    for z_val, expected_score in [(-2.0, 1.0), (-1.0, 2.5), (0.0, 5.0), (1.0, 7.5), (2.0, 10.0)]:
+        rec_w = make_daily_record("2025-01-31", t_today, 4.00 + z_val * expected_wide_sd, rhr=50.0)
+        st_w = ref_baseline_evaluate(rec_w, wide_hist)
+        assert abs(st_w["sd60d"] - expected_wide_sd) < 1e-9
+        assert abs(st_w["score"] - expected_score) < 1e-6
+
+    # Calibrated sick early-return still populates relative score and rangePos
+    rec_sick_cal = make_daily_record("2025-01-31", t_today, 4.00 - 1.0 * 0.08, rhr=50.0, tags=TAG_SICK)
+    st_sick_cal = ref_baseline_evaluate(rec_sick_cal, flat_hist)
+    assert st_sick_cal["advice"] == "RED" and st_sick_cal["reason"] == "SICK_FLAG"
+    assert abs(st_sick_cal["score"] - 2.5) < 1e-6
+    assert st_sick_cal["range_pos"] == -1
+
+    # (b) Fallback to absolute score while BUILDING (daysCollected < 4)
+    build_hist = [
+        make_daily_record(f"2025-01-{i + 1:02d}", t_today - (3 - i) * SEC_PER_DAY, 4.00, rhr=50.0)
+        for i in range(2)
+    ]
+    rec_build_60 = make_daily_record("2025-01-31", t_today, math.log(60.0), rhr=50.0, rmssd=60.0)
+    st_build_60 = ref_baseline_evaluate(rec_build_60, build_hist)
+    assert st_build_60["days_collected"] == 3 and st_build_60["advice"] == "BUILDING"
+    assert abs(st_build_60["score"] - ((math.log(60.0) - 1.5) * 2.0)) < 1e-6
+    assert st_build_60["range_pos"] == 0
+
+    # Absolute fallback clamping (low and high) + sick during BUILDING
+    rec_build_low = make_daily_record("2025-01-31", t_today, math.log(5.0), rhr=50.0, rmssd=5.0)
+    st_build_low = ref_baseline_evaluate(rec_build_low, build_hist)
+    assert abs(st_build_low["score"] - 1.0) < 1e-6 and st_build_low["range_pos"] == 0
+
+    rec_build_high = make_daily_record("2025-01-31", t_today, math.log(800.0), rhr=50.0, rmssd=800.0)
+    st_build_high = ref_baseline_evaluate(rec_build_high, build_hist)
+    assert abs(st_build_high["score"] - 10.0) < 1e-6 and st_build_high["range_pos"] == 0
+
+    rec_build_sick = make_daily_record("2025-01-31", t_today, math.log(60.0), rhr=50.0, rmssd=60.0, tags=TAG_SICK)
+    st_build_sick = ref_baseline_evaluate(rec_build_sick, build_hist)
+    assert st_build_sick["days_collected"] == 2 and st_build_sick["advice"] == "AMBER"
+    assert abs(st_build_sick["score"] - ((math.log(60.0) - 1.5) * 2.0)) < 1e-6
+    assert st_build_sick["range_pos"] == 0
+
+    # (c) rangePos transitions at exact SWC edges (flat_hist: mean=4.00, eff_sd=0.08 -> swc_low=3.96, swc_high=4.04)
+    st_below = ref_baseline_evaluate(make_daily_record("2025-01-31", t_today, 3.9599, rhr=50.0), flat_hist)
+    assert st_below["range_pos"] == -1 and st_below["advice"] == "AMBER" and st_below["reason"] == "ACUTE_DROP"
+
+    st_at_low = ref_baseline_evaluate(make_daily_record("2025-01-31", t_today, 3.96, rhr=50.0), flat_hist)
+    assert st_at_low["range_pos"] == 0 and st_at_low["advice"] == "GREEN" and st_at_low["reason"] == "NORMAL"
+
+    st_at_mid = ref_baseline_evaluate(make_daily_record("2025-01-31", t_today, 4.00, rhr=50.0), flat_hist)
+    assert st_at_mid["range_pos"] == 0 and st_at_mid["advice"] == "GREEN" and st_at_mid["reason"] == "NORMAL"
+
+    st_at_high = ref_baseline_evaluate(make_daily_record("2025-01-31", t_today, 4.04, rhr=50.0), flat_hist)
+    assert st_at_high["range_pos"] == 0 and st_at_high["advice"] == "GREEN" and st_at_high["reason"] == "NORMAL"
+
+    st_above = ref_baseline_evaluate(make_daily_record("2025-01-31", t_today, 4.0401, rhr=50.0), flat_hist)
+    assert st_above["range_pos"] == 1 and st_above["advice"] == "GREEN" and st_above["reason"] == "NORMAL"
+
+    # (d) cv7 with count7 = 3 (invalid), 4 (valid), 7 (valid), excluding sick/stale days
+    cv_old = [
+        make_daily_record(f"2025-01-{i + 1:02d}", t_today - (25 - i) * SEC_PER_DAY, 4.00, rhr=50.0)
+        for i in range(6)
+    ]
+    # count7 == 3 (2 recent + today): invalid
+    hist_cv3 = cv_old + [
+        make_daily_record("2025-01-29", t_today - 2 * SEC_PER_DAY, 3.90, rhr=50.0),
+        make_daily_record("2025-01-30", t_today - 1 * SEC_PER_DAY, 4.10, rhr=50.0),
+        make_daily_record("2025-01-28", t_today - 3 * SEC_PER_DAY, 3.20, rhr=70.0, tags=TAG_SICK),  # excluded
+    ]
+    st_cv3 = ref_baseline_evaluate(make_daily_record("2025-01-31", t_today, 4.00, rhr=50.0), hist_cv3)
+    assert st_cv3["count7"] == 3 and st_cv3["cv7_valid"] is False and st_cv3["cv7"] == 0.0
+
+    # count7 == 4 (3 recent + today): valid
+    vals4 = [3.90, 4.10, 3.95, 4.05]
+    hist_cv4 = cv_old + [
+        make_daily_record("2025-01-28", t_today - 3 * SEC_PER_DAY, vals4[0], rhr=50.0),
+        make_daily_record("2025-01-29", t_today - 2 * SEC_PER_DAY, vals4[1], rhr=50.0),
+        make_daily_record("2025-01-30", t_today - 1 * SEC_PER_DAY, vals4[2], rhr=50.0),
+    ]
+    st_cv4 = ref_baseline_evaluate(make_daily_record("2025-01-31", t_today, vals4[3], rhr=50.0), hist_cv4)
+    mean4 = sum(vals4) / 4.0
+    sd4 = math.sqrt(sum((x - mean4) ** 2 for x in vals4) / 3.0)
+    assert st_cv4["count7"] == 4 and st_cv4["cv7_valid"] is True
+    assert abs(st_cv4["cv7"] - (100.0 * sd4 / mean4)) < 1e-6
+
+    # count7 == 7 (6 recent + today, plus an 8th day 8d ago that must not enter 7d CV)
+    vals7 = [3.90, 4.05, 4.10, 3.95, 4.00, 4.15, 4.05]
+    hist_cv7 = cv_old + [
+        make_daily_record("2025-01-23", t_today - 8 * SEC_PER_DAY, 3.10, rhr=50.0),  # outside 7d window
+    ] + [
+        make_daily_record(f"2025-01-{25 + i:02d}", t_today - (6 - i) * SEC_PER_DAY, vals7[i], rhr=50.0)
+        for i in range(6)
+    ]
+    st_cv7 = ref_baseline_evaluate(make_daily_record("2025-01-31", t_today, vals7[6], rhr=50.0), hist_cv7)
+    mean7 = sum(vals7) / 7.0
+    sd7 = math.sqrt(sum((x - mean7) ** 2 for x in vals7) / 6.0)
+    assert st_cv7["count7"] == 7 and st_cv7["cv7_valid"] is True
+    assert abs(st_cv7["cv7"] - (100.0 * sd7 / mean7)) < 1e-6
+
+    # (e) 60-day baseline-eligible orthostatic dHr reference (>= 5 samples, display-only)
+    ortho_hist_4 = [
+        make_daily_record(f"2025-01-{i + 1:02d}", t_today - (20 - i) * SEC_PER_DAY, 4.00, rhr=50.0, ortho=True, d_hr=14.0 + i)
+        for i in range(4)
+    ] + [
+        make_daily_record("2025-01-19", t_today - 5 * SEC_PER_DAY, 4.00, rhr=50.0, ortho=True, d_hr=30.0, tags=TAG_SICK),  # ineligible
+        make_daily_record("2024-11-01", t_today - 65 * SEC_PER_DAY, 4.00, rhr=50.0, ortho=True, d_hr=30.0),  # > 60d old
+    ]
+    today_ortho = make_daily_record("2025-01-31", t_today, 4.00, rhr=50.0, ortho=True, d_hr=20.0)
+    st_o4 = ref_baseline_evaluate(today_ortho, ortho_hist_4)
+    assert st_o4["ortho_count60d"] == 4 and st_o4["ortho_dhr_mean60d"] == 0.0
+    assert st_o4["advice"] == "GREEN"
+
+    ortho_hist_5 = ortho_hist_4 + [
+        make_daily_record("2025-01-25", t_today - 6 * SEC_PER_DAY, 4.00, rhr=50.0, ortho=True, d_hr=18.0)
+    ]
+    st_o5 = ref_baseline_evaluate(today_ortho, ortho_hist_5)
+    # Eligible 60d ortho dHr values: 14, 15, 16, 17, 18 -> mean = 16.0 (today dHr=20 -> +4 vs avg)
+    assert st_o5["ortho_count60d"] == 5 and abs(st_o5["ortho_dhr_mean60d"] - 16.0) < 1e-6
+    assert st_o5["advice"] == "GREEN"
+    # Ortho advice thresholds unchanged (25 -> AMBER, 28 + low -> RED)
+    st_o_amber = ref_baseline_evaluate(make_daily_record("2025-01-31", t_today, 4.00, rhr=50.0, ortho=True, d_hr=25.0), ortho_hist_5)
+    assert st_o_amber["advice"] == "AMBER" and st_o_amber["reason"] == "ORTHO_STRESS"
+    st_o_red = ref_baseline_evaluate(make_daily_record("2025-01-31", t_today, 3.95, rhr=50.0, ortho=True, d_hr=28.0), ortho_hist_5)
+    assert st_o_red["advice"] == "RED" and st_o_red["reason"] == "ORTHO_STRESS"
+
+    ok("Relative score, BUILDING fallback, SWC rangePos edges, 7d CV, and 60d ortho reference verified")
+
 
 if __name__ == "__main__":
     en_ids = check_xml_and_resources() or {}
     check_monkeyc_hygiene(en_ids)
     check_poor_signal_gate()
+    check_interpretation_features()
     run_algorithm_tests()
 
     if ERRORS:

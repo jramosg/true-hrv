@@ -160,6 +160,17 @@
         <string id="SummaryPeakHr">Pico FC</string>
         <string id="SummaryDeltaHr">Delta FC</string>
         <string id="SummaryOrthoRatio">Pie/Tumb</string>
+        <string id="SummaryRangeAbove">Sobre tu rango normal</string>
+        <string id="SummaryRangeWithin">En tu rango normal</string>
+        <string id="SummaryRangeBelow">Bajo tu rango normal</string>
+        <string id="SummaryContextTitle">Contexto</string>
+        <string id="SummaryCv7">CV 7d</string>
+        <string id="SummaryCvNa">n/d (&lt;4)</string>
+        <string id="SummaryRmssdRr">rMSSD/RR</string>
+        <string id="SummaryRhr7d">FC 7d</string>
+        <string id="SummaryRhr60d">FC 60d</string>
+        <string id="SummaryBaselineDays">Días baseline</string>
+        <string id="SummaryOrthoVsAvg">vs tu media</string>
 
         <!-- Trends & History -->
         <string id="TrendsTitle">Tendencia 14d</string>

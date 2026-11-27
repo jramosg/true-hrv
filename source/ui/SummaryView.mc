@@ -1,5 +1,6 @@
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.Math;
 import Toybox.WatchUi;
 
 class SummaryView extends WatchUi.View {
@@ -10,7 +11,7 @@ class SummaryView extends WatchUi.View {
     private var _sync as IntervalsSync;
 
     private var _page as Number = 0;
-    private var _totalPages as Number = 2;
+    private var _totalPages as Number = 3;
     private var _syncState as Number = 0; // 0=off, 1=pending, 2=ok, 3=fail
     private var _syncStarted as Boolean = false;
 
@@ -25,7 +26,7 @@ class SummaryView extends WatchUi.View {
         _record = record;
         _status = status;
         _fitSaved = fitSaved;
-        _totalPages = result.isOrthostatic ? 3 : 2;
+        _totalPages = result.isOrthostatic ? 4 : 3;
         _sync = new IntervalsSync();
     }
 
@@ -73,6 +74,8 @@ class SummaryView extends WatchUi.View {
             drawMainPage(dc, cx, cy, h, minDim);
         } else if (_page == 1) {
             drawDetailsPage(dc, w, h, cx, cy, minDim);
+        } else if (_page == 2) {
+            drawContextPage(dc, w, h, cx, cy, minDim);
         } else {
             drawOrthoPage(dc, w, h, cx, cy, minDim);
         }
@@ -86,35 +89,47 @@ class SummaryView extends WatchUi.View {
         if (penW < 6) { penW = 6; }
         Theme.drawProgressRing(dc, cx, cy, (minDim / 2) - penW, penW, _result.score / 10.0f, advColor);
 
+        var calibrated = (_status.daysCollected >= 4);
+
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.15f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.SummaryTitle) as String,
+        dc.drawText(cx, (h * (calibrated ? 0.14f : 0.15f)).toNumber(), Graphics.FONT_XTINY,
+            WatchUi.loadResource(Rez.Strings.SummaryTitle) as String,
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         dc.setColor(advColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.25f).toNumber(), Graphics.FONT_SMALL, Theme.adviceTitle(_status.adviceCode),
+        dc.drawText(cx, (h * (calibrated ? 0.23f : 0.25f)).toNumber(), Graphics.FONT_SMALL,
+            Theme.adviceTitle(_status.adviceCode),
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
+        if (calibrated) {
+            dc.setColor(Theme.rangePosColor(_status.rangePos), Graphics.COLOR_TRANSPARENT);
+            dc.drawText(cx, (h * 0.315f).toNumber(), Graphics.FONT_XTINY,
+                Theme.rangePosLabel(_status.rangePos),
+                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        }
+
         Theme.drawHeroMetric(
-            dc, cx, (h * 0.40f).toNumber(),
+            dc, cx, (h * (calibrated ? 0.45f : 0.40f)).toNumber(),
             _result.rmssd.format("%.0f"), " ms",
             Theme.TEXT, Theme.TEXT, minDim
         );
 
         var scoreRhr = _result.score.format("%.1f") + "/10  •  " + _result.rhr.format("%.0f") + " bpm";
         dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.54f).toNumber(), Graphics.FONT_XTINY, scoreRhr,
+        dc.drawText(cx, (h * (calibrated ? 0.58f : 0.54f)).toNumber(), Graphics.FONT_XTINY, scoreRhr,
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         var qTxt = (WatchUi.loadResource(Rez.Strings.SummaryQuality) as String) + ": " +
             Theme.qualityLabel(_result.quality) + " (" + _result.artifactPct.format("%.1f") + "%)";
         Theme.drawPillBadge(
-            dc, cx, (h * 0.66f).toNumber(),
+            dc, cx, (h * (calibrated ? 0.69f : 0.66f)).toNumber(),
             qTxt, Theme.SURFACE, Theme.qualityColor(_result.quality),
             Theme.qualityColor(_result.quality), Graphics.FONT_XTINY
         );
 
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.78f).toNumber(), Graphics.FONT_XTINY, Theme.adviceDesc(_status.adviceCode),
+        dc.drawText(cx, (h * (calibrated ? 0.80f : 0.78f)).toNumber(), Graphics.FONT_XTINY,
+            Theme.adviceDesc(_status.adviceCode),
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
@@ -172,17 +187,61 @@ class SummaryView extends WatchUi.View {
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
-    private function drawOrthoPage(dc as Graphics.Dc, w as Number, h as Number, cx as Number, cy as Number, minDim as Number) as Void {
+    private function drawContextPage(dc as Graphics.Dc, w as Number, h as Number, cx as Number, cy as Number, minDim as Number) as Void {
         Theme.drawSubtleBorder(dc, cx, cy, minDim);
 
         dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.15f).toNumber(), Graphics.FONT_SMALL, WatchUi.loadResource(Rez.Strings.SummaryOrthoTitle) as String,
+        dc.drawText(cx, (h * 0.15f).toNumber(), Graphics.FONT_SMALL, WatchUi.loadResource(Rez.Strings.SummaryContextTitle) as String,
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         var leftX = (w * 0.14f).toNumber();
         var rightX = (w * 0.86f).toNumber();
         var y = (h * 0.28f).toNumber();
         var step = (h * 0.112f).toNumber();
+
+        var cvTxt = _status.cv7Valid
+            ? (_status.cv7.format("%.1f") + "%")
+            : (WatchUi.loadResource(Rez.Strings.SummaryCvNa) as String);
+        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummaryCv7) as String, cvTxt);
+        Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
+        y += step;
+
+        var ratioTxt = (_result.meanRr > 0.0f)
+            ? (((_result.rmssd / _result.meanRr) * 100.0f).format("%.1f") + "%")
+            : "--";
+        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummaryRmssdRr) as String, ratioTxt);
+        Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
+        y += step;
+
+        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummaryRhr7d) as String,
+            _status.rhr7d.format("%.1f") + " bpm");
+        Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
+        y += step;
+
+        var rhr60Txt = (_status.daysCollected >= 2)
+            ? (_status.rhrMean60d.format("%.1f") + "+/-" + _status.rhrSd60d.format("%.1f"))
+            : (_status.rhrMean60d.format("%.1f") + " bpm");
+        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummaryRhr60d) as String, rhr60Txt);
+        Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
+        y += step;
+
+        drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummaryBaselineDays) as String,
+            _status.daysCollected.toString());
+    }
+
+    private function drawOrthoPage(dc as Graphics.Dc, w as Number, h as Number, cx as Number, cy as Number, minDim as Number) as Void {
+        Theme.drawSubtleBorder(dc, cx, cy, minDim);
+
+        var hasOrthoRef = (_status.orthoCount60d >= BaselineEngine.MIN_ORTHO_REF_SAMPLES);
+
+        dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx, (h * (hasOrthoRef ? 0.14f : 0.15f)).toNumber(), Graphics.FONT_SMALL, WatchUi.loadResource(Rez.Strings.SummaryOrthoTitle) as String,
+            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+
+        var leftX = (w * 0.14f).toNumber();
+        var rightX = (w * 0.86f).toNumber();
+        var y = (h * (hasOrthoRef ? 0.25f : 0.28f)).toNumber();
+        var step = (h * (hasOrthoRef ? 0.096f : 0.112f)).toNumber();
 
         drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummarySupine) as String,
             _result.rmssd.format("%.0f") + "ms / " + _result.rhr.format("%.0f") + "bpm");
@@ -202,6 +261,16 @@ class SummaryView extends WatchUi.View {
         var sign = (_result.orthoDeltaHr >= 0.0f) ? "+" : "";
         drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummaryDeltaHr) as String,
             sign + _result.orthoDeltaHr.format("%.0f") + " bpm");
+
+        if (hasOrthoRef) {
+            var dDiff = Math.round(_result.orthoDeltaHr - _status.orthoDhrMean60d).toNumber();
+            var dSign = (dDiff > 0) ? "+" : "";
+            var cmpTxt = dSign + dDiff.toString() + " " + (WatchUi.loadResource(Rez.Strings.SummaryOrthoVsAvg) as String);
+            y += (step * 0.85f).toNumber();
+            dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(rightX, y, Graphics.FONT_XTINY, cmpTxt, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+        }
+
         Theme.drawDivider(dc, leftX, rightX, y + (step / 2));
         y += step;
 

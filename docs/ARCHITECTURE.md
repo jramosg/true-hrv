@@ -10,7 +10,7 @@ flowchart LR
     MV -->|"Result"| QV["QuestionnaireView\n(1-5 Scores + 8 Tags)"]
     QV -->|"DailyRecord"| BE["BaselineEngine\n(7d vs 60d SWC)"]
     BE -->|"Advice"| HS["HistoryStore\n(90d Storage)"]
-    BE -->|"Summary"| SV["SummaryView\n(2 or 3 Pages)"]
+    BE -->|"Summary"| SV["SummaryView\n(3 or 4 Pages)"]
     HS -->|"PUT /wellness"| IC["IntervalsSync\n(Intervals.icu API)"]
 ```
 
@@ -47,6 +47,9 @@ stateDiagram-v2
    - Computes 7-day rolling mean of `ln(rMSSD)` (`baseline7d`, tracking sample count in `BaselineStatus.count7`) and 60-day normal range (`mean60d +/- 0.5 * max(sd60d, 0.08)`).
    - Requires at least `MIN_7D_SAMPLES = 3` eligible records in the 7-day window (`status.count7 >= 3`) before 7-day downward trend rules (`RED`/`AMBER` `TREND_DROP`) can trigger; with fewer samples, evaluation falls through to acute drop, elevated RHR, orthostatic, fatigue, and green rules.
    - Evaluates daily readiness (`BUILDING` < 4 eligible days, `GREEN`, `AMBER`, `RED`) incorporating acute drops, 7-day downward trends, elevated RHR (`> mean + 1.5*SD`), Orthostatic `ΔHR`, high fatigue + poor sleep, and today's `TAG_SICK` / `TAG_INJURY` safety overrides (minimum `AMBER`, or `RED` for `TAG_SICK` with low HRV or elevated RHR once `daysCollected >= 4`).
+   - Computes athlete-relative `BaselineStatus.score` once calibrated (`daysCollected >= 4`: `clamp(5.0 + 2.5 * (todayLn - mean60d) / effSd, 1.0, 10.0)`), falling back to the absolute `(lnRmssd - 1.5) * 2` formula while `BUILDING`. `QuestionnaireDelegate.finalizeAndOpenSummary` assigns `status.score` to both `DailyRecord.score` and `HrvMeasurementResult.score` before `HistoryStore.saveRecord` and `FitRecorder.finishAndSave` so the summary ring, glance, history, FIT `hrv_score`, and Intervals.icu `readiness` stay consistent (previously stored records keep their original absolute score).
+   - Computes display-only interpretation fields on `BaselineStatus`: `rangePos` (`-1` below `swcLow`, `0` within or while `BUILDING`, `+1` above `swcHigh`), 7-day coefficient of variation `cv7` / `cv7Valid` (`100 * SD / mean` of eligible 7-day `ln(rMSSD)` when `count7 >= 4`), and the 60-day baseline-eligible orthostatic `dHr` mean (`orthoDhrMean60d` / `orthoCount60d`, displayed on the Orthostatic summary page when `>= 5`). These do not alter advice codes or thresholds.
+   - `SummaryView` presents 3 pages for morning readings (Main with normal-range position label, Session Details, Context showing CV 7d, `rMSSD/RR %`, 7d/60d RHR, and baseline days) and a 4th Orthostatic page when applicable.
 
 ## 5. Connect IQ Memory & Glance Isolation
 

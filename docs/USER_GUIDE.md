@@ -96,8 +96,11 @@ Lo mejor es medir **cada día en las mismas condiciones**.
    reloj vibra al comenzar y al terminar.
 5. Responde el check-in (sueño, fatiga, agujetas, estrés, disposición) y marca
    las etiquetas que apliquen. BACK omite el check-in.
-6. Revisa el resumen: rMSSD, ln(rMSSD), línea base de 7 días, rango de 60
-   días, SDNN, pNN50, calidad de la señal y recomendación.
+6. Revisa el resumen (3 páginas, o 4 en test ortostático): pantalla principal
+   con rMSSD, puntuación 1–10, posición respecto a tu rango normal, calidad y
+   recomendación; **Detalles Sesión** (ln(rMSSD), baseline 7d, rango 60d, SDNN,
+   pNN50); y **Contexto** (CV 7d, rMSSD/RR en %, FC en reposo 7d vs 60d ± DE y
+   días de baseline).
 
 Si activas **Respiración guiada (6/min)**, el reloj marca "Inhalar / Exhalar".
 Usa esa opción siempre o nunca, no a veces.
@@ -146,7 +149,10 @@ supino a la transición.
 
 - rMSSD y FC en supino y de pie.
 - **FC máxima** al levantarte.
-- **ΔFC** = FC de pie − FC en supino.
+- **ΔFC** = FC de pie − FC en supino. Cuando acumulas **5 o más** tests
+  ortostáticos válidos en los últimos 60 días, la pantalla muestra también
+  cuánto se desvía el ΔFC de hoy frente a tu media (`+X vs tu media`, solo
+  informativo; no cambia los umbrales de aviso).
 
 **Cómo interpretarlos:**
 
@@ -192,6 +198,26 @@ del cálculo de tu línea base de 7 y 60 días para no distorsionar tu rango nor
 TrueHRV usa tu **ln(rMSSD)**. Tu **rango normal (SWC)** es la media de los
 últimos 60 días ± 0,5 desviaciones estándar (con una DE mínima de 0,08 para
 evitar rangos demasiado estrechos).
+
+**Puntuación 1–10 relativa al atleta y posición en el rango:**
+
+- Una vez calibrado (**4+ días válidos**), la puntuación 1–10 es relativa a tu
+  propio baseline de 60 días: `5,0 + 2,5 × z` (acotada entre 1,0 y 10,0), donde
+  `z = (ln(rMSSD) hoy − media 60d) / DE efectiva`. Así, `5,0/10` coincide con
+  tu media habitual, `7,5/10` es +1 DE y `2,5/10` es −1 DE. Esta misma
+  puntuación se muestra en el anillo, el glance, el historial, el campo FIT
+  `hrv_score` y se envía a Intervals.icu como `readiness` (escala 10–100).
+- Mientras estás en **CALIBRANDO** (< 4 días válidos), la puntuación usa la
+  fórmula absoluta anterior `(ln(rMSSD) − 1,5) × 2` (1,0–10,0). Los registros
+  antiguos ya guardados conservan su puntuación absoluta original.
+- Cuando estás calibrado, la pantalla principal del resumen indica también si
+  hoy estás **Sobre tu rango normal**, **En tu rango normal** o **Bajo tu rango
+  normal** (solo informativo; no altera el color ni el código de recomendación).
+- La página **Contexto** del resumen añade estabilidad semanal (**CV 7d**,
+  coeficiente de variación de tu ln(rMSSD) con 4+ días válidos en los últimos
+  7 días, o `n/d (<4)`), **rMSSD/RR (%)** (rMSSD normalizado por el intervalo RR
+  medio), **FC 7d** frente a **FC 60d** (`media +/- DE`) y el total de **días
+  baseline**.
 
 | Color | Texto en el reloj | Qué hacer |
 |---|---|---|
@@ -336,7 +362,16 @@ you feel dizzy or faint.
 
 **Green / Amber / Red:** your 60-day normal range is the mean ± 0.5 SD of
 ln(rMSSD). Green = PROCEED (train as planned). Amber = REDUCE (low
-intensity). Red = REST. BUILDING = not enough days yet. Judge trends over several days, not
+intensity). Red = REST. BUILDING = not enough days yet. Once calibrated (4+
+valid days), the 1–10 score is athlete-relative (`clamp(5.0 + 2.5 * z, 1, 10)`,
+so 5.0 = your 60-day mean) and is shared across the ring, glance, history, FIT
+`hrv_score`, and Intervals.icu `readiness`; while BUILDING it falls back to the
+absolute `(ln(rMSSD) - 1.5) * 2` formula, and previously saved records keep
+their old absolute score. The Summary also shows your normal-range position
+(Above / Within / Below normal range), a **Context** page (7-day CV when 4+
+valid days exist in the last 7 days, rMSSD/RR %, 7d vs 60d RHR ± SD, baseline
+days), and on Orthostatic tests with 5+ eligible 60-day tests, how today's ΔHR
+compares to your average (`+X vs your avg`). Judge trends over several days, not
 a single reading. Readings tagged Sick / Injury are excluded from baselines
 (while today's Sick / Injury safety overrides still apply), and 7-day trend
 alerts require at least 3 valid readings in the last 7 days. Poor-signal

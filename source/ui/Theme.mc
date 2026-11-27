@@ -67,6 +67,18 @@ module Theme {
         return RED;
     }
 
+    function rangePosLabel(pos as Number) as String {
+        if (pos > 0) { return WatchUi.loadResource(Rez.Strings.SummaryRangeAbove) as String; }
+        if (pos < 0) { return WatchUi.loadResource(Rez.Strings.SummaryRangeBelow) as String; }
+        return WatchUi.loadResource(Rez.Strings.SummaryRangeWithin) as String;
+    }
+
+    function rangePosColor(pos as Number) as Number {
+        if (pos > 0) { return CYAN; }
+        if (pos < 0) { return AMBER; }
+        return MUTED;
+    }
+
     function drawSubtleBorder(dc as Graphics.Dc, cx as Number, cy as Number, minDim as Number) as Void {
         dc.setPenWidth(2);
         dc.setColor(SUBTLE_RING, Graphics.COLOR_TRANSPARENT);

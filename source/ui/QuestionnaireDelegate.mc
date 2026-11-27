@@ -110,6 +110,8 @@ class QuestionnaireDelegate extends WatchUi.BehaviorDelegate {
 
         var history = HistoryStore.loadAll();
         var status = BaselineEngine.evaluate(rec, history);
+        rec.score = status.score;
+        _result.score = status.score;
         rec.advice = status.adviceCode;
         rec.synced = false;
 

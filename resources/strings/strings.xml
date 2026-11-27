@@ -160,6 +160,17 @@
         <string id="SummaryPeakHr">Peak HR</string>
         <string id="SummaryDeltaHr">Delta HR</string>
         <string id="SummaryOrthoRatio">Stand/Sup</string>
+        <string id="SummaryRangeAbove">Above normal range</string>
+        <string id="SummaryRangeWithin">Within normal range</string>
+        <string id="SummaryRangeBelow">Below normal range</string>
+        <string id="SummaryContextTitle">Context</string>
+        <string id="SummaryCv7">CV 7d</string>
+        <string id="SummaryCvNa">n/a (&lt;4)</string>
+        <string id="SummaryRmssdRr">rMSSD/RR</string>
+        <string id="SummaryRhr7d">7d RHR</string>
+        <string id="SummaryRhr60d">60d RHR</string>
+        <string id="SummaryBaselineDays">Baseline days</string>
+        <string id="SummaryOrthoVsAvg">vs your avg</string>
 
         <!-- Trends & History -->
         <string id="TrendsTitle">14d HRV Trend</string>

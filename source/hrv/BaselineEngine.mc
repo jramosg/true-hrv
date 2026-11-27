@@ -4,6 +4,14 @@ import Toybox.Math;
 module BaselineEngine {
     const SEC_PER_DAY = 86400;
     const MIN_7D_SAMPLES = 3;
+    const MIN_CV_SAMPLES = 4;
+    const MIN_ORTHO_REF_SAMPLES = 5;
+
+    function clampFloat(val as Float, minVal as Float, maxVal as Float) as Float {
+        if (val < minVal) { return minVal; }
+        if (val > maxVal) { return maxVal; }
+        return val;
+    }
 
     // Records that may feed the baseline: usable signal, not sick/injured.
     function isBaselineEligible(r as HrvModels.DailyRecord) as Boolean {
@@ -57,6 +65,26 @@ module BaselineEngine {
             status.rhr7d = todayRecord.rhr;
         }
 
+        // 7-day coefficient of variation (display-only, requires >= 4 eligible samples)
+        if (count7 >= MIN_CV_SAMPLES && status.baseline7d > 0.0f) {
+            var var7Ln = 0.0f;
+            var seen7 = 0;
+            for (var i = allValid.size() - 1; i >= 0 && seen7 < count7; i--) {
+                var rec = allValid[i];
+                if (todayRecord.ts <= 0 || rec.ts >= cutoff7) {
+                    var dl7 = rec.lnRmssd - status.baseline7d;
+                    var7Ln += dl7 * dl7;
+                    seen7 += 1;
+                }
+            }
+            var sd7 = Math.sqrt(var7Ln / (count7 - 1).toFloat()).toFloat();
+            status.cv7 = (sd7 / status.baseline7d) * 100.0f;
+            status.cv7Valid = true;
+        } else {
+            status.cv7 = 0.0f;
+            status.cv7Valid = false;
+        }
+
         // 60-day normal range (use prior records if >= 4, else include today)
         var refSource = (priorValid.size() >= 4) ? priorValid : allValid;
         var refWindow = [] as Array<HrvModels.DailyRecord>;
@@ -72,12 +100,22 @@ module BaselineEngine {
         if (nRef > 0) {
             var sumLn = 0.0f;
             var sumRhr = 0.0f;
+            var sumOrthoDhr = 0.0f;
+            var orthoCount = 0;
             for (var i = 0; i < nRef; i++) {
                 sumLn += refWindow[i].lnRmssd;
                 sumRhr += refWindow[i].rhr;
+                if (refWindow[i].ortho) {
+                    sumOrthoDhr += refWindow[i].dHr;
+                    orthoCount += 1;
+                }
             }
             status.mean60d = sumLn / nRef.toFloat();
             status.rhrMean60d = sumRhr / nRef.toFloat();
+            status.orthoCount60d = orthoCount;
+            if (orthoCount >= MIN_ORTHO_REF_SAMPLES) {
+                status.orthoDhrMean60d = sumOrthoDhr / orthoCount.toFloat();
+            }
 
             if (nRef > 1) {
                 var varLn = 0.0f;
@@ -105,6 +143,24 @@ module BaselineEngine {
 
         if (status.mean60d > 0.0f) {
             status.deltaFromBaselinePct = ((todayRecord.lnRmssd - status.mean60d) / status.mean60d) * 100.0f;
+        }
+
+        // Athlete-relative score & normal-range position when calibrated (daysCollected >= 4)
+        if (status.daysCollected >= 4) {
+            var z = (status.todayLn - status.mean60d) / effSd;
+            status.score = clampFloat(5.0f + (2.5f * z), 1.0f, 10.0f);
+            if (status.todayLn < status.swcLow) {
+                status.rangePos = -1;
+            } else if (status.todayLn > status.swcHigh) {
+                status.rangePos = 1;
+            } else {
+                status.rangePos = 0;
+            }
+        } else {
+            status.score = (todayRecord.rmssd > 0.1f)
+                ? clampFloat((status.todayLn - 1.5f) * 2.0f, 1.0f, 10.0f)
+                : 1.0f;
+            status.rangePos = 0;
         }
 
         var rhrHigh = status.todayRhr > (status.rhrMean60d + 1.5f * effRhrSd);

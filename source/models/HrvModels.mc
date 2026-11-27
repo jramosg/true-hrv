@@ -138,6 +138,12 @@ module HrvModels {
         public var todayRhr as Float = 0.0f;
         public var deltaFromBaselinePct as Float = 0.0f;
         public var reasonCode as Number = REASON_BUILDING;
+        public var score as Float = 1.0f;
+        public var rangePos as Number = 0;
+        public var cv7 as Float = 0.0f;
+        public var cv7Valid as Boolean = false;
+        public var orthoDhrMean60d as Float = 0.0f;
+        public var orthoCount60d as Number = 0;
 
         public function initialize() {
         }
