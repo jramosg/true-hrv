@@ -110,7 +110,9 @@ Usa esa opción siempre o nunca, no a veces.
 | Aceptable | 5% a 10% de artefactos |
 | Pobre | más del 10% de artefactos, o menos de 20 latidos válidos |
 
-Las lecturas con más del 10% de artefactos **no cuentan** para tu línea base.
+Las lecturas con más del 10% de artefactos, o marcadas como **Enfermo** o
+**Lesión**, **no cuentan** para tu línea base (media de 7 días, rango de 60
+días ni días de calibración).
 
 **Calibración:** necesitas **4 días válidos** para obtener recomendación. Hasta
 entonces verás CALIBRANDO (BUILDING). Con 7 o más días el sistema detecta
@@ -176,7 +178,8 @@ Puntuaciones 1 a 5: **sueño, fatiga, agujetas, estrés y disposición física**
 
 **Enfermo** y **Lesión** cambian la recomendación: con Enfermo y una caída de
 HRV o FC en reposo elevada, el resultado es **Rojo**. Si no, es **Ámbar**.
-Lesión da **Ámbar**.
+Lesión da **Ámbar**. Además, los días marcados como Enfermo o Lesión se excluyen
+del cálculo de tu línea base de 7 y 60 días para no distorsionar tu rango normal.
 
 ## 7. Interpretar Verde / Ámbar / Rojo
 
@@ -194,11 +197,13 @@ evitar rangos demasiado estrechos).
 **Qué activa cada color (resumen):**
 
 - **Rojo**: ln(rMSSD) más de 1 DE por debajo de tu media (con 7+ días); o
-  línea base de 7 días y hoy ambos bajo tu rango; o ΔFC ortostática de 28+
-  con HRV baja; o etiqueta Enfermo con HRV baja o FC en reposo elevada.
-- **Ámbar**: hoy bajo el rango; tendencia de 7 días baja; FC en reposo por
-  encima de media + 1,5 DE; ΔFC ortostática de 25+; etiqueta Enfermo o
-  Lesión; fatiga alta con sueño pobre y HRV bajo la media.
+  línea base de 7 días (con al menos 3 días válidos en los últimos 7) y hoy
+  ambos bajo tu rango; o ΔFC ortostática de 28+ con HRV baja; o etiqueta
+  Enfermo con HRV baja o FC en reposo elevada.
+- **Ámbar**: hoy bajo el rango; tendencia de 7 días baja (con al menos 3 días
+  válidos en los últimos 7); FC en reposo por encima de media + 1,5 DE; ΔFC
+  ortostática de 25+; etiqueta Enfermo o Lesión; fatiga alta con sueño pobre y
+  HRV bajo la media.
 - **Verde**: nada de lo anterior.
 
 **Reglas prácticas:**
@@ -283,7 +288,7 @@ genérica en Garmin Connect con hasta 13 campos (0 a 12):
 | "¡Sin datos RR!" | El sensor solo envía BPM (p. ej. COROS HRM) | Usa una banda que transmita RR |
 | Calidad Pobre o muchos artefactos | Contacto malo, movimiento, hablar, piel seca | Humedece, ajusta la banda, quédate quieto. Prueba filtro Estricto |
 | Conecta a otra banda cercana | Modo Auto elige el primer sensor | Usa Olvidar sensor, aleja otras bandas y elige ANT+ o BLE |
-| Sigue en CALIBRANDO | Menos de 4 días válidos | Mide a diario. Las lecturas con más de 10% de artefactos no cuentan |
+| Sigue en CALIBRANDO | Menos de 4 días válidos | Mide a diario. Las lecturas con más de 10% de artefactos o con etiqueta Enfermo/Lesión no cuentan |
 | Intervals: Pend. | Sin móvil conectado, API key mal o sin internet | Conecta el móvil, revisa la clave y usa Sincronizar Intervals |
 | Números distintos a otra app | Otro algoritmo, duración o filtro | Compara solo con tus propias lecturas de TrueHRV, mismas condiciones |
 | No veo la actividad en Garmin Connect | FIT desactivado o falta sincronizar el reloj | Activa "Guardar actividad FIT" y sincroniza el reloj |
@@ -326,7 +331,10 @@ you feel dizzy or faint.
 **Green / Amber / Red:** your 60-day normal range is the mean ± 0.5 SD of
 ln(rMSSD). Green = PROCEED (train as planned). Amber = REDUCE (low
 intensity). Red = REST. BUILDING = not enough days yet. Judge trends over several days, not
-a single reading. Readings above 10% artifacts are excluded from baselines.
+a single reading. Readings above 10% artifacts or tagged Sick / Injury are
+excluded from baselines (while today's Sick / Injury safety overrides still
+apply), and 7-day trend alerts require at least 3 valid readings in the last
+7 days.
 
 **Intervals.icu:** in Intervals.icu go to Settings → Developer Settings and
 create an API key. In the TrueHRV settings (Garmin Connect) enable Sync to

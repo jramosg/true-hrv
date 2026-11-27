@@ -124,6 +124,7 @@ module HrvModels {
     class BaselineStatus {
         public var adviceCode as Number = ADVICE_BUILDING;
         public var daysCollected as Number = 0;
+        public var count7 as Number = 0;
         public var baseline7d as Float = 0.0f;
         public var rhr7d as Float = 0.0f;
         public var mean60d as Float = 0.0f;

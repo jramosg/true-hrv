@@ -246,6 +246,22 @@ def check_monkeyc_hygiene(en_ids):
         if forbidden in glance_src:
             fail(f"GlanceView.mc references non-glance module {forbidden}")
 
+    # Check BaselineEngine hardening symbols and BaselineStatus.count7
+    baseline_src = open(os.path.join(ROOT, "source/hrv/BaselineEngine.mc"), "r", encoding="utf-8").read()
+    models_src = open(os.path.join(ROOT, "source/models/HrvModels.mc"), "r", encoding="utf-8").read()
+    for sym in (
+        "const MIN_7D_SAMPLES = 3;",
+        "function isBaselineEligible(",
+        "HrvModels.TAG_SICK",
+        "HrvModels.TAG_INJURY",
+        "status.count7 = count7;",
+        "status.count7 >= MIN_7D_SAMPLES",
+    ):
+        if sym not in baseline_src:
+            fail(f"BaselineEngine.mc missing expected symbol: {sym}")
+    if "public var count7 as Number = 0;" not in models_src:
+        fail("HrvModels.mc missing BaselineStatus.count7 field")
+
     ok(f"Static Monkey C hygiene passed across {len(mc_files)} source files")
 
 
@@ -390,47 +406,210 @@ class RefHrvCalc:
         }
 
 
+SEC_PER_DAY = 86400
+MIN_7D_SAMPLES = 3
+TAG_SICK = 4
+TAG_INJURY = 64
+
+
+def make_daily_record(
+    date,
+    ts,
+    ln_rmssd,
+    rhr=50.0,
+    rmssd=None,
+    art_pct=0.0,
+    tags=0,
+    ortho=False,
+    d_hr=0.0,
+    fatigue=2,
+    sleep=3,
+):
+    return {
+        "date": date,
+        "ts": ts,
+        "rmssd": math.exp(ln_rmssd) if rmssd is None else rmssd,
+        "lnRmssd": ln_rmssd,
+        "rhr": rhr,
+        "artPct": art_pct,
+        "tags": tags,
+        "ortho": ortho,
+        "dHr": d_hr,
+        "fatigue": fatigue,
+        "sleep": sleep,
+    }
+
+
+def ref_is_baseline_eligible(rec):
+    """Mirrors BaselineEngine.isBaselineEligible 1:1."""
+    if rec["rmssd"] <= 0.0 or rec["artPct"] > 10.0:
+        return False
+    if (rec["tags"] & TAG_SICK) != 0 or (rec["tags"] & TAG_INJURY) != 0:
+        return False
+    return True
+
+
+def ref_baseline_evaluate(today_rec, history):
+    """Mirrors BaselineEngine.evaluate 1:1."""
+    status = {
+        "advice": "BUILDING",
+        "reason": "BUILDING",
+        "days_collected": 0,
+        "count7": 0,
+        "baseline7d": 0.0,
+        "rhr7d": 0.0,
+        "mean60d": 0.0,
+        "sd60d": 0.0,
+        "swc_low": 0.0,
+        "swc_high": 0.0,
+        "severe_low": 0.0,
+        "rhr_mean60d": 0.0,
+        "rhr_sd60d": 0.0,
+        "today_ln": today_rec["lnRmssd"],
+        "today_rhr": today_rec["rhr"],
+    }
+
+    prior_valid = [
+        r for r in history
+        if r["date"] != today_rec["date"] and ref_is_baseline_eligible(r)
+    ]
+    all_valid = list(prior_valid)
+    if ref_is_baseline_eligible(today_rec):
+        all_valid.append(today_rec)
+
+    status["days_collected"] = len(all_valid)
+
+    sum7_ln = 0.0
+    sum7_rhr = 0.0
+    count7 = 0
+    cutoff7 = today_rec["ts"] - (7 * SEC_PER_DAY)
+    for rec in reversed(all_valid):
+        if count7 >= 7:
+            break
+        if today_rec["ts"] <= 0 or rec["ts"] >= cutoff7:
+            sum7_ln += rec["lnRmssd"]
+            sum7_rhr += rec["rhr"]
+            count7 += 1
+
+    status["count7"] = count7
+    if count7 > 0:
+        status["baseline7d"] = sum7_ln / float(count7)
+        status["rhr7d"] = sum7_rhr / float(count7)
+    else:
+        status["baseline7d"] = today_rec["lnRmssd"]
+        status["rhr7d"] = today_rec["rhr"]
+
+    ref_source = prior_valid if len(prior_valid) >= 4 else all_valid
+    ref_window = []
+    cutoff60 = today_rec["ts"] - (60 * SEC_PER_DAY)
+    for rec in reversed(ref_source):
+        if len(ref_window) >= 60:
+            break
+        if today_rec["ts"] <= 0 or rec["ts"] >= cutoff60:
+            ref_window.append(rec)
+
+    n_ref = len(ref_window)
+    if n_ref > 0:
+        status["mean60d"] = sum(r["lnRmssd"] for r in ref_window) / float(n_ref)
+        status["rhr_mean60d"] = sum(r["rhr"] for r in ref_window) / float(n_ref)
+        if n_ref > 1:
+            var_ln = sum((r["lnRmssd"] - status["mean60d"]) ** 2 for r in ref_window)
+            var_rhr = sum((r["rhr"] - status["rhr_mean60d"]) ** 2 for r in ref_window)
+            status["sd60d"] = math.sqrt(var_ln / float(n_ref - 1))
+            status["rhr_sd60d"] = math.sqrt(var_rhr / float(n_ref - 1))
+    else:
+        status["mean60d"] = today_rec["lnRmssd"]
+        status["rhr_mean60d"] = today_rec["rhr"]
+
+    eff_sd = status["sd60d"] if status["sd60d"] > 0.08 else 0.08
+    eff_rhr_sd = status["rhr_sd60d"] if status["rhr_sd60d"] > 1.5 else 1.5
+
+    status["swc_low"] = status["mean60d"] - 0.5 * eff_sd
+    status["swc_high"] = status["mean60d"] + 0.5 * eff_sd
+    status["severe_low"] = status["mean60d"] - 1.0 * eff_sd
+
+    rhr_high = status["today_rhr"] > (status["rhr_mean60d"] + 1.5 * eff_rhr_sd)
+    is_sick = (today_rec["tags"] & TAG_SICK) != 0
+    is_injured = (today_rec["tags"] & TAG_INJURY) != 0
+
+    if is_sick and (status["days_collected"] >= 4 and (status["today_ln"] < status["swc_low"] or rhr_high)):
+        status["advice"] = "RED"
+        status["reason"] = "SICK_FLAG"
+        return status
+
+    if status["days_collected"] < 4:
+        if is_sick:
+            status["advice"] = "AMBER"
+            status["reason"] = "SICK_FLAG"
+        elif is_injured:
+            status["advice"] = "AMBER"
+            status["reason"] = "INJURY_FLAG"
+        else:
+            status["advice"] = "BUILDING"
+            status["reason"] = "BUILDING"
+        return status
+
+    if status["today_ln"] < status["severe_low"] and status["days_collected"] >= 7:
+        status["advice"] = "RED"
+        status["reason"] = "SEVERE_DROP"
+    elif status["count7"] >= MIN_7D_SAMPLES and status["baseline7d"] < status["swc_low"] and status["today_ln"] < status["swc_low"]:
+        status["advice"] = "RED"
+        status["reason"] = "TREND_DROP"
+    elif today_rec["ortho"] and today_rec["dHr"] >= 28.0 and status["today_ln"] < status["swc_low"]:
+        status["advice"] = "RED"
+        status["reason"] = "ORTHO_STRESS"
+    elif is_sick:
+        status["advice"] = "AMBER"
+        status["reason"] = "SICK_FLAG"
+    elif is_injured:
+        status["advice"] = "AMBER"
+        status["reason"] = "INJURY_FLAG"
+    elif status["count7"] >= MIN_7D_SAMPLES and status["baseline7d"] < status["swc_low"]:
+        status["advice"] = "AMBER"
+        status["reason"] = "TREND_DROP"
+    elif status["today_ln"] < status["swc_low"]:
+        status["advice"] = "AMBER"
+        status["reason"] = "ACUTE_DROP"
+    elif rhr_high:
+        status["advice"] = "AMBER"
+        status["reason"] = "ELEVATED_RHR"
+    elif today_rec["ortho"] and today_rec["dHr"] >= 25.0:
+        status["advice"] = "AMBER"
+        status["reason"] = "ORTHO_STRESS"
+    elif today_rec["fatigue"] >= 4 and today_rec["sleep"] > 0 and today_rec["sleep"] <= 2 and status["today_ln"] < status["mean60d"]:
+        status["advice"] = "AMBER"
+        status["reason"] = "HIGH_FATIGUE"
+    else:
+        status["advice"] = "GREEN"
+        status["reason"] = "NORMAL"
+
+    return status
+
+
 def ref_baseline_advice(today_ln, today_rhr, prior_lns, prior_rhrs, sick=False, injured=False, ortho=False, delta_hr=0.0, fatigue=2, sleep=3):
-    valid_n = len(prior_lns) + 1
-    if valid_n < 4:
-        if sick or injured:
-            return "AMBER"
-        return "BUILDING"
-    all_lns = prior_lns + [today_ln]
-    last7 = all_lns[-7:]
-    base7 = sum(last7) / len(last7)
-
-    ref_lns = prior_lns[-60:] if len(prior_lns) >= 4 else all_lns
-    ref_rhrs = prior_rhrs[-60:] if len(prior_rhrs) >= 4 else (prior_rhrs + [today_rhr])
-    mean60 = sum(ref_lns) / len(ref_lns)
-    sd60 = math.sqrt(sum((x - mean60) ** 2 for x in ref_lns) / (len(ref_lns) - 1)) if len(ref_lns) > 1 else 0.0
-    eff_sd = max(sd60, 0.08)
-
-    rhr_mean = sum(ref_rhrs) / len(ref_rhrs)
-    rhr_sd = math.sqrt(sum((x - rhr_mean) ** 2 for x in ref_rhrs) / (len(ref_rhrs) - 1)) if len(ref_rhrs) > 1 else 0.0
-    eff_rhr_sd = max(rhr_sd, 1.5)
-
-    swc_low = mean60 - 0.5 * eff_sd
-    severe_low = mean60 - 1.0 * eff_sd
-    rhr_high = today_rhr > (rhr_mean + 1.5 * eff_rhr_sd)
-
-    if valid_n >= 7 and today_ln < severe_low:
-        return "RED"
-    if base7 < swc_low and today_ln < swc_low:
-        return "RED"
-    if sick and valid_n >= 4 and (today_ln < swc_low or rhr_high):
-        return "RED"
-    if ortho and delta_hr >= 28.0 and today_ln < swc_low:
-        return "RED"
-    if base7 < swc_low or today_ln < swc_low or rhr_high:
-        return "AMBER"
-    if sick or injured:
-        return "AMBER"
-    if ortho and delta_hr >= 25.0:
-        return "AMBER"
-    if fatigue >= 4 and 0 < sleep <= 2 and today_ln < mean60:
-        return "AMBER"
-    return "GREEN"
+    base_ts = 1_700_000_000
+    history = [
+        make_daily_record(
+            f"2025-01-{i + 1:02d}",
+            base_ts + i * SEC_PER_DAY,
+            ln,
+            rhr=rhr,
+        )
+        for i, (ln, rhr) in enumerate(zip(prior_lns, prior_rhrs))
+    ]
+    tags = (TAG_SICK if sick else 0) | (TAG_INJURY if injured else 0)
+    today_rec = make_daily_record(
+        "2025-02-01",
+        base_ts + len(prior_lns) * SEC_PER_DAY,
+        today_ln,
+        rhr=today_rhr,
+        tags=tags,
+        ortho=ortho,
+        d_hr=delta_hr,
+        fatigue=fatigue,
+        sleep=sleep,
+    )
+    return ref_baseline_evaluate(today_rec, history)["advice"]
 
 
 def run_algorithm_tests():
@@ -519,6 +698,105 @@ def run_algorithm_tests():
     assert ref_baseline_advice(4.04, 50.0, priors_ln, priors_rhr, sick=True) == "RED"
     assert ref_baseline_advice(4.10, 51.0, priors_ln, priors_rhr, ortho=True, delta_hr=26.0) == "AMBER"
     ok("BaselineEngine Building/Green/Amber/Red, sick/injury floors, & Orthostatic rules verified")
+
+    # 4b. BaselineEngine hardening: exclude Sick/Injury from baselines & enforce MIN_7D_SAMPLES = 3
+    t_today = 1_700_000_000 + 30 * SEC_PER_DAY
+    clean_history = [
+        make_daily_record(f"2025-01-{i + 1:02d}", t_today - (10 - i) * SEC_PER_DAY, ln, rhr=50.0)
+        for i, ln in enumerate(priors_ln)
+    ]
+    today_clean = make_daily_record("2025-01-31", t_today, 4.10, rhr=50.0)
+    st_clean = ref_baseline_evaluate(today_clean, clean_history)
+
+    # (a) Sick-tagged and Injury-tagged days in history (even extreme outliers) do not move baselines
+    contaminated_history = list(clean_history)
+    contaminated_history.append(
+        make_daily_record("2025-01-29", t_today - 2 * SEC_PER_DAY, 3.10, rhr=72.0, tags=TAG_SICK)
+    )
+    contaminated_history.append(
+        make_daily_record("2025-01-30", t_today - 1 * SEC_PER_DAY, 3.20, rhr=68.0, tags=TAG_INJURY)
+    )
+    st_contam = ref_baseline_evaluate(today_clean, contaminated_history)
+    for field in ("mean60d", "sd60d", "swc_low", "swc_high", "rhr_mean60d", "rhr_sd60d", "baseline7d", "rhr7d"):
+        assert abs(st_contam[field] - st_clean[field]) < 1e-9, f"{field} shifted: {st_contam[field]} vs {st_clean[field]}"
+    assert st_contam["days_collected"] == st_clean["days_collected"]
+    assert st_contam["count7"] == st_clean["count7"]
+
+    # (b) count7 < 3 disables trend rules while acute drop still flags AMBER
+    old_history = [
+        make_daily_record(f"2025-01-{i + 1:02d}", t_today - (20 - i) * SEC_PER_DAY, ln, rhr=50.0)
+        for i, ln in enumerate(priors_ln)
+    ]
+    # count7 == 1 (only today in 7d window), acute drop (4.04 < swc_low ~4.062, >= severe_low ~4.022)
+    today_acute = make_daily_record("2025-01-31", t_today, 4.04, rhr=50.0)
+    st_c1 = ref_baseline_evaluate(today_acute, old_history)
+    assert st_c1["count7"] == 1
+    assert st_c1["baseline7d"] < st_c1["swc_low"]
+    assert st_c1["advice"] == "AMBER" and st_c1["reason"] == "ACUTE_DROP"
+
+    # count7 == 2 (1 recent low day + today acute drop): still AMBER/ACUTE_DROP, not RED/TREND_DROP
+    hist_c2 = old_history + [make_daily_record("2025-01-29", t_today - 2 * SEC_PER_DAY, 4.03, rhr=50.0)]
+    st_c2 = ref_baseline_evaluate(today_acute, hist_c2)
+    assert st_c2["count7"] == 2
+    assert st_c2["baseline7d"] < st_c2["swc_low"]
+    assert st_c2["advice"] == "AMBER" and st_c2["reason"] == "ACUTE_DROP"
+
+    # count7 == 2 with low baseline7d but normal today: AMBER/TREND_DROP disabled -> GREEN/NORMAL
+    hist_c2_low = old_history + [make_daily_record("2025-01-29", t_today - 2 * SEC_PER_DAY, 3.80, rhr=50.0)]
+    st_c2_green = ref_baseline_evaluate(today_clean, hist_c2_low)
+    assert st_c2_green["count7"] == 2
+    assert st_c2_green["baseline7d"] < st_c2_green["swc_low"]
+    assert st_c2_green["advice"] == "GREEN" and st_c2_green["reason"] == "NORMAL"
+
+    # count7 == 0 (all prior > 7d old, today poor quality with acute drop): no div-by-0, falls through to AMBER/ACUTE_DROP
+    today_poor_acute = make_daily_record("2025-01-31", t_today, 4.04, rhr=50.0, art_pct=15.0)
+    st_c0 = ref_baseline_evaluate(today_poor_acute, old_history)
+    assert st_c0["count7"] == 0
+    assert st_c0["advice"] == "AMBER" and st_c0["reason"] == "ACUTE_DROP"
+
+    # (c) count7 >= 3 preserves old RED/TREND_DROP and AMBER/TREND_DROP behaviour
+    hist_c3 = old_history + [
+        make_daily_record("2025-01-28", t_today - 3 * SEC_PER_DAY, 4.03, rhr=50.0),
+        make_daily_record("2025-01-29", t_today - 2 * SEC_PER_DAY, 4.03, rhr=50.0),
+    ]
+    st_c3_red = ref_baseline_evaluate(today_acute, hist_c3)
+    assert st_c3_red["count7"] == 3
+    assert st_c3_red["advice"] == "RED" and st_c3_red["reason"] == "TREND_DROP"
+
+    hist_c3_amber = old_history + [
+        make_daily_record("2025-01-28", t_today - 3 * SEC_PER_DAY, 3.85, rhr=50.0),
+        make_daily_record("2025-01-29", t_today - 2 * SEC_PER_DAY, 3.85, rhr=50.0),
+    ]
+    st_c3_amber = ref_baseline_evaluate(today_clean, hist_c3_amber)
+    assert st_c3_amber["count7"] == 3
+    assert st_c3_amber["baseline7d"] < st_c3_amber["swc_low"]
+    assert st_c3_amber["advice"] == "AMBER" and st_c3_amber["reason"] == "TREND_DROP"
+
+    # (d) Today's Sick/Injury tag yields at least AMBER and does not enter baseline/daysCollected
+    today_sick_ok = make_daily_record("2025-01-31", t_today, 4.10, rhr=50.0, tags=TAG_SICK)
+    st_sick_ok = ref_baseline_evaluate(today_sick_ok, clean_history)
+    assert st_sick_ok["days_collected"] == len(clean_history)  # today excluded
+    assert st_sick_ok["advice"] == "AMBER" and st_sick_ok["reason"] == "SICK_FLAG"
+
+    today_sick_low = make_daily_record("2025-01-31", t_today, 4.04, rhr=50.0, tags=TAG_SICK)
+    st_sick_low = ref_baseline_evaluate(today_sick_low, clean_history)
+    assert st_sick_low["days_collected"] == len(clean_history)
+    assert st_sick_low["advice"] == "RED" and st_sick_low["reason"] == "SICK_FLAG"
+
+    # Edge case: all history sick-tagged -> daysCollected == 0 for sick today, still AMBER
+    all_sick_hist = [
+        make_daily_record(f"2025-01-{i + 1:02d}", t_today - (5 - i) * SEC_PER_DAY, 3.80, rhr=65.0, tags=TAG_SICK)
+        for i in range(5)
+    ]
+    st_all_sick = ref_baseline_evaluate(today_sick_ok, all_sick_hist)
+    assert st_all_sick["days_collected"] == 0 and st_all_sick["count7"] == 0
+    assert st_all_sick["advice"] == "AMBER" and st_all_sick["reason"] == "SICK_FLAG"
+
+    st_all_sick_healthy_today = ref_baseline_evaluate(today_clean, all_sick_hist)
+    assert st_all_sick_healthy_today["days_collected"] == 1 and st_all_sick_healthy_today["count7"] == 1
+    assert st_all_sick_healthy_today["advice"] == "BUILDING" and st_all_sick_healthy_today["reason"] == "BUILDING"
+
+    ok("BaselineEngine hardening (Sick/Injury exclusion, count7 >= 3 trend floor, safety overrides) verified")
 
 
 if __name__ == "__main__":

@@ -43,8 +43,10 @@ stateDiagram-v2
    - Compares each beat against the median of a 5-beat sliding window; deviations above the configured threshold (`15% / 20% / 25%`) are flagged as artifacts.
    - Adjacent beat jumps `> 25%` are also rejected as isolated ectopics; any rejected beat or radio gap breaks the adjacent pair chain for `rMSSD` and `pNN50`.
 2. **Baseline Classification (`BaselineEngine.mc`):**
-   - Computes 7-day rolling mean of `ln(rMSSD)` (`baseline7d`) and 60-day normal range (`mean60d +/- 0.5 * max(sd60d, 0.08)`).
-   - Evaluates daily readiness (`BUILDING` < 4 days, `GREEN`, `AMBER`, `RED`) incorporating acute drops, 7-day downward trends, elevated RHR (`> mean + 1.5*SD`), Orthostatic `ΔHR`, high fatigue + poor sleep, and the `TAG_SICK` lifestyle flag.
+   - Filters baseline-eligible records via `isBaselineEligible(r)`: excludes readings with `rmssd <= 0`, `artPct > 10%`, `TAG_SICK`, or `TAG_INJURY` from the 7-day rolling mean, 60-day HRV/RHR mean/SD/SWC, and `daysCollected` (including today's record when ineligible).
+   - Computes 7-day rolling mean of `ln(rMSSD)` (`baseline7d`, tracking sample count in `BaselineStatus.count7`) and 60-day normal range (`mean60d +/- 0.5 * max(sd60d, 0.08)`).
+   - Requires at least `MIN_7D_SAMPLES = 3` eligible records in the 7-day window (`status.count7 >= 3`) before 7-day downward trend rules (`RED`/`AMBER` `TREND_DROP`) can trigger; with fewer samples, evaluation falls through to acute drop, elevated RHR, orthostatic, fatigue, and green rules.
+   - Evaluates daily readiness (`BUILDING` < 4 eligible days, `GREEN`, `AMBER`, `RED`) incorporating acute drops, 7-day downward trends, elevated RHR (`> mean + 1.5*SD`), Orthostatic `ΔHR`, high fatigue + poor sleep, and today's `TAG_SICK` / `TAG_INJURY` safety overrides (minimum `AMBER`, or `RED` for `TAG_SICK` with low HRV or elevated RHR once `daysCollected >= 4`).
 
 ## 5. Connect IQ Memory & Glance Isolation
 

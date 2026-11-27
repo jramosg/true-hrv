@@ -3,17 +3,24 @@ import Toybox.Math;
 
 module BaselineEngine {
     const SEC_PER_DAY = 86400;
+    const MIN_7D_SAMPLES = 3;
+
+    // Records that may feed the baseline: usable signal, not sick/injured.
+    function isBaselineEligible(r as HrvModels.DailyRecord) as Boolean {
+        var excludedTags = HrvModels.TAG_SICK | HrvModels.TAG_INJURY;
+        return r.rmssd > 0.0f && r.artPct <= 10.0f && (r.tags & excludedTags) == 0;
+    }
 
     function evaluate(todayRecord as HrvModels.DailyRecord, history as Array<HrvModels.DailyRecord>) as HrvModels.BaselineStatus {
         var status = new HrvModels.BaselineStatus();
         status.todayLn = todayRecord.lnRmssd;
         status.todayRhr = todayRecord.rhr;
 
-        // Build clean chronological list excluding duplicate of today and poor-quality tests
+        // Build clean chronological list excluding duplicate of today, poor-quality, and sick/injury days
         var priorValid = [] as Array<HrvModels.DailyRecord>;
         for (var i = 0; i < history.size(); i++) {
             var r = history[i];
-            if (!r.date.equals(todayRecord.date) && r.rmssd > 0.0f && r.artPct <= 10.0f) {
+            if (!r.date.equals(todayRecord.date) && isBaselineEligible(r)) {
                 priorValid.add(r);
             }
         }
@@ -22,7 +29,7 @@ module BaselineEngine {
         for (var i = 0; i < priorValid.size(); i++) {
             allValid.add(priorValid[i]);
         }
-        if (todayRecord.rmssd > 0.0f && todayRecord.artPct <= 10.0f) {
+        if (isBaselineEligible(todayRecord)) {
             allValid.add(todayRecord);
         }
 
@@ -41,6 +48,7 @@ module BaselineEngine {
                 count7 += 1;
             }
         }
+        status.count7 = count7;
         if (count7 > 0) {
             status.baseline7d = sum7Ln / count7.toFloat();
             status.rhr7d = sum7Rhr / count7.toFloat();
@@ -127,7 +135,7 @@ module BaselineEngine {
         if (status.todayLn < status.severeLow && status.daysCollected >= 7) {
             status.adviceCode = HrvModels.ADVICE_RED;
             status.reasonCode = HrvModels.REASON_SEVERE_DROP;
-        } else if (status.baseline7d < status.swcLow && status.todayLn < status.swcLow) {
+        } else if (status.count7 >= MIN_7D_SAMPLES && status.baseline7d < status.swcLow && status.todayLn < status.swcLow) {
             status.adviceCode = HrvModels.ADVICE_RED;
             status.reasonCode = HrvModels.REASON_TREND_DROP;
         } else if (todayRecord.ortho && todayRecord.dHr >= 28.0f && status.todayLn < status.swcLow) {
@@ -139,7 +147,7 @@ module BaselineEngine {
         } else if (isInjured) {
             status.adviceCode = HrvModels.ADVICE_AMBER;
             status.reasonCode = HrvModels.REASON_INJURY_FLAG;
-        } else if (status.baseline7d < status.swcLow) {
+        } else if (status.count7 >= MIN_7D_SAMPLES && status.baseline7d < status.swcLow) {
             status.adviceCode = HrvModels.ADVICE_AMBER;
             status.reasonCode = HrvModels.REASON_TREND_DROP;
         } else if (status.todayLn < status.swcLow) {

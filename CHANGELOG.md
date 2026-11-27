@@ -37,11 +37,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - FIT activity sport changed from `SPORT_TRAINING` to `SPORT_GENERIC` so Garmin Connect hides irrelevant strength-training rep/set cards.
 - FIT session recording now stops immediately when measurement ends (`FitRecorder.stopRecording()`), keeping FIT duration aligned with the measurement timer instead of including check-in time.
 - Spanish UI strings updated with full accents and punctuation (`resources-spa/strings/strings.xml`).
-- `BaselineEngine` now excludes `QUALITY_POOR` (`>10%` artifacts) from baselines and enforces safety floors (`AMBER`/`RED`) when `Sick` or `Injury` tags are selected.
+- `BaselineEngine` now excludes `QUALITY_POOR` (`>10%` artifacts), `TAG_SICK`, and `TAG_INJURY` days (including today's record) from the 7-day baseline, 60-day HRV/RHR mean/SD/SWC, and `daysCollected` via `isBaselineEligible`, while keeping today's Sick/Injury safety floors (`AMBER`/`RED`).
+- Added `BaselineEngine.MIN_7D_SAMPLES = 3` and `HrvModels.BaselineStatus.count7` to track the number of eligible samples in the 7-day window.
 - `HrvCalculator` now re-seeds its sliding median window after 4 consecutive physiologically valid rejections so rapid sustained HR shifts do not lock artifact filtering.
 - Removed unused `licenseKey` setting from `resources/settings/settings.xml`.
 
 ### Fixed
+- Fixed false 7-day trend-drop alerts (`RED`/`AMBER` `TREND_DROP`) after measurement gaps or illness: `BaselineEngine` now requires `status.count7 >= MIN_7D_SAMPLES` (3 eligible records in the 7-day window) before applying 7-day trend rules, falling through to acute drop, RHR, orthostatic, fatigue, and green rules otherwise.
 - Fixed Connect IQ stuck in "Searching..." after accepting Garmin's *"Uses an open connection?"* system prompt: `MeasureView.stopHardware()` now resets `_started = false` so returning via `onShow()` restarts ANT+/BLE scanning and the tick timer cleanly, while active locked recordings are preserved across transient system overlays.
 - Added periodic radio recovery (`SensorManager.ensureSearching()` every 12s while searching), BLE `registerProfile` retry safety if `onHide()` interrupts registration, and explicit ANT+ channel release/cleanup on failed `open()` or `MSG_CODE_EVENT_CHANNEL_CLOSED`.
 - Masked all ANT+ payload bytes with `& 0xFF`, checked `MSG_ID_RF_EVENT`, cleared beat pairs on search dropouts, and handled `MSG_CODE_EVENT_CHANNEL_CLOSED` channel reopen.
