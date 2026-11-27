@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `BaselineEngine`: 7-day rolling `ln(rMSSD)` baseline vs 60-day Smallest Worthwhile Change (`mean +/- 0.5*SD`) normal range, RHR elevation check, Orthostatic stress check, and sick-tag override -> Green / Amber / Red / Building daily advice.
 - **Morning Check-In & 8 Lifestyle Tags:**
   - Sleep Quality, Fatigue, Soreness, Stress, Physical Readiness (`1-5`) plus 8 toggleable tags (*Alcohol*, *Sick*, *Travel*, *Hard Session*, *Late Meal*, *Late Caffeine*, *Injury*, *Cycle*).
+  - `InsightsEngine` + `InsightsView` / `InsightsDelegate` (opened via `SELECT`/tap on `TrendsView`): computes personal non-causal rMSSD percentage differences on tagged vs untagged baseline-eligible days (excluding *Sick* and *Injury*, requiring `>= 3` tagged and `>= 10` untagged days, sorted by `|effect%|` with a low-sample indicator when `< 6` tagged days), plus a 14-day measurement consistency indicator on `HomeView` (amber below 5 of the last 7 days).
 - **Watch UI & Glance:**
   - Responsive layouts for 94 Garmin watch families (Fenix 6/7/8/9, Epix, Enduro, Forerunner, Instinct AMOLED, MARQ, Venu, Vivoactive), EN & ES localizations, 14-day trend chart, scrollable 90-day history, on-watch `Menu2` settings, and isolated `(:glance)` widget view.
   - Native `60x60` supersampled AMOLED launcher icons (`resources-round-360x360`, `390x390`, `416x416`, `454x454`) and upgraded `40x40` MIP icon.

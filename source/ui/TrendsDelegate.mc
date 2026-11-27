@@ -6,6 +6,16 @@ class TrendsDelegate extends WatchUi.BehaviorDelegate {
         BehaviorDelegate.initialize();
     }
 
+    public function onSelect() as Boolean {
+        openInsights();
+        return true;
+    }
+
+    public function onTap(clickEvent as WatchUi.ClickEvent) as Boolean {
+        openInsights();
+        return true;
+    }
+
     public function onPreviousPage() as Boolean {
         WatchUi.switchToView(new HomeView(), new HomeDelegate(), WatchUi.SLIDE_DOWN);
         return true;
@@ -20,5 +30,10 @@ class TrendsDelegate extends WatchUi.BehaviorDelegate {
     public function onBack() as Boolean {
         WatchUi.switchToView(new HomeView(), new HomeDelegate(), WatchUi.SLIDE_DOWN);
         return true;
+    }
+
+    private function openInsights() as Void {
+        var iv = new InsightsView();
+        WatchUi.pushView(iv, new InsightsDelegate(iv), WatchUi.SLIDE_LEFT);
     }
 }

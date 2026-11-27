@@ -79,6 +79,22 @@ module Theme {
         return MUTED;
     }
 
+    function insightTagLabel(mask as Number) as String {
+        if (mask == HrvModels.TAG_ALCOHOL) { return WatchUi.loadResource(Rez.Strings.TagAlcohol) as String; }
+        if (mask == HrvModels.TAG_TRAVEL) { return WatchUi.loadResource(Rez.Strings.TagTravel) as String; }
+        if (mask == HrvModels.TAG_HARD_TRAIN) { return WatchUi.loadResource(Rez.Strings.InsightsTagHard) as String; }
+        if (mask == HrvModels.TAG_LATE_MEAL) { return WatchUi.loadResource(Rez.Strings.TagLateMeal) as String; }
+        if (mask == HrvModels.TAG_CAFFEINE) { return WatchUi.loadResource(Rez.Strings.InsightsTagCaff) as String; }
+        if (mask == HrvModels.TAG_CYCLE) { return WatchUi.loadResource(Rez.Strings.InsightsTagCycle) as String; }
+        return "";
+    }
+
+    function effectColor(effectPct as Float) as Number {
+        if (effectPct >= 3.0f) { return GREEN; }
+        if (effectPct <= -3.0f) { return AMBER; }
+        return TEXT;
+    }
+
     function drawSubtleBorder(dc as Graphics.Dc, cx as Number, cy as Number, minDim as Number) as Void {
         dc.setPenWidth(2);
         dc.setColor(SUBTLE_RING, Graphics.COLOR_TRANSPARENT);

@@ -172,11 +172,21 @@
         <string id="SummaryBaselineDays">Días baseline</string>
         <string id="SummaryOrthoVsAvg">vs tu media</string>
 
-        <!-- Trends & History -->
+        <!-- Trends, Insights & History -->
         <string id="TrendsTitle">Tendencia 14d</string>
         <string id="TrendsNoData">Mide 2+ días para gráficas</string>
         <string id="TrendsBase7d">7d</string>
         <string id="TrendsRange">Norm</string>
+        <string id="InsightsTitle">Tus etiquetas</string>
+        <string id="InsightsSubtitle">Cambio típico con etiqueta</string>
+        <string id="InsightsLowSample">* muestra baja (&lt;6d)</string>
+        <string id="InsightsAssocNote">Asociación en tus datos</string>
+        <string id="InsightsEmpty1">Etiqueta tus mañanas</string>
+        <string id="InsightsEmpty2">para ver qué mueve tu HRV</string>
+        <string id="InsightsEmptyHint">3+ días con y 10+ sin etiqueta</string>
+        <string id="InsightsTagHard">Sesión dura</string>
+        <string id="InsightsTagCaff">Cafeína</string>
+        <string id="InsightsTagCycle">Ciclo</string>
         <string id="HistoryTitle">Historial</string>
         <string id="HistoryEmpty">Aún no hay registros</string>
 

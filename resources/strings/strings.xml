@@ -172,11 +172,21 @@
         <string id="SummaryBaselineDays">Baseline days</string>
         <string id="SummaryOrthoVsAvg">vs your avg</string>
 
-        <!-- Trends & History -->
+        <!-- Trends, Insights & History -->
         <string id="TrendsTitle">14d HRV Trend</string>
         <string id="TrendsNoData">Record 2+ days for trends</string>
         <string id="TrendsBase7d">7d</string>
         <string id="TrendsRange">Norm</string>
+        <string id="InsightsTitle">Tag Insights</string>
+        <string id="InsightsSubtitle">Typical change when tagged</string>
+        <string id="InsightsLowSample">* low sample (&lt;6d)</string>
+        <string id="InsightsAssocNote">Association in your data</string>
+        <string id="InsightsEmpty1">Tag your mornings</string>
+        <string id="InsightsEmpty2">to see what moves your HRV</string>
+        <string id="InsightsEmptyHint">3+ tagged &amp; 10+ untagged days</string>
+        <string id="InsightsTagHard">Hard Session</string>
+        <string id="InsightsTagCaff">Late Caff.</string>
+        <string id="InsightsTagCycle">Cycle</string>
         <string id="HistoryTitle">Recent Readings</string>
         <string id="HistoryEmpty">No history recorded yet</string>
 

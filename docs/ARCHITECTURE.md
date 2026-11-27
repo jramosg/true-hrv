@@ -11,6 +11,7 @@ flowchart LR
     QV -->|"DailyRecord"| BE["BaselineEngine\n(7d vs 60d SWC)"]
     BE -->|"Advice"| HS["HistoryStore\n(75d Storage)"]
     BE -->|"Summary"| SV["SummaryView\n(3 or 4 Pages)"]
+    HS -->|"Tag Insights & 14d Consistency"| IE["InsightsEngine\n(Pure Functions)"]
     HS <-->|"PUT & GET /wellness"| IC["IntervalsSync\n(Intervals.icu API)"]
 ```
 
@@ -51,8 +52,12 @@ stateDiagram-v2
    - Computes display-only interpretation fields on `BaselineStatus`: `rangePos` (`-1` below `swcLow`, `0` within or while `BUILDING`, `+1` above `swcHigh`), 7-day coefficient of variation `cv7` / `cv7Valid` (`100 * SD / mean` of eligible 7-day `ln(rMSSD)` when `count7 >= 4`), and the 60-day baseline-eligible orthostatic `dHr` mean (`orthoDhrMean60d` / `orthoCount60d`, displayed on the Orthostatic summary page when `>= 5`). These do not alter advice codes or thresholds.
    - `SummaryView` presents 3 pages for morning readings (Main with normal-range position label, Session Details, Context showing CV 7d, `rMSSD/RR %`, 7d/60d RHR, and baseline days) and a 4th Orthostatic page when applicable.
 
+3. **Personal Tag Insights & Consistency (`InsightsEngine.mc`):**
+   - `computeTagInsights(history)` evaluates each lifestyle tag except `TAG_SICK` and `TAG_INJURY` across records passing `BaselineEngine.isBaselineEligible(r)` (valid signal, not Sick/Injury), splitting into tagged vs untagged days without per-record allocations. Requires `>= 3` tagged and `>= 10` untagged days, computes `effectPct = (exp(meanLnTagged - meanLnUntagged) - 1) * 100`, flags `lowSample` when `nTagged < 6`, and sorts descending by `|effectPct|`. Rendered in `InsightsView` / `InsightsDelegate` (opened via `SELECT`/tap on `TrendsView`, returning via `BACK`).
+   - `computeConsistency(history, todayDateKey)` counts unique measured calendar days in the last 14 and 7 days from `DailyRecord.date` (`YYYY-MM-DD`) keys using integer civil-date arithmetic and a 14-bit bitmask (no extra storage or heap allocations), coloring the `HomeView` consistency line amber when `< 5` of the last 7 days have a reading.
+
 ## 5. Connect IQ Memory & Glance Isolation
 
 - `TrueHrvGlanceView` (`source/ui/GlanceView.mc`) and `TrueHrvApp.getGlanceView()` carry the `(:glance)` annotation.
-- `GlanceView` reads `"hrv_history_v1"` directly from `Toybox.Application.Storage` and uses no foreground modules (`Theme`, `HistoryStore`, `BaselineEngine`) or foreground string resources, keeping Glance memory footprint minimal across all devices.
+- `GlanceView` reads `"hrv_history_v1"` directly from `Toybox.Application.Storage` and uses no foreground modules (`Theme`, `HistoryStore`, `BaselineEngine`, `InsightsEngine`) or foreground string resources, keeping Glance memory footprint minimal across all devices.
 - `LicenseManager.ensureTrialStarted()` is invoked in `getInitialView()` (not `onStart()`) so Glance launches never touch foreground-only modules.

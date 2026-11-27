@@ -193,6 +193,23 @@ HRV o FC en reposo elevada, el resultado es **Rojo**. Si no, es **Ámbar**.
 Lesión da **Ámbar**. Además, los días marcados como Enfermo o Lesión se excluyen
 del cálculo de tu línea base de 7 y 60 días para no distorsionar tu rango normal.
 
+**Tus etiquetas (Tag Insights) y consistencia:**
+
+- **Tus etiquetas:** desde la pantalla **Tendencia 14d** (pulsa `DOWN` desde la
+  pantalla principal), pulsa **SELECT (START)** o toca la pantalla para abrir
+  **Tus etiquetas**; pulsa **BACK** para volver a Tendencia 14d (y `UP`/`DOWN`
+  para desplazarte si hay más de 4 etiquetas). Muestra el **cambio típico** de
+  rMSSD en los días con cada etiqueta (excepto Enfermo y Lesión) frente a tus
+  días válidos sin esa etiqueta, ordenadas por magnitud (p. ej.
+  `Alcohol -14% (n=5)*`). Solo utiliza lecturas aptas para la línea base (buena
+  calidad, sin Enfermo ni Lesión) y exige al menos **3 días con la etiqueta** y
+  **10 días sin ella**; marca con `*` cuando la muestra es baja (`< 6` días).
+  Estos porcentajes describen **asociaciones observadas en tus propios datos**,
+  no relaciones de causa y efecto.
+- **Indicador de consistencia (14 días):** la pantalla principal muestra cuántos
+  días naturales has medido en los últimos 14 días (p. ej. `11/14 días`), y se
+  colorea en **ámbar** si has registrado menos de 5 de los últimos 7 días.
+
 ## 7. Interpretar Verde / Ámbar / Rojo
 
 TrueHRV usa tu **ln(rMSSD)**. Tu **rango normal (SWC)** es la media de los
@@ -363,7 +380,17 @@ show "No RR Intervals!".
 
 **Morning protocol:** measure on waking, supine, same conditions daily.
 Duration 60 s (default), 90 s, 120 s or 180 s. Answer the check-in and add any of
-the 8 tags. You need 4 valid days before advice appears.
+the 8 tags. You need 4 valid days before advice appears. The Home screen also
+shows your 14-day measurement consistency (e.g. `11/14 days`), highlighted in
+amber when you have fewer than 5 readings in the last 7 days.
+
+**Tag Insights:** on the **14d HRV Trend** screen (`DOWN` from Home), press
+**SELECT (START)** or tap the screen to open **Tag Insights** (`BACK` returns to
+Trends; `UP`/`DOWN` scrolls if more than 4 tags qualify). For each lifestyle tag
+except Sick and Injury, TrueHRV shows the typical rMSSD percentage difference on
+tagged days compared with untagged baseline-eligible days (requiring ≥ 3 tagged
+and ≥ 10 untagged days, with a `*` low-sample marker below 6 tagged days). These
+values reflect associations in your own historical data, not causal claims.
 
 **Orthostatic test:** Supine (90 or 120 s) → 15 s stand-up → Standing (90 or
 120 s). TrueHRV records supine and standing rMSSD and HR, peak HR and ΔHR.

@@ -251,7 +251,7 @@ def check_monkeyc_hygiene(en_ids):
     glance_src = open(os.path.join(ROOT, "source/ui/GlanceView.mc"), "r", encoding="utf-8").read()
     if "(:glance)" not in glance_src:
         fail("GlanceView.mc missing (:glance) annotation")
-    for forbidden in ("HistoryStore", "Theme", "BaselineEngine", "AppConfig"):
+    for forbidden in ("HistoryStore", "Theme", "BaselineEngine", "AppConfig", "InsightsEngine"):
         if forbidden in glance_src:
             fail(f"GlanceView.mc references non-glance module {forbidden}")
 
@@ -435,6 +435,86 @@ def check_poor_signal_gate():
             fail(f"PoorSignalDelegate.mc missing {handler}")
 
     ok("MeasureView QUALITY_POOR gate, FIT discard, and PoorSignal UI checks passed")
+
+
+def check_insights_and_consistency():
+    required_files = [
+        "source/hrv/InsightsEngine.mc",
+        "source/ui/InsightsView.mc",
+        "source/ui/InsightsDelegate.mc",
+    ]
+    for rel in required_files:
+        p = os.path.join(ROOT, rel)
+        if not os.path.exists(p) or os.path.getsize(p) == 0:
+            fail(f"Missing or empty insights source file: {rel}")
+            return
+    ok("InsightsEngine.mc, InsightsView.mc, and InsightsDelegate.mc present")
+
+    en_root = ET.parse(os.path.join(ROOT, "resources/strings/strings.xml")).getroot()
+    es_root = ET.parse(os.path.join(ROOT, "resources-spa/strings/strings.xml")).getroot()
+    en_map = {el.attrib["id"]: (el.text or "") for el in en_root.findall(".//string")}
+    es_map = {el.attrib["id"]: (el.text or "") for el in es_root.findall(".//string")}
+
+    insight_str_ids = [
+        "HomeDaysLabel",
+        "InsightsTitle",
+        "InsightsSubtitle",
+        "InsightsLowSample",
+        "InsightsAssocNote",
+        "InsightsEmpty1",
+        "InsightsEmpty2",
+        "InsightsEmptyHint",
+        "InsightsTagHard",
+        "InsightsTagCaff",
+        "InsightsTagCycle",
+    ]
+    for sid in insight_str_ids:
+        if not en_map.get(sid):
+            fail(f"Missing or empty EN string id: {sid}")
+        if not es_map.get(sid):
+            fail(f"Missing or empty ES string id: {sid}")
+
+    empty_en = f"{en_map.get('InsightsEmpty1', '')} {en_map.get('InsightsEmpty2', '')}".strip()
+    if empty_en != "Tag your mornings to see what moves your HRV":
+        fail(f"Unexpected EN Insights empty prompt: {empty_en!r}")
+    ok(f"Insights and consistency string IDs verified in EN and ES ({len(insight_str_ids)} keys)")
+
+    engine_src = open(os.path.join(ROOT, "source/hrv/InsightsEngine.mc"), "r", encoding="utf-8").read()
+    for sym in (
+        "const MIN_TAGGED = 3;",
+        "const MIN_UNTAGGED = 10;",
+        "const LOW_SAMPLE_THRESHOLD = 6;",
+        "const CONSISTENCY_WINDOW_DAYS = 14;",
+        "const CONSISTENCY_RECENT_DAYS = 7;",
+        "const CONSISTENCY_AMBER_MIN = 5;",
+        "BaselineEngine.isBaselineEligible(",
+        "function computeTagInsights(",
+        "function computeConsistency(",
+        "function parseDateToDayNumber(",
+        "function isLowSample(",
+    ):
+        if sym not in engine_src:
+            fail(f"InsightsEngine.mc missing expected symbol: {sym}")
+
+    view_src = open(os.path.join(ROOT, "source/ui/InsightsView.mc"), "r", encoding="utf-8").read()
+    del_src = open(os.path.join(ROOT, "source/ui/InsightsDelegate.mc"), "r", encoding="utf-8").read()
+    trends_del_src = open(os.path.join(ROOT, "source/ui/TrendsDelegate.mc"), "r", encoding="utf-8").read()
+    home_src = open(os.path.join(ROOT, "source/ui/HomeView.mc"), "r", encoding="utf-8").read()
+
+    for sym in ("Theme.drawSubtleBorder", "Theme.drawDivider", "Theme.insightTagLabel", "Theme.effectColor", "InsightsEngine.computeTagInsights"):
+        if sym not in view_src:
+            fail(f"InsightsView.mc missing expected symbol: {sym}")
+    for sym in ("function onBack()", "WatchUi.popView"):
+        if sym not in del_src:
+            fail(f"InsightsDelegate.mc missing expected symbol: {sym}")
+    for sym in ("function onSelect()", "InsightsView", "InsightsDelegate", "WatchUi.pushView", "function onPreviousPage()", "function onNextPage()", "function onBack()"):
+        if sym not in trends_del_src:
+            fail(f"TrendsDelegate.mc missing expected navigation symbol: {sym}")
+    for sym in ("InsightsEngine.computeConsistency(", "Theme.AMBER", "Rez.Strings.HomeDaysLabel"):
+        if sym not in home_src:
+            fail(f"HomeView.mc missing consistency indicator symbol: {sym}")
+
+    ok("Insights UI, TrendsDelegate navigation, and HomeView consistency static checks passed")
 
 
 def check_interpretation_features():
@@ -690,6 +770,18 @@ SEC_PER_DAY = 86400
 MIN_7D_SAMPLES = 3
 MIN_CV_SAMPLES = 4
 MIN_ORTHO_REF_SAMPLES = 5
+TAG_ALCOHOL = 1
+TAG_TRAVEL = 2
+TAG_HARD_TRAIN = 8
+TAG_LATE_MEAL = 16
+TAG_CAFFEINE = 32
+TAG_CYCLE = 128
+INSIGHTS_MIN_TAGGED = 3
+INSIGHTS_MIN_UNTAGGED = 10
+INSIGHTS_LOW_SAMPLE = 6
+CONSISTENCY_WINDOW_DAYS = 14
+CONSISTENCY_RECENT_DAYS = 7
+CONSISTENCY_AMBER_MIN = 5
 TAG_SICK = 4
 TAG_INJURY = 64
 
@@ -1273,6 +1365,118 @@ def ref_run_restore(base_ts, existing, list_responder, day_responder, total_chun
     }
 
 
+def ref_is_low_sample(n_tagged):
+    """Mirrors InsightsEngine.isLowSample 1:1."""
+    return n_tagged < INSIGHTS_LOW_SAMPLE
+
+
+def ref_compute_tag_insights(history):
+    """Mirrors InsightsEngine.computeTagInsights 1:1."""
+    if len(history) < (INSIGHTS_MIN_TAGGED + INSIGHTS_MIN_UNTAGGED):
+        return []
+    candidate_tags = [
+        TAG_ALCOHOL,
+        TAG_TRAVEL,
+        TAG_HARD_TRAIN,
+        TAG_LATE_MEAL,
+        TAG_CAFFEINE,
+        TAG_CYCLE,
+    ]
+    results = []
+    for mask in candidate_tags:
+        n_tagged = 0
+        n_untagged = 0
+        sum_tagged = 0.0
+        sum_untagged = 0.0
+        for r in history:
+            if not ref_is_baseline_eligible(r):
+                continue
+            if (r["tags"] & mask) != 0:
+                n_tagged += 1
+                sum_tagged += r["lnRmssd"]
+            else:
+                n_untagged += 1
+                sum_untagged += r["lnRmssd"]
+        if n_tagged >= INSIGHTS_MIN_TAGGED and n_untagged >= INSIGHTS_MIN_UNTAGGED:
+            mean_tagged = sum_tagged / float(n_tagged)
+            mean_untagged = sum_untagged / float(n_untagged)
+            effect_pct = (math.exp(mean_tagged - mean_untagged) - 1.0) * 100.0
+            results.append({
+                "tagMask": mask,
+                "effectPct": effect_pct,
+                "nTagged": n_tagged,
+                "lowSample": ref_is_low_sample(n_tagged),
+            })
+
+    # Bubble sort descending by |effectPct| (matching Monkey C stable tie order)
+    m = len(results)
+    for i in range(m - 1):
+        for j in range(m - i - 1):
+            if abs(results[j]["effectPct"]) < abs(results[j + 1]["effectPct"]):
+                results[j], results[j + 1] = results[j + 1], results[j]
+    return results
+
+
+def ref_parse_date_to_day_number(date_str):
+    """Mirrors InsightsEngine.parseDateToDayNumber 1:1."""
+    if not isinstance(date_str, str) or len(date_str) != 10:
+        return -1
+    b = date_str.encode("utf-8")
+    if len(b) != 10 or b[4] != 45 or b[7] != 45:
+        return -1
+    for idx in (0, 1, 2, 3, 5, 6, 8, 9):
+        if b[idx] < 48 or b[idx] > 57:
+            return -1
+    year = int(date_str[0:4])
+    month = int(date_str[5:7])
+    day = int(date_str[8:10])
+    if year < 1970 or month < 1 or month > 12 or day < 1:
+        return -1
+    if month in (4, 6, 9, 11):
+        max_day = 30
+    elif month == 2:
+        is_leap = (year % 4 == 0 and year % 100 != 0) or (year % 400 == 0)
+        max_day = 29 if is_leap else 28
+    else:
+        max_day = 31
+    if day > max_day:
+        return -1
+    y = year - 1 if month <= 2 else year
+    era = y // 400
+    yoe = y - era * 400
+    mp = month + (9 if month <= 2 else -3)
+    doy = (153 * mp + 2) // 5 + day - 1
+    doe = yoe * 365 + yoe // 4 - yoe // 100 + doy
+    return era * 146097 + doe
+
+
+def ref_compute_consistency(history, today_date_key):
+    """Mirrors InsightsEngine.computeConsistency 1:1."""
+    today_day = ref_parse_date_to_day_number(today_date_key)
+    if today_day < 0:
+        return {"days14": 0, "days7": 0, "isLowConsistency": True}
+    seen_mask = 0
+    for r in history:
+        rec_day = ref_parse_date_to_day_number(r["date"])
+        if rec_day < 0:
+            continue
+        diff = today_day - rec_day
+        if 0 <= diff < CONSISTENCY_WINDOW_DAYS:
+            seen_mask |= (1 << diff)
+    d14 = 0
+    d7 = 0
+    for b in range(CONSISTENCY_WINDOW_DAYS):
+        if (seen_mask & (1 << b)) != 0:
+            d14 += 1
+            if b < CONSISTENCY_RECENT_DAYS:
+                d7 += 1
+    return {
+        "days14": d14,
+        "days7": d7,
+        "isLowConsistency": d7 < CONSISTENCY_AMBER_MIN,
+    }
+
+
 def run_algorithm_tests():
     # 1. ANT+ rollover across 65535 -> 0 + duplicate frame + Page 4 recovery + gap
     t0 = 65000
@@ -1850,12 +2054,154 @@ def run_algorithm_tests():
     assert res_fallback_non_arr["restored"] == 1  # Chunk 0's 2026-09-15 was saved before chunk 4 hit 500
     ok("Intervals.icu list-unsupported fallback (-400, 200+non-Array), per-day 404 skip, local-date skip, and chunk merge verified")
 
+    # 5. InsightsEngine: exact effect%, thresholds (<3 tagged, <10 untagged), exclusions, lowSample, and sorting
+    base_ln = 4.00
+    # 12 clean untagged days + 5 Alcohol days at ln(0.86) offset -> exact -14.0% effect, lowSample=True
+    alc_ln = base_ln + math.log(0.86)
+    hist_alc = [
+        make_daily_record(f"2026-01-{i + 1:02d}", 1_760_000_000 + i * SEC_PER_DAY, base_ln)
+        for i in range(12)
+    ] + [
+        make_daily_record(f"2026-01-{13 + i:02d}", 1_760_000_000 + (12 + i) * SEC_PER_DAY, alc_ln, tags=TAG_ALCOHOL)
+        for i in range(5)
+    ]
+    ins_alc = ref_compute_tag_insights(hist_alc)
+    assert len(ins_alc) == 1
+    assert ins_alc[0]["tagMask"] == TAG_ALCOHOL
+    assert abs(ins_alc[0]["effectPct"] - (-14.0)) < 1e-6, f"Expected -14.0%, got {ins_alc[0]['effectPct']}"
+    assert ins_alc[0]["nTagged"] == 5 and ins_alc[0]["lowSample"] is True
+
+    # Add 6th Alcohol day at same alc_ln -> nTagged=6 flips lowSample to False, effectPct remains -14.0%
+    hist_alc6 = hist_alc + [make_daily_record("2026-01-20", 1_760_000_000 + 19 * SEC_PER_DAY, alc_ln, tags=TAG_ALCOHOL)]
+    ins_alc6 = ref_compute_tag_insights(hist_alc6)
+    assert len(ins_alc6) == 1 and ins_alc6[0]["nTagged"] == 6 and ins_alc6[0]["lowSample"] is False
+    assert abs(ins_alc6[0]["effectPct"] - (-14.0)) < 1e-6
+
+    # Threshold suppression: < 3 tagged days (2 tagged, 12 untagged) -> suppressed
+    hist_2tag = hist_alc[:12] + hist_alc[12:14]
+    assert ref_compute_tag_insights(hist_2tag) == []
+
+    # Threshold suppression: < 10 untagged days (3 tagged, 9 untagged) -> suppressed
+    hist_9untag = hist_alc[:9] + hist_alc[12:15]
+    assert ref_compute_tag_insights(hist_9untag) == []
+
+    # Exact threshold boundary: 3 tagged + 10 untagged -> emitted with lowSample=True
+    hist_3_10 = hist_alc[:10] + hist_alc[12:15]
+    ins_3_10 = ref_compute_tag_insights(hist_3_10)
+    assert len(ins_3_10) == 1 and ins_3_10[0]["nTagged"] == 3 and ins_3_10[0]["lowSample"] is True
+    assert abs(ins_3_10[0]["effectPct"] - (-14.0)) < 1e-6
+
+    # Sick, Injury, co-tagged Sick/Injury, and poor-quality records are excluded and never emitted as tags
+    noisy_hist = list(hist_alc) + [
+        make_daily_record("2026-01-21", 1_760_000_000 + 20 * SEC_PER_DAY, 3.10, tags=TAG_SICK)
+        for _ in range(5)
+    ] + [
+        make_daily_record("2026-01-22", 1_760_000_000 + 21 * SEC_PER_DAY, 3.20, tags=TAG_INJURY)
+        for _ in range(5)
+    ] + [
+        make_daily_record("2026-01-23", 1_760_000_000 + 22 * SEC_PER_DAY, 2.90, tags=TAG_ALCOHOL | TAG_SICK),
+        make_daily_record("2026-01-24", 1_760_000_000 + 23 * SEC_PER_DAY, 2.95, tags=TAG_ALCOHOL | TAG_INJURY),
+        make_daily_record("2026-01-25", 1_760_000_000 + 24 * SEC_PER_DAY, 3.00, art_pct=14.5, tags=TAG_ALCOHOL),
+        make_daily_record("2026-01-26", 1_760_000_000 + 25 * SEC_PER_DAY, 3.00, rmssd=0.0, tags=TAG_ALCOHOL),
+    ]
+    ins_noisy = ref_compute_tag_insights(noisy_hist)
+    assert len(ins_noisy) == 1
+    assert ins_noisy[0]["tagMask"] == TAG_ALCOHOL
+    assert ins_noisy[0]["nTagged"] == 5
+    assert abs(ins_noisy[0]["effectPct"] - (-14.0)) < 1e-6
+
+    # Sorting by |effectPct| descending across positive and negative effects
+    # Build 20 pure untagged days at 4.00, plus disjoint tagged groups:
+    # Alcohol (4d, ln=3.80 -> delta vs rest), Cycle (6d, ln=4.14), HardTrain (3d, ln=3.92), LateMeal (4d, ln=4.03)
+    multi_hist = [
+        make_daily_record(f"2026-01-{i + 1:02d}", 1_760_000_000 + i * SEC_PER_DAY, 4.00)
+        for i in range(20)
+    ] + [
+        make_daily_record(f"2026-02-{i + 1:02d}", 1_760_000_000 + (20 + i) * SEC_PER_DAY, 3.78, tags=TAG_ALCOHOL)
+        for i in range(4)
+    ] + [
+        make_daily_record(f"2026-02-{5 + i:02d}", 1_760_000_000 + (24 + i) * SEC_PER_DAY, 4.15, tags=TAG_CYCLE)
+        for i in range(6)
+    ] + [
+        make_daily_record(f"2026-02-{11 + i:02d}", 1_760_000_000 + (30 + i) * SEC_PER_DAY, 3.91, tags=TAG_HARD_TRAIN)
+        for i in range(3)
+    ] + [
+        make_daily_record(f"2026-02-{14 + i:02d}", 1_760_000_000 + (33 + i) * SEC_PER_DAY, 4.03, tags=TAG_LATE_MEAL)
+        for i in range(4)
+    ]
+    ins_multi = ref_compute_tag_insights(multi_hist)
+    assert [x["tagMask"] for x in ins_multi] == [TAG_ALCOHOL, TAG_CYCLE, TAG_HARD_TRAIN, TAG_LATE_MEAL]
+    mags = [abs(x["effectPct"]) for x in ins_multi]
+    assert mags == sorted(mags, reverse=True)
+    assert ins_multi[0]["effectPct"] < 0 and ins_multi[0]["lowSample"] is True
+    assert ins_multi[1]["effectPct"] > 0 and ins_multi[1]["lowSample"] is False
+    ok("InsightsEngine effect% math, sample thresholds, Sick/Injury/poor exclusions, and |effect%| sorting verified")
+
+    # 6. Consistency 14-day & 7-day counting: gaps, duplicates, window edges, month/leap/year boundaries
+    # Window edges around 2026-03-15: [2026-03-02 (diff=13) .. 2026-03-15 (diff=0)]
+    edge_hist = [
+        make_daily_record("2026-03-01", 0, 4.0),  # diff=14 -> outside 14d window
+        make_daily_record("2026-03-02", 0, 4.0),  # diff=13 -> inside 14d, outside 7d
+        make_daily_record("2026-03-08", 0, 4.0),  # diff=7  -> inside 14d, outside 7d
+        make_daily_record("2026-03-09", 0, 4.0),  # diff=6  -> inside 7d & 14d
+        make_daily_record("2026-03-11", 0, 4.0),  # diff=4  -> inside 7d & 14d
+        make_daily_record("2026-03-11", 0, 4.1),  # duplicate date -> counted once
+        make_daily_record("2026-03-13", 0, 4.0, tags=TAG_SICK),  # sick day still counts as measured day
+        make_daily_record("2026-03-14", 0, 4.0),  # diff=1
+        make_daily_record("2026-03-15", 0, 4.0),  # diff=0 (today)
+        make_daily_record("2026-03-16", 0, 4.0),  # diff=-1 (future) -> excluded
+    ]
+    cons_edge = ref_compute_consistency(edge_hist, "2026-03-15")
+    assert cons_edge["days14"] == 7, f"Expected 7 in 14d, got {cons_edge}"
+    assert cons_edge["days7"] == 5, f"Expected 5 in 7d, got {cons_edge}"
+    assert cons_edge["isLowConsistency"] is False  # 5/7 is threshold -> not amber
+
+    # Drop one recent day -> 4/7 triggers isLowConsistency=True (amber), even if 11/14 overall
+    amber_hist = [
+        make_daily_record(f"2026-03-{d:02d}", 0, 4.0)
+        for d in (2, 3, 4, 5, 6, 7, 8, 9, 11, 13, 15)  # 7 prior-week days + 4 recent-7d days = 11/14
+    ]
+    cons_amber = ref_compute_consistency(amber_hist, "2026-03-15")
+    assert cons_amber["days14"] == 11 and cons_amber["days7"] == 4 and cons_amber["isLowConsistency"] is True
+
+    # Non-leap Feb -> Mar boundary (2025-02-28 -> 2025-03-01)
+    assert ref_parse_date_to_day_number("2025-02-29") == -1
+    assert ref_parse_date_to_day_number("2025-03-01") - ref_parse_date_to_day_number("2025-02-28") == 1
+    nonleap_hist = [
+        make_daily_record("2025-02-19", 0, 4.0),  # diff=14 from 2025-03-05 -> excluded
+        make_daily_record("2025-02-20", 0, 4.0),  # diff=13 -> included
+        make_daily_record("2025-02-28", 0, 4.0),  # diff=5  -> included in 7d & 14d
+        make_daily_record("2025-03-01", 0, 4.0),  # diff=4  -> included in 7d & 14d
+        make_daily_record("2025-03-05", 0, 4.0),  # diff=0  -> included in 7d & 14d
+    ]
+    cons_nonleap = ref_compute_consistency(nonleap_hist, "2025-03-05")
+    assert cons_nonleap["days14"] == 4 and cons_nonleap["days7"] == 3 and cons_nonleap["isLowConsistency"] is True
+
+    # Leap-year Feb -> Mar boundary (2024-02-28 -> 2024-02-29 -> 2024-03-01) and year boundary (2025-12-31 -> 2026-01-01)
+    assert ref_parse_date_to_day_number("2024-02-29") > 0
+    assert ref_parse_date_to_day_number("2024-03-01") - ref_parse_date_to_day_number("2024-02-28") == 2
+    assert ref_parse_date_to_day_number("2026-01-01") - ref_parse_date_to_day_number("2025-12-31") == 1
+    assert ref_parse_date_to_day_number("2026-04-31") == -1
+    leap_hist = [
+        make_daily_record("2024-02-20", 0, 4.0),  # diff=14 from 2024-03-05 in leap year -> excluded
+        make_daily_record("2024-02-21", 0, 4.0),  # diff=13 -> included
+        make_daily_record("2024-02-29", 0, 4.0),  # diff=5  -> included in 7d & 14d
+        make_daily_record("2024-03-01", 0, 4.0),  # diff=4  -> included in 7d & 14d
+        make_daily_record("2024-03-02", 0, 4.0),
+        make_daily_record("2024-03-03", 0, 4.0),
+        make_daily_record("2024-03-05", 0, 4.0),
+    ]
+    cons_leap = ref_compute_consistency(leap_hist, "2024-03-05")
+    assert cons_leap["days14"] == 6 and cons_leap["days7"] == 5 and cons_leap["isLowConsistency"] is False
+    ok("Consistency 14d/7d count (gaps, duplicates, window edges, leap/month/year boundaries) verified")
+
 
 if __name__ == "__main__":
     en_ids = check_xml_and_resources() or {}
     check_monkeyc_hygiene(en_ids)
     check_poor_signal_gate()
     check_interpretation_features()
+    check_insights_and_consistency()
     run_algorithm_tests()
 
     if ERRORS:

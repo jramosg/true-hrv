@@ -1,5 +1,6 @@
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.Time;
 import Toybox.WatchUi;
 
 class HomeView extends WatchUi.View {
@@ -36,7 +37,7 @@ class HomeView extends WatchUi.View {
             : (WatchUi.loadResource(Rez.Strings.ProtoMorningShort) as String);
 
         dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.16f).toNumber(), Graphics.FONT_XTINY, "TrueHRV • " + protoLabel,
+        dc.drawText(cx, (h * 0.15f).toNumber(), Graphics.FONT_XTINY, "TrueHRV • " + protoLabel,
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         if (latest == null || status == null) {
@@ -52,12 +53,12 @@ class HomeView extends WatchUi.View {
         } else {
             // Readiness headline
             dc.setColor(ringColor, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, (h * 0.25f).toNumber(), Graphics.FONT_XTINY, Theme.adviceTitle(status.adviceCode),
+            dc.drawText(cx, (h * 0.24f).toNumber(), Graphics.FONT_XTINY, Theme.adviceTitle(status.adviceCode),
                 Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
             // Hero metric: large digit + crisp " ms"
             Theme.drawHeroMetric(
-                dc, cx, (h * 0.40f).toNumber(),
+                dc, cx, (h * 0.38f).toNumber(),
                 latest.rmssd.format("%.0f"), " ms",
                 Theme.TEXT, Theme.TEXT, minDim
             );
@@ -65,16 +66,26 @@ class HomeView extends WatchUi.View {
             // Score + RHR row
             var subLine = latest.score.format("%.1f") + "/10  •  " + latest.rhr.format("%.0f") + " bpm";
             dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, (h * 0.54f).toNumber(), Graphics.FONT_XTINY, subLine,
+            dc.drawText(cx, (h * 0.52f).toNumber(), Graphics.FONT_XTINY, subLine,
                 Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
             // 7d baseline vs 60d normal range bar
             drawBaselineBar(dc, w, h, minDim, status);
+
+            // 14-day consistency indicator (amber when < 5 of last 7 days)
+            var todayKey = HistoryStore.formatDateKey(Time.now());
+            var consistency = InsightsEngine.computeConsistency(history, todayKey);
+            var consTxt = consistency.days14.toString() + "/" +
+                InsightsEngine.CONSISTENCY_WINDOW_DAYS.toString() + " " +
+                (WatchUi.loadResource(Rez.Strings.HomeDaysLabel) as String);
+            dc.setColor(consistency.isLowConsistency ? Theme.AMBER : Theme.MUTED, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(cx, (h * 0.785f).toNumber(), Graphics.FONT_XTINY, consTxt,
+                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         }
 
         // Bottom Start Cue
         dc.setColor(Theme.GREEN, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.85f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.HomeStartCue) as String,
+        dc.drawText(cx, (h * 0.865f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.HomeStartCue) as String,
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
@@ -89,7 +100,7 @@ class HomeView extends WatchUi.View {
         var barX = (w - barW) / 2;
         var barH = (minDim * 0.055f).toNumber();
         if (barH < 12) { barH = 12; }
-        var barY = (h * 0.63f).toNumber();
+        var barY = (h * 0.60f).toNumber();
         var rad = barH / 2;
 
         dc.setColor(Theme.SURFACE, Graphics.COLOR_TRANSPARENT);
@@ -134,7 +145,7 @@ class HomeView extends WatchUi.View {
         var daysTxt = (WatchUi.loadResource(Rez.Strings.HomeBaselineLabel) as String) + ": " +
             status.baseline7d.format("%.2f") + " (" + status.daysCollected.toString() + "d)";
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(w / 2, barY + barH + (h * 0.055f).toNumber(), Graphics.FONT_XTINY, daysTxt,
+        dc.drawText(w / 2, barY + barH + (h * 0.048f).toNumber(), Graphics.FONT_XTINY, daysTxt,
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 }
