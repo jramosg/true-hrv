@@ -114,6 +114,12 @@ Las lecturas con más del 10% de artefactos, o marcadas como **Enfermo** o
 **Lesión**, **no cuentan** para tu línea base (media de 7 días, rango de 60
 días ni días de calibración).
 
+Si una medición termina con calidad **Pobre** (en cualquiera de las fases si es
+ortostática), TrueHRV **la descarta**: no pasa al check-in, no muestra cifra de
+HRV ni recomendación Verde/Ámbar/Rojo, no guarda el registro diario ni la
+actividad FIT y no sincroniza con Intervals.icu. En su lugar muestra la pantalla
+**Señal pobre** con el motivo para que revises la banda y repitas la medición.
+
 **Calibración:** necesitas **4 días válidos** para obtener recomendación. Hasta
 entonces verás CALIBRANDO (BUILDING). Con 7 o más días el sistema detecta
 caídas severas. Un rango de 60 días sólido llega con las semanas.
@@ -286,9 +292,9 @@ genérica en Garmin Connect con hasta 13 campos (0 a 12):
 | Polar H10 no aparece por BLE | Solo admite una conexión BLE | Activa Bluetooth dual en Polar Beat o usa ANT+ |
 | Polar H10 no aparece por ANT+ | ANT+ desactivado, o el reloj no tiene ANT+ | Activa ANT+ en Beat. Prueba modo BLE Only |
 | "¡Sin datos RR!" | El sensor solo envía BPM (p. ej. COROS HRM) | Usa una banda que transmita RR |
-| Calidad Pobre o muchos artefactos | Contacto malo, movimiento, hablar, piel seca | Humedece, ajusta la banda, quédate quieto. Prueba filtro Estricto |
+| Señal pobre o muchos artefactos | Contacto malo, movimiento, hablar, piel seca | Humedece, ajusta la banda, quédate quieto y pulsa Repite la medición. Prueba filtro Estricto |
 | Conecta a otra banda cercana | Modo Auto elige el primer sensor | Usa Olvidar sensor, aleja otras bandas y elige ANT+ o BLE |
-| Sigue en CALIBRANDO | Menos de 4 días válidos | Mide a diario. Las lecturas con más de 10% de artefactos o con etiqueta Enfermo/Lesión no cuentan |
+| Sigue en CALIBRANDO | Menos de 4 días válidos | Mide a diario. Las mediciones con señal pobre (>10% de artefactos o <20 latidos válidos) se descartan y las lecturas con etiqueta Enfermo/Lesión no cuentan |
 | Intervals: Pend. | Sin móvil conectado, API key mal o sin internet | Conecta el móvil, revisa la clave y usa Sincronizar Intervals |
 | Números distintos a otra app | Otro algoritmo, duración o filtro | Compara solo con tus propias lecturas de TrueHRV, mismas condiciones |
 | No veo la actividad en Garmin Connect | FIT desactivado o falta sincronizar el reloj | Activa "Guardar actividad FIT" y sincroniza el reloj |
@@ -331,10 +337,11 @@ you feel dizzy or faint.
 **Green / Amber / Red:** your 60-day normal range is the mean ± 0.5 SD of
 ln(rMSSD). Green = PROCEED (train as planned). Amber = REDUCE (low
 intensity). Red = REST. BUILDING = not enough days yet. Judge trends over several days, not
-a single reading. Readings above 10% artifacts or tagged Sick / Injury are
-excluded from baselines (while today's Sick / Injury safety overrides still
-apply), and 7-day trend alerts require at least 3 valid readings in the last
-7 days.
+a single reading. Readings tagged Sick / Injury are excluded from baselines
+(while today's Sick / Injury safety overrides still apply), and 7-day trend
+alerts require at least 3 valid readings in the last 7 days. Poor-signal
+readings (>10% artifacts or <20 valid beats) are discarded without advice,
+FIT save, or sync so you can check the strap and repeat the measurement.
 
 **Intervals.icu:** in Intervals.icu go to Settings → Developer Settings and
 create an API key. In the TrueHRV settings (Garmin Connect) enable Sync to

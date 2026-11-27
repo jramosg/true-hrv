@@ -251,6 +251,12 @@ class MeasureView extends WatchUi.View {
             result = HrvCalculator.attachOrthostatic(result, standRes, _peakStandHr);
         }
 
+        if (result.quality == HrvModels.QUALITY_POOR) {
+            _fitRecorder.discard();
+            WatchUi.switchToView(new PoorSignalView(result), new PoorSignalDelegate(), WatchUi.SLIDE_LEFT);
+            return;
+        }
+
         var qView = new QuestionnaireView(result);
         var qDelegate = new QuestionnaireDelegate(qView, result, _fitRecorder);
         WatchUi.switchToView(qView, qDelegate, WatchUi.SLIDE_LEFT);

@@ -265,6 +265,128 @@ def check_monkeyc_hygiene(en_ids):
     ok(f"Static Monkey C hygiene passed across {len(mc_files)} source files")
 
 
+def extract_brace_block(src, start_idx):
+    open_brace = src.find("{", start_idx)
+    if open_brace == -1:
+        return None
+    depth = 0
+    for idx in range(open_brace, len(src)):
+        if src[idx] == "{":
+            depth += 1
+        elif src[idx] == "}":
+            depth -= 1
+            if depth == 0:
+                return src[open_brace : idx + 1]
+    return None
+
+
+def check_poor_signal_gate():
+    required_files = [
+        "source/ui/PoorSignalView.mc",
+        "source/ui/PoorSignalDelegate.mc",
+    ]
+    for rel in required_files:
+        p = os.path.join(ROOT, rel)
+        if not os.path.exists(p) or os.path.getsize(p) == 0:
+            fail(f"Missing or empty poor-signal source file: {rel}")
+            return
+    ok("PoorSignalView.mc and PoorSignalDelegate.mc present")
+
+    en_root = ET.parse(os.path.join(ROOT, "resources/strings/strings.xml")).getroot()
+    es_root = ET.parse(os.path.join(ROOT, "resources-spa/strings/strings.xml")).getroot()
+    en_map = {el.attrib["id"]: (el.text or "") for el in en_root.findall(".//string")}
+    es_map = {el.attrib["id"]: (el.text or "") for el in es_root.findall(".//string")}
+
+    poor_str_ids = [
+        "PoorSignalTitle",
+        "PoorSignalArtifacts",
+        "PoorSignalOnly",
+        "PoorSignalValidBeats",
+        "PoorSignalHint1",
+        "PoorSignalHint2",
+        "PoorSignalAction",
+    ]
+    for sid in poor_str_ids:
+        if not en_map.get(sid):
+            fail(f"Missing or empty EN string id: {sid}")
+        if not es_map.get(sid):
+            fail(f"Missing or empty ES string id: {sid}")
+
+    if en_map.get("PoorSignalTitle") != "Poor signal":
+        fail(f"Unexpected EN PoorSignalTitle: {en_map.get('PoorSignalTitle')}")
+    if es_map.get("PoorSignalTitle") != "Señal pobre":
+        fail(f"Unexpected ES PoorSignalTitle: {es_map.get('PoorSignalTitle')}")
+    if en_map.get("PoorSignalAction") != "Repeat measurement":
+        fail(f"Unexpected EN PoorSignalAction: {en_map.get('PoorSignalAction')}")
+    if es_map.get("PoorSignalAction") != "Repite la medición":
+        fail(f"Unexpected ES PoorSignalAction: {es_map.get('PoorSignalAction')}")
+    ok(f"Poor-signal string IDs verified in both EN and ES ({len(poor_str_ids)} keys)")
+
+    measure_src = open(os.path.join(ROOT, "source/ui/MeasureView.mc"), "r", encoding="utf-8").read()
+    fn_match = re.search(r"\bfunction\s+finishMeasurement\s*\(", measure_src)
+    if not fn_match:
+        fail("MeasureView.mc missing finishMeasurement()")
+        return
+    fn_body = extract_brace_block(measure_src, fn_match.start())
+    if not fn_body:
+        fail("Could not parse finishMeasurement() body in MeasureView.mc")
+        return
+
+    poor_match = re.search(r"if\s*\(\s*result\.quality\s*==\s*HrvModels\.QUALITY_POOR\s*\)", fn_body)
+    quest_idx = fn_body.find("QuestionnaireView")
+    if not poor_match:
+        fail("finishMeasurement() does not gate on result.quality == HrvModels.QUALITY_POOR")
+        return
+    if quest_idx == -1 or poor_match.start() >= quest_idx:
+        fail("QUALITY_POOR check must precede QuestionnaireView creation in finishMeasurement()")
+        return
+
+    poor_branch = extract_brace_block(fn_body, poor_match.start())
+    if not poor_branch:
+        fail("Could not parse QUALITY_POOR branch in finishMeasurement()")
+        return
+
+    if "_fitRecorder.discard()" not in poor_branch:
+        fail("QUALITY_POOR branch in finishMeasurement() must call _fitRecorder.discard()")
+    for req in ("PoorSignalView", "PoorSignalDelegate", "WatchUi.switchToView"):
+        if req not in poor_branch:
+            fail(f"QUALITY_POOR branch missing {req}")
+    if not re.search(r"\breturn\s*;", poor_branch):
+        fail("QUALITY_POOR branch must return before questionnaire flow")
+    for forbidden in ("saveRecord", "BaselineEngine", "IntervalsSync", "finishAndSave", "QuestionnaireView", "QuestionnaireDelegate"):
+        if forbidden in poor_branch:
+            fail(f"QUALITY_POOR branch must not reference {forbidden}")
+    if "saveRecord" in measure_src:
+        fail("MeasureView.mc must never reference saveRecord")
+
+    poor_view_src = open(os.path.join(ROOT, "source/ui/PoorSignalView.mc"), "r", encoding="utf-8").read()
+    poor_del_src = open(os.path.join(ROOT, "source/ui/PoorSignalDelegate.mc"), "r", encoding="utf-8").read()
+
+    for forbidden in (
+        "saveRecord",
+        "BaselineEngine",
+        "IntervalsSync",
+        "finishAndSave",
+        "adviceColor",
+        "adviceTitle",
+        "adviceDesc",
+        "ADVICE_",
+        "rmssd",
+        "lnRmssd",
+        "score",
+    ):
+        if forbidden in poor_view_src or forbidden in poor_del_src:
+            fail(f"PoorSignal UI must not reference {forbidden}")
+
+    if "Theme.drawPillBadge" not in poor_view_src:
+        fail("PoorSignalView.mc should reuse Theme.drawPillBadge")
+    for handler in ("function onSelect()", "function onBack()", "WatchUi.popView"):
+        if handler not in poor_del_src:
+            fail(f"PoorSignalDelegate.mc missing {handler}")
+
+    ok("MeasureView QUALITY_POOR gate, FIT discard, and PoorSignal UI checks passed")
+
+
 # --- Reference Algorithm Tests (mirroring Monkey C logic 1:1) ---
 
 def ref_ant_parse_stream(packets):
@@ -802,6 +924,7 @@ def run_algorithm_tests():
 if __name__ == "__main__":
     en_ids = check_xml_and_resources() or {}
     check_monkeyc_hygiene(en_ids)
+    check_poor_signal_gate()
     run_algorithm_tests()
 
     if ERRORS:

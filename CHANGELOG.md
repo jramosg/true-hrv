@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Store assets (`store/hero_image_1440x720.jpg`, `store/cover_image_500x500.jpg`, 5 `454x454` screenshots), bilingual `PRIVACY.md`, GitHub Pages `docs/index.html`, `docs/USER_GUIDE.md`, and `store/STORE_LISTING_EN.md` / `ES.md`.
 
 ### Changed
+- Poor-signal measurements (`QUALITY_POOR`: `<20` valid beats or `>10%` artifacts, including either phase of an orthostatic test) now discard the FIT session and open `PoorSignalView` to prompt a repeat measurement instead of proceeding to the check-in, readiness evaluation, daily history save, or Intervals.icu sync.
 - FIT activity sport changed from `SPORT_TRAINING` to `SPORT_GENERIC` so Garmin Connect hides irrelevant strength-training rep/set cards.
 - FIT session recording now stops immediately when measurement ends (`FitRecorder.stopRecording()`), keeping FIT duration aligned with the measurement timer instead of including check-in time.
 - Spanish UI strings updated with full accents and punctuation (`resources-spa/strings/strings.xml`).
