@@ -34,7 +34,7 @@ El resto de los módulos descritos (`AntHrmReceiver.mc`, `BleHrmReceiver.mc`, `S
 | `ts` | Marca temporal Unix | s | `Number` (`int32`, segundos desde 1970-01-01 UTC) `[HistoryStore.mc:39-48]`, `[HrvModels.mc:185-188]`, `[QuestionnaireDelegate.mc:82-83]` |
 | `date` | Clave de fecha civil local | `"YYYY-MM-DD"` | Derivada con `Gregorian.info(..., FORMAT_SHORT)` `[HistoryStore.mc:12-15]` |
 | `Float` / `Double` | Coma flotante en dispositivo | 32 bits / 64 bits | Toda la aritmética persistente y de acumulación usa `float32`; `Double` solo aparece de forma transitoria en `Math.pow` `[InsightsEngine.mc:88]` y en el retorno interno de `Math.sqrt` / `Math.ln` antes de `.toFloat()` |
-| $\text{clamp}(x, a, b)$ | Acotación cerrada $\min(\max(x, a), b)$ | misma que $x$ | `BaselineEngine.clampFloat` `[BaselineEngine.mc:10-14]` |
+| $\text{clamp}(x, a, b)$ | Acotación cerrada $\min(\max(x, a), b)$ | misma que $x$ | `BaselineEngine.clampFloat` `[BaselineEngine.mc:12-16]` |
 
 ---
 
@@ -379,7 +379,7 @@ donde $\text{artPct} = 100 \cdot \text{artifactCount} / \text{totalBeats}$ (o `0
 2. Se redirige la vista a `PoorSignalView` / `PoorSignalDelegate`, mostrando el motivo principal (`validBeats < 20` si `artifactPct <= 10.0%`, o `artifactPct` en caso contrario) y un aviso para revisar la banda y repetir `[MeasureView.mc:257-258]`, `[PoorSignalView.mc:32-47]`, `[PoorSignalDelegate.mc:9-17]`.
 3. **No** se guarda el FIT, **no** se abre el cuestionario, **no** se ejecuta `BaselineEngine.evaluate`, **no** se guarda ningún `DailyRecord` en `HistoryStore` (preservando cualquier lectura previa válida del mismo día) y **no** se sincroniza nada con Intervals.icu `[MeasureView.mc:255-270]`.
 
-Como segunda línea de defensa para registros históricos anteriores a esta puerta, `BaselineEngine.isBaselineEligible` excluye además cualquier registro con `artPct > 10.0f` o `rmssd <= 0.0f` `[BaselineEngine.mc:17-20]`.
+Como segunda línea de defensa para registros históricos anteriores a esta puerta, `BaselineEngine.isBaselineEligible` excluye además cualquier registro con `artPct > 10.0f` o `rmssd <= 0.0f` `[BaselineEngine.mc:19-22]`.
 
 ---
 
@@ -435,16 +435,16 @@ Toda la lógica de línea base, puntuación relativa y recomendaciones diarias r
 
 ### 4.1 Elegibilidad de registros (`isBaselineEligible`)
 
-Un `DailyRecord` $r$ es elegible para alimentar la línea base si y solo si satisface `[BaselineEngine.mc:17-20]`:
+Un `DailyRecord` $r$ es elegible para alimentar la línea base si y solo si satisface `[BaselineEngine.mc:19-22]`:
 
 $$\text{eligible}(r) \iff (r.\text{rmssd} > 0.0) \;\land\; (r.\text{artPct} \le 10.0) \;\land\; \bigl((r.\text{tags} \mathbin{\&} (\text{TAG\_SICK} \mid \text{TAG\_INJURY})) = 0\bigr) \tag{12}$$
 
 donde `TAG_SICK = 4` y `TAG_INJURY = 64` `[HrvModels.mc:33,37]`.
 
-Al invocar `evaluate(todayRecord, history)` `[BaselineEngine.mc:22-44]`:
+Al invocar `evaluate(todayRecord, history)` `[BaselineEngine.mc:24-46]`:
 - Se construye `priorValid` con todos los registros de `history` que cumplen `!r.date.equals(todayRecord.date) && isBaselineEligible(r)` (evitando duplicar el día actual al remedir o reevaluar).
 - Se construye `allValid` copiando `priorValid` y añadiendo `todayRecord` **solo** si `isBaselineEligible(todayRecord)` es verdadero.
-- Se define `daysCollected = allValid.size()` `[BaselineEngine.mc:44]`.
+- Se define `daysCollected = allValid.size()` `[BaselineEngine.mc:46]`.
 
 **Justificación (decisión de diseño):** excluir señales pobres (`artPct > 10%` o `rmssd <= 0`) y días marcados como enfermedad o lesión evita que episodios patológicos o ruidosos reduzcan artificialmente la media o inflen la desviación estándar de 60 días, lo que ensancharía el rango normal y reduciría la sensibilidad de detección en días posteriores. Aunque `todayRecord` con `TAG_SICK`/`TAG_INJURY` no entra en `allValid`, sí activa los suelos de seguridad en el árbol de decisión (Sección 4.3).
 
@@ -452,66 +452,78 @@ Al invocar `evaluate(todayRecord, history)` `[BaselineEngine.mc:22-44]`:
 
 Con `SEC_PER_DAY = 86400` `[BaselineEngine.mc:5]`, `BaselineEngine.evaluate` define dos ventanas móviles basadas en la marca temporal `todayRecord.ts` y en el orden cronológico del arreglo:
 
-1. **Línea base móvil de 7 días** `[BaselineEngine.mc:47-66]`: recorre `allValid` desde el final hacia atrás, recopilando hasta **7 registros** que verifiquen `todayRecord.ts <= 0 || rec.ts >= todayRecord.ts - 7 * 86400`. Sea $W_7$ ese conjunto y $n_7 = \text{count7} = |W_7|$.
+1. **Línea base móvil de 7 días** `[BaselineEngine.mc:49-68]`: recorre `allValid` desde el final hacia atrás, recopilando hasta **7 registros** que verifiquen `todayRecord.ts <= 0 || rec.ts >= todayRecord.ts - 7 * 86400`. Sea $W_7$ ese conjunto y $n_7 = \text{count7} = |W_7|$.
    - Si $n_7 > 0$: $\mu_7 = \frac{1}{n_7}\sum_{i \in W_7} \ln\text{rMSSD}_i$ (`baseline7d`) y $\text{RHR}_7 = \frac{1}{n_7}\sum_{i \in W_7} \text{RHR}_i$ (`rhr7d`).
    - Si $n_7 = 0$ (p. ej. hoy está excluido por enfermedad y no hay registros elegibles en los últimos 7 días): se asigna $\mu_7 = \text{todayRecord.lnRmssd}$ y $\text{RHR}_7 = \text{todayRecord.rhr}$.
-   - La constante `MIN_7D_SAMPLES = 3` `[BaselineEngine.mc:6]` exige $n_7 \ge 3$ antes de que puedan dispararse las alertas de tendencia de 7 días (`REASON_TREND_DROP`), evitando falsos positivos cuando una ventana dispersa tras huecos de medición contiene solo 1 o 2 muestras `[BaselineEngine.mc:194,206]`.
+   - La constante `MIN_7D_SAMPLES = 3` `[BaselineEngine.mc:6]` exige $n_7 \ge 3$ antes de que puedan dispararse las alertas de tendencia de 7 días (`REASON_TREND_DROP`), evitando falsos positivos cuando una ventana dispersa tras huecos de medición contiene solo 1 o 2 muestras `[BaselineEngine.mc:212,224]`.
 
-2. **Ventana de referencia de 60 días** `[BaselineEngine.mc:88-146]`:
-   - Selección de fuente: `refSource = (priorValid.size() >= 4) ? priorValid : allValid` `[BaselineEngine.mc:89]`. Así, a partir de 4 días elegibles previos, `todayRecord` queda fuera de su propia referencia; con menos de 4 días previos (incluido el día 4 cuando `priorValid.size() == 3` y `todayRecord` es elegible), `todayRecord` participa en `refSource`.
+2. **Ventana de referencia de 60 días** `[BaselineEngine.mc:90-148]`:
+   - Selección de fuente: `refSource = (priorValid.size() >= 4) ? priorValid : allValid` `[BaselineEngine.mc:91]`. Así, a partir de 4 días elegibles previos, `todayRecord` queda fuera de su propia referencia; con menos de 4 días previos (incluido el día 4 cuando `priorValid.size() == 3` y `todayRecord` es elegible), `todayRecord` participa en `refSource`.
    - Filtrado: recorre `refSource` hacia atrás, recopilando hasta **60 registros** que verifiquen `todayRecord.ts <= 0 || rec.ts >= todayRecord.ts - 60 * 86400`. Sea $W_{60}$ (`refWindow`) con $n_{\text{ref}} = |W_{60}|$.
-   - Si $n_{\text{ref}} > 0$, se calculan las medias $\mu_{60}$ (`mean60d`) y $\text{RHR}_{60}$ (`rhrMean60d`); si además $n_{\text{ref}} > 1$, se calculan las desviaciones estándar muestrales ($n_{\text{ref}} - 1$) $s_{60}$ (`sd60d`) y $s_{\text{RHR},60}$ (`rhrSd60d`). Si $n_{\text{ref}} = 0$, se recurre a los valores de hoy con $s_{60} = s_{\text{RHR},60} = 0$ `[BaselineEngine.mc:100-135]`.
+   - Si $n_{\text{ref}} > 0$, se calculan las medias $\mu_{60}$ (`mean60d`) y $\text{RHR}_{60}$ (`rhrMean60d`); si además $n_{\text{ref}} > 1$, se calculan las desviaciones estándar muestrales ($n_{\text{ref}} - 1$) $s_{60}$ (`sd60d`) y $s_{\text{RHR},60}$ (`rhrSd60d`). Si $n_{\text{ref}} = 0$, se recurre a los valores de hoy con $s_{60} = s_{\text{RHR},60} = 0$ `[BaselineEngine.mc:102-137]`.
 
 $$\mu_{60} = \frac{1}{n_{\text{ref}}} \sum_{i \in W_{60}} \ln\text{rMSSD}_i, \qquad s_{60} = \sqrt{\frac{1}{n_{\text{ref}} - 1} \sum_{i \in W_{60}} (\ln\text{rMSSD}_i - \mu_{60})^2} \tag{13a}$$
 
 $$s_{\text{eff}} = \max(s_{60},\; 0.08), \qquad s_{\text{RHR,eff}} = \max(s_{\text{RHR},60},\; 1.5\text{ bpm}) \tag{13b}$$
 
-Los suelos de desviación estándar (`0.08` para $\ln\text{rMSSD}$ y `1.5 bpm` para $\text{RHR}$) son **heurísticas de diseño** que evitan bandas degeneradas o hipersensibles en fases iniciales o rachas muy estables `[BaselineEngine.mc:137-138]`.
+Los suelos de desviación estándar (`0.08` para $\ln\text{rMSSD}$ y `1.5 bpm` para $\text{RHR}$) son **heurísticas de diseño** que evitan bandas degeneradas o hipersensibles en fases iniciales o rachas muy estables `[BaselineEngine.mc:139-140]`.
 
-A partir de ellos se definen el rango normal basado en el *Smallest Worthwhile Change* (SWC = $\pm 0.5\,\text{SD}$ *(por verificar)* de $\ln\text{rMSSD}$, práctica estándar en monitorización de deportistas `[Plews 2013]`, `[Hopkins 2009]`), el umbral de caída severa (heurística) y la bandera de FC elevada (heurística) `[BaselineEngine.mc:140-142,166]`:
+A partir de ellos se definen el rango normal basado en el *Smallest Worthwhile Change* (SWC = $\pm 0.5\,\text{SD}$ *(por verificar)* de $\ln\text{rMSSD}$, práctica estándar en monitorización de deportistas `[Plews 2013]`, `[Hopkins 2009]`), el umbral de caída severa (heurística) y la bandera de FC elevada (heurística) `[BaselineEngine.mc:142-144,168]`:
 
 $$\text{swcLow} = \mu_{60} - 0.5\,s_{\text{eff}}, \qquad \text{swcHigh} = \mu_{60} + 0.5\,s_{\text{eff}}, \qquad \text{severeLow} = \mu_{60} - 1.0\,s_{\text{eff}} \tag{14a}$$
 
 $$\text{rhrHigh} \iff \text{todayRhr} > \text{RHR}_{60} + 1.5\,s_{\text{RHR,eff}} \tag{14b}$$
 
-Además, si $\mu_{60} > 0$, se computa `deltaFromBaselinePct = ((todayLn - mean60d) / mean60d) * 100.0f` `[BaselineEngine.mc:144-146]` (almacenado en `BaselineStatus`, no renderizado en la interfaz).
+Además, si $\mu_{60} > 0$, se computa `deltaFromBaselinePct = ((todayLn - mean60d) / mean60d) * 100.0f` `[BaselineEngine.mc:146-148]` (almacenado en `BaselineStatus`, no renderizado en la interfaz).
 
 ### 4.3 Reglas de decisión en orden exacto de evaluación
 
-`BaselineEngine.evaluate` evalúa una cascada determinista `if / else if` y retorna en la primera coincidencia `[BaselineEngine.mc:166-226]`. Toda la jerarquía de reglas, los umbrales ortostáticos fijos (`28.0` y `25.0 bpm`), el factor `1.5` de RHR, el umbral severo `-1.0 SD` y la regla subjetiva son **heurísticas de diseño no validadas clínicamente**.
+`BaselineEngine.evaluate` precalcula las banderas de confirmación a dos días (`prevLn`, `hasPrev`, `lowToday`, `severeToday`, `confirmedSevere`, `confirmedLow`), la bandera de RHR elevada (`rhrHigh`) y las etiquetas de seguridad (`isSick`, `isInjured`) `[BaselineEngine.mc:168-186]`, y evalúa a continuación una cascada determinista `if / else if` que retorna en la primera coincidencia `[BaselineEngine.mc:189-244]`. Toda la jerarquía de reglas, la confirmación a dos días, los umbrales ortostáticos fijos (`28.0` y `25.0 bpm`), el factor `1.5` de RHR, el umbral severo `-1.0 SD` y la regla subjetiva son **heurísticas de diseño no validadas clínicamente**.
 
 | Orden | Condición exacta en código | `adviceCode` (Etiqueta UI) | `reasonCode` | Traza |
 |---:|---|---|---|---|
-| 1 | `isSick && daysCollected >= 4 && (todayLn < swcLow \|\| rhrHigh)` | `ADVICE_RED` (`3`, REST) | `REASON_SICK_FLAG` (`6`) | `[BaselineEngine.mc:171-175]` |
-| 2 | `daysCollected < 4 && isSick` | `ADVICE_AMBER` (`2`, REDUCE) | `REASON_SICK_FLAG` (`6`) | `[BaselineEngine.mc:177-180]` |
-| 3 | `daysCollected < 4 && isInjured` | `ADVICE_AMBER` (`2`, REDUCE) | `REASON_INJURY_FLAG` (`9`) | `[BaselineEngine.mc:177,181-183]` |
-| 4 | `daysCollected < 4` (en otro caso) | `ADVICE_BUILDING` (`0`, BUILDING) | `REASON_BUILDING` (`0`) | `[BaselineEngine.mc:177,184-188]` |
-| 5 | `todayLn < severeLow && daysCollected >= 7` | `ADVICE_RED` (`3`, REST) | `REASON_SEVERE_DROP` (`4`) | `[BaselineEngine.mc:191-193]` |
-| 6 | `count7 >= 3 && baseline7d < swcLow && todayLn < swcLow` | `ADVICE_RED` (`3`, REST) | `REASON_TREND_DROP` (`3`) | `[BaselineEngine.mc:194-196]` |
-| 7 | `todayRecord.ortho && todayRecord.dHr >= 28.0 && todayLn < swcLow` | `ADVICE_RED` (`3`, REST) | `REASON_ORTHO_STRESS` (`8`) | `[BaselineEngine.mc:197-199]` |
-| 8 | `isSick` | `ADVICE_AMBER` (`2`, REDUCE) | `REASON_SICK_FLAG` (`6`) | `[BaselineEngine.mc:200-202]` |
-| 9 | `isInjured` | `ADVICE_AMBER` (`2`, REDUCE) | `REASON_INJURY_FLAG` (`9`) | `[BaselineEngine.mc:203-205]` |
-| 10 | `count7 >= 3 && baseline7d < swcLow` | `ADVICE_AMBER` (`2`, REDUCE) | `REASON_TREND_DROP` (`3`) | `[BaselineEngine.mc:206-208]` |
-| 11 | `todayLn < swcLow` | `ADVICE_AMBER` (`2`, REDUCE) | `REASON_ACUTE_DROP` (`2`) | `[BaselineEngine.mc:209-211]` |
-| 12 | `rhrHigh` (`todayRhr > rhrMean60d + 1.5 * effRhrSd`) | `ADVICE_AMBER` (`2`, REDUCE) | `REASON_ELEVATED_RHR` (`5`) | `[BaselineEngine.mc:212-214]` |
-| 13 | `todayRecord.ortho && todayRecord.dHr >= 25.0` | `ADVICE_AMBER` (`2`, REDUCE) | `REASON_ORTHO_STRESS` (`8`) | `[BaselineEngine.mc:215-217]` |
-| 14 | `todayRecord.fatigue >= 4 && todayRecord.sleep > 0 && todayRecord.sleep <= 2 && todayLn < mean60d` | `ADVICE_AMBER` (`2`, REDUCE) | `REASON_HIGH_FATIGUE` (`7`) | `[BaselineEngine.mc:218-220]` |
-| 15 | Caso por defecto (`else`) | `ADVICE_GREEN` (`1`, PROCEED) | `REASON_NORMAL` (`1`) | `[BaselineEngine.mc:221-224]` |
+| 1 | `isSick && daysCollected >= 4 && (lowToday \|\| rhrHigh)` | `ADVICE_RED` (`3`, REST) | `REASON_SICK_FLAG` (`6`) | `[BaselineEngine.mc:189-193]` |
+| 2 | `daysCollected < 4 && isSick` | `ADVICE_AMBER` (`2`, REDUCE) | `REASON_SICK_FLAG` (`6`) | `[BaselineEngine.mc:195-198]` |
+| 3 | `daysCollected < 4 && isInjured` | `ADVICE_AMBER` (`2`, REDUCE) | `REASON_INJURY_FLAG` (`9`) | `[BaselineEngine.mc:195,199-201]` |
+| 4 | `daysCollected < 4` (en otro caso) | `ADVICE_BUILDING` (`0`, BUILDING) | `REASON_BUILDING` (`0`) | `[BaselineEngine.mc:195,202-206]` |
+| 5 | `confirmedSevere && daysCollected >= 7` | `ADVICE_RED` (`3`, REST) | `REASON_SEVERE_DROP` (`4`) | `[BaselineEngine.mc:209-211]` |
+| 6 | `count7 >= 3 && baseline7d < swcLow && lowToday` | `ADVICE_RED` (`3`, REST) | `REASON_TREND_DROP` (`3`) | `[BaselineEngine.mc:212-214]` |
+| 7 | `todayRecord.ortho && todayRecord.dHr >= 28.0 && lowToday` | `ADVICE_RED` (`3`, REST) | `REASON_ORTHO_STRESS` (`8`) | `[BaselineEngine.mc:215-217]` |
+| 8 | `isSick` | `ADVICE_AMBER` (`2`, REDUCE) | `REASON_SICK_FLAG` (`6`) | `[BaselineEngine.mc:218-220]` |
+| 9 | `isInjured` | `ADVICE_AMBER` (`2`, REDUCE) | `REASON_INJURY_FLAG` (`9`) | `[BaselineEngine.mc:221-223]` |
+| 10 | `count7 >= 3 && baseline7d < swcLow` | `ADVICE_AMBER` (`2`, REDUCE) | `REASON_TREND_DROP` (`3`) | `[BaselineEngine.mc:224-226]` |
+| 11 | `severeToday \|\| confirmedLow` | `ADVICE_AMBER` (`2`, REDUCE) | `REASON_ACUTE_DROP` (`2`) | `[BaselineEngine.mc:227-229]` |
+| 12 | `rhrHigh` (`todayRhr > rhrMean60d + 1.5 * effRhrSd`) | `ADVICE_AMBER` (`2`, REDUCE) | `REASON_ELEVATED_RHR` (`5`) | `[BaselineEngine.mc:230-232]` |
+| 13 | `todayRecord.ortho && todayRecord.dHr >= 25.0` | `ADVICE_AMBER` (`2`, REDUCE) | `REASON_ORTHO_STRESS` (`8`) | `[BaselineEngine.mc:233-235]` |
+| 14 | `todayRecord.fatigue >= 4 && todayRecord.sleep > 0 && todayRecord.sleep <= 2 && todayLn < mean60d` | `ADVICE_AMBER` (`2`, REDUCE) | `REASON_HIGH_FATIGUE` (`7`) | `[BaselineEngine.mc:236-238]` |
+| 15 | Caso por defecto (`else`) | `ADVICE_GREEN` (`1`, PROCEED) | `REASON_NORMAL` (`1`) | `[BaselineEngine.mc:239-242]` |
 
 Observaciones clave de la tabla:
-- Durante la fase `BUILDING` (`daysCollected < 4`), las etiquetas `TAG_SICK` y `TAG_INJURY` siguen imponiendo un suelo mínimo de `ADVICE_AMBER`, pero `TAG_SICK` nunca produce `ADVICE_RED` antes de 4 días (la regla 1 exige `daysCollected >= 4`) `[BaselineEngine.mc:171,177-189]`.
-- En la regla 14, la comprobación `todayRecord.sleep > 0` impide que un cuestionario omitido (`sleep == 0`, `fatigue == 0`) satisfaga `sleep <= 2` `[BaselineEngine.mc:218]`, `[QuestionnaireDelegate.mc:53,85-91]`. Las variables subjetivas `soreness`, `stress` y `cond` no intervienen en ninguna regla.
+- Durante la fase `BUILDING` (`daysCollected < 4`), las etiquetas `TAG_SICK` y `TAG_INJURY` siguen imponiendo un suelo mínimo de `ADVICE_AMBER`, pero `TAG_SICK` nunca produce `ADVICE_RED` antes de 4 días (la regla 1 exige `daysCollected >= 4` y reutiliza `lowToday` para `todayLn < swcLow`) `[BaselineEngine.mc:181,189,195-207]`.
+- Un único día moderadamente bajo ($\text{severeLow} \le \text{todayLn} < \text{swcLow}$, sin confirmación de un día previo elegible bajo `swcLow`) no dispara `REASON_ACUTE_DROP` y permanece en `ADVICE_GREEN` / `REASON_NORMAL` (salvo que concurra otra regla como `TREND_DROP` o `ELEVATED_RHR`), pero `BaselineStatus.rangePos` sigue asignándose a `-1` `[BaselineEngine.mc:154-155]`, de modo que `SummaryView` continúa informando «Por debajo del rango normal» (*Below normal range*).
+- En la regla 14, la comprobación `todayRecord.sleep > 0` impide que un cuestionario omitido (`sleep == 0`, `fatigue == 0`) satisfaga `sleep <= 2` `[BaselineEngine.mc:236]`, `[QuestionnaireDelegate.mc:53,85-91]`. Las variables subjetivas `soreness`, `stress` y `cond` no intervienen en ninguna regla.
 - `reasonCode` se calcula en `BaselineStatus`, pero no se persiste en `DailyRecord` ni se muestra en ninguna vista `[HrvModels.mc:154-180]`.
+
+#### Confirmación a dos días
+
+- **Definición y límite de antigüedad:** sea `lastPrior` el último elemento de `priorValid` (es decir, la medición elegible previa más reciente, excluyendo la fecha de hoy, señales con `rmssd <= 0` o `artPct > 10%`, y días con `TAG_SICK` o `TAG_INJURY`) `[BaselineEngine.mc:30-36,174-175]`. Con la constante `MAX_CONFIRM_GAP_DAYS = 3` `[BaselineEngine.mc:9]`, la lectura previa se considera reciente (`hasPrev = true`, `prevLn = lastPrior.lnRmssd`) únicamente si `priorValid.size() > 0` y se cumple `[BaselineEngine.mc:172-180]`:
+  $$\text{todayRecord.ts} \le 0 \quad \lor \quad (\text{todayRecord.ts} - \text{lastPrior.ts}) \le 3 \times 86400\text{ s}$$
+  Sobre esta lectura previa se definen cuatro indicadores booleanos `[BaselineEngine.mc:181-184]`:
+  $$\text{lowToday} \equiv (\text{todayLn} < \text{swcLow}), \qquad \text{severeToday} \equiv (\text{todayLn} < \text{severeLow})$$
+  $$\text{confirmedSevere} \equiv \text{severeToday} \land \text{hasPrev} \land (\text{prevLn} < \text{severeLow}), \qquad \text{confirmedLow} \equiv \text{lowToday} \land \text{hasPrev} \land (\text{prevLn} < \text{swcLow})$$
+  Así, `RED` / `REASON_SEVERE_DROP` exige que **hoy y la medición elegible previa** (de como máximo 3 días atrás) estén por debajo de `severeLow` ($\mu_{60} - 1.0\,s_{\text{eff}}$) con `daysCollected >= 7` `[BaselineEngine.mc:209-211]`; `AMBER` / `REASON_ACUTE_DROP` se dispara si **hoy** cae por debajo de `severeLow` (caída fuerte en un solo día) **o** si hoy y la medición elegible previa caen ambas por debajo de `swcLow` ($\mu_{60} - 0.5\,s_{\text{eff}}$) `[BaselineEngine.mc:227-229]`. Si no existe medición elegible dentro de los 3 días previos (`hasPrev = false`), un único día por debajo de `severeLow` solo alcanza `AMBER` y un único día entre `severeLow` y `swcLow` permanece en `GREEN`. Las reglas de tendencia de 7 días (`TREND_DROP`), las reglas ortostáticas, la regla de RHR elevada (`ELEVATED_RHR`), las anulaciones `TAG_SICK`/`TAG_INJURY` y la fase `BUILDING` permanecen sin cambios.
+- **Justificación (decisión de diseño del 2026-11-27):** en la calibración sintética estacionaria ($H_0$, atleta sin cambio fisiológico real, $\text{SD}(\ln\text{rMSSD}) = 0.12$, AR(1) $\phi = 0.3$; véase [`docs/VALIDATION.md`](VALIDATION.md) §4), la regla anterior de un único día producía un `35.7%` de días no verdes (`18.2%` rojos) aislando HRV (`58.2%` verde / `22.2%` ámbar / `19.7%` rojo con ruido de RHR), porque un umbral unilateral de `-1.0 SD` en un día se cruza por puro azar con alta frecuencia. Al adoptar la opción B (confirmación a dos días), los días no verdes en simulación descienden a `27.5%` (`9.3%` rojos) aislando HRV (`65.5%` verde / `23.7%` ámbar / `10.9%` rojo con ruido de RHR), conservando una detección en $\le 2$ días del `80.7%` ante una caída real de `-1.0 SD` de 5 días (latencia media `1.73 d`, frente a `91.3%` y `1.39 d` antes). En la práctica comercial consultada el 2026-11-27 (comportamiento descrito por sus autores, sin inspección de código), la guía Pro de HRV4Training y sus notas de novedades (`marcoaltini.substack.com/p/hrv4training-pro-user-guide`, `marcoaltini.substack.com/p/whats-new-in-hrv4training`) describen que el consejo se apoya en la línea base de 7 días frente al rango normal (descrito como media de 60 días $\pm 1\,\text{SD}$ en la guía Pro actual; material más antiguo empleaba otra ventana) sin que una lectura aislada de un día anule el consejo salvo al marcar enfermedad, y *HRV Status* de Garmin (`garmin.com/en-SG/blog/?p=1191`) compara la media de 7 días con el rango típico. TrueHRV difiere deliberadamente: mantiene un aviso `AMBER` ante un único día muy bajo (`< -1.0 SD`) por ser una aplicación de medición matutina orientada a ofrecer retroalimentación más temprana, y descartó para esta versión la alternativa basada únicamente en media de 7 días frente a la banda SWC (opción D / `V2`) debido a su baja sensibilidad simulada en $\le 2$ días (`38.0%`) y su elevada latencia (`2.63 d`).
+- **Límites explícitos:** la confirmación a dos días y el límite de `3` días son **heurísticas de diseño no validadas clínicamente**, justificadas únicamente por calibración sobre series sintéticas estacionarias AR(1). Además, tanto la regla de tendencia de 7 días (`baseline7d < swcLow`, con banda de `-0.5 SD`) como la regla de RHR elevada en un solo día (`rhrHigh`) se han dejado sin cambios a propósito y constituyen la principal fuente remanente de falsas alarmas bajo $H_0$ (~`7–15%` y ~`5%` de los días, respectivamente; véase [`docs/VALIDATION.md`](VALIDATION.md) §4 y [`docs/RESEARCH.md`](RESEARCH.md) RQ4–RQ5).
 
 ### 4.4 Puntuación 1–10 (`score`)
 
 TrueHRV define dos fórmulas de puntuación escaladas a $[1.0, 10.0]$ (ambas heurísticas de presentación):
 
-1. **Fórmula absoluta (respaldo / *fallback*):** utilizada en `HrvCalculator.computeResult` antes de evaluar la línea base `[HrvCalculator.mc:209-215]`, en `BaselineEngine.evaluate` mientras `daysCollected < 4` `[BaselineEngine.mc:159-162]` y al restaurar desde Intervals.icu si falta el campo `readiness` `[IntervalsSync.mc:489-495]`:
+1. **Fórmula absoluta (respaldo / *fallback*):** utilizada en `HrvCalculator.computeResult` antes de evaluar la línea base `[HrvCalculator.mc:209-215]`, en `BaselineEngine.evaluate` mientras `daysCollected < 4` `[BaselineEngine.mc:161-164]` y al restaurar desde Intervals.icu si falta el campo `readiness` `[IntervalsSync.mc:489-495]`:
    $$S_{\text{abs}} = \begin{cases} \text{clamp}\bigl((\ln\text{rMSSD} - 1.5) \cdot 2.0,\; 1.0,\; 10.0\bigr) & \text{si } \text{rMSSD} > 0.1 \\ 1.0 & \text{en otro caso} \end{cases} \tag{15a}$$
    En esta escala fija, $\text{rMSSD} \approx 7.4\text{ ms} \mapsto 1.0$, $60\text{ ms} \mapsto 5.2$ y $665\text{ ms} \mapsto 10.0$, sin reflejar la individualidad fisiológica del atleta.
 
-2. **Puntuación relativa al atleta (calibrada, `daysCollected >= 4`):** mapea la puntuación tipificada ($z$-score) del $\ln\text{rMSSD}$ de hoy frente a la referencia personal de 60 días `[BaselineEngine.mc:149-151]`:
+2. **Puntuación relativa al atleta (calibrada, `daysCollected >= 4`):** mapea la puntuación tipificada ($z$-score) del $\ln\text{rMSSD}$ de hoy frente a la referencia personal de 60 días `[BaselineEngine.mc:151-153]`:
    $$z = \frac{\text{todayLn} - \mu_{60}}{s_{\text{eff}}}, \qquad S_{\text{rel}} = \text{clamp}\bigl(5.0 + 2.5\,z,\; 1.0,\; 10.0\bigr) \tag{15b}$$
    De este modo, $z = 0 \mapsto 5.0$, los límites SWC ($z = \pm 0.5$) corresponden a $3.75$ y $6.25$, $z = \pm 1.0 \mapsto 2.5$ y $7.5$, y la saturación ocurre en $z = -1.6$ ($1.0$) y $z = +2.0$ ($10.0$).
 
@@ -523,14 +535,14 @@ TrueHRV define dos fórmulas de puntuación escaladas a $[1.0, 10.0]$ (ambas heu
 
 Los siguientes cuatro indicadores se calculan únicamente para enriquecer la interpretación en `SummaryView` y **no** modifican `adviceCode`, `reasonCode` ni los umbrales de `BaselineEngine`:
 
-1. **Posición respecto al rango normal (`rangePos`):** cuando `daysCollected >= 4`, vale `-1` si $\text{todayLn} < \text{swcLow}$, `+1` si $\text{todayLn} > \text{swcHigh}$ y `0` si está dentro; mientras `daysCollected < 4`, se fija en `0` `[BaselineEngine.mc:149-164]`. Se muestra bajo el título de consejo en la página 1 de `SummaryView` solo cuando `daysCollected >= 4` `[SummaryView.mc:92,104-109]`.
-2. **Coeficiente de variación de 7 días de $\ln\text{rMSSD}$ (`cv7`, `cv7Valid`):** requiere `count7 >= MIN_CV_SAMPLES` (`4`) y `baseline7d > 0.0f` `[BaselineEngine.mc:7,69-86]`. Usa los mismos $n_7$ registros elegibles de la ventana $W_7$ centrados en la media de 7 días $\mu_7 = \text{baseline7d}$, con desviación estándar muestral ($n_7 - 1$):
+1. **Posición respecto al rango normal (`rangePos`):** cuando `daysCollected >= 4`, vale `-1` si $\text{todayLn} < \text{swcLow}$, `+1` si $\text{todayLn} > \text{swcHigh}$ y `0` si está dentro; mientras `daysCollected < 4`, se fija en `0` `[BaselineEngine.mc:151-166]`. Se muestra bajo el título de consejo en la página 1 de `SummaryView` solo cuando `daysCollected >= 4` `[SummaryView.mc:92,104-109]`.
+2. **Coeficiente de variación de 7 días de $\ln\text{rMSSD}$ (`cv7`, `cv7Valid`):** requiere `count7 >= MIN_CV_SAMPLES` (`4`) y `baseline7d > 0.0f` `[BaselineEngine.mc:7,71-88]`. Usa los mismos $n_7$ registros elegibles de la ventana $W_7$ centrados en la media de 7 días $\mu_7 = \text{baseline7d}$, con desviación estándar muestral ($n_7 - 1$):
    $$s_7 = \sqrt{\frac{1}{n_7 - 1} \sum_{i \in W_7} (\ln\text{rMSSD}_i - \mu_7)^2}, \qquad \text{CV}_7 = \frac{s_7}{\mu_7} \times 100\% \tag{16}$$
    Se muestra en la página *Context* de `SummaryView` (o `n/a (<4)` si `!cv7Valid`) `[SummaryView.mc:202-205]`. El seguimiento del CV semanal de $\ln\text{rMSSD}$ como índice de estabilidad autonómica es práctica reconocida en monitorización deportiva (ver `[Plews 2013]`, `[Nakamura 2015]` *(por verificar)*).
 3. **Relación $\text{rMSSD}/\overline{RR}$ (%):** calculada directamente en la página *Context* de `SummaryView` cuando `meanRr > 0.0f` `[SummaryView.mc:209-212]`:
    $$\text{rMSSD}/\overline{RR} = \frac{\text{rMSSD}}{\overline{RR}} \times 100\% \tag{17}$$
    No se persiste en `DailyRecord`. Su motivación es contextualizar la variabilidad vagal frente a la longitud media del ciclo cardiaco (práctica explorada en literatura HRV para mitigar la dependencia matemática de rMSSD respecto a la FC; ver `[Plews 2013]` *(por verificar referencia específica sobre normalización rMSSD/RR)*).
-4. **Referencia personal ortostática (`orthoDhrMean60d`, `orthoCount60d`):** durante el recorrido de `refWindow`, `BaselineEngine` promedia `dHr` sobre los registros elegibles con `ortho == true`; si `orthoCount60d >= MIN_ORTHO_REF_SAMPLES` (`5`), rellena `orthoDhrMean60d` `[BaselineEngine.mc:8,103-118]`. En la página ortostática de `SummaryView`, si se cumple el umbral, se muestra `round(orthoDeltaHr - orthoDhrMean60d)` como `+X vs your avg` `[SummaryView.mc:235,265-272]`. No sustituye los umbrales fijos de `25`/`28 bpm`.
+4. **Referencia personal ortostática (`orthoDhrMean60d`, `orthoCount60d`):** durante el recorrido de `refWindow`, `BaselineEngine` promedia `dHr` sobre los registros elegibles con `ortho == true`; si `orthoCount60d >= MIN_ORTHO_REF_SAMPLES` (`5`), rellena `orthoDhrMean60d` `[BaselineEngine.mc:10,105-120]`. En la página ortostática de `SummaryView`, si se cumple el umbral, se muestra `round(orthoDeltaHr - orthoDhrMean60d)` como `+X vs your avg` `[SummaryView.mc:235,265-272]`. No sustituye los umbrales fijos de `25`/`28 bpm`.
 
 ### 4.6 Test ortostático
 
@@ -709,10 +721,10 @@ Para mantener el rigor metodológico, se enumeran explícitamente las limitacion
 5. **Calidad `classifyQuality` independiente de `_pairCount`:** `classifyQuality` comprueba `validBeats < 20 || artPct > 10.0f`, pero no exige un mínimo de pares `_pairCount` `[HrvCalculator.mc:253-261]`. Ante huecos de radio frecuentes (`addGap`) sin artefactos rechazados, sería teóricamente posible obtener `validBeats >= 20` y `artPct <= 10%` con `_pairCount == 0` (`rmssd == 0.0`), eludiendo la puerta `PoorSignalView`.
 6. **Dependencia del protocolo en SDNN y respiración guiada:** SDNN en 60 s no es comparable con referencias de 5 min; y mezclar sesiones con respiración guiada a 6 resp/min y respiración espontánea distorsiona la línea base porque `DailyRecord` no registra si la sesión fue guiada `[HrvModels.mc:154-180]`.
 7. **Casos borde en ventanas de `BaselineEngine`:**
-   - `daysCollected` cuenta todos los registros elegibles del historial (hasta 75 sin límite de antigüedad), mientras que `refWindow` filtra a los últimos 60 días `[BaselineEngine.mc:44,91-97]`: si existen $\ge 4$ registros elegibles pero todos tienen más de 60 días, `nRef == 0` y el sistema evalúa como calibrado frente a la propia lectura de hoy (`mean60d = todayLn`, $z = 0$, `GREEN`).
-   - En el día 4 (`priorValid.size() == 3`, `allValid.size() == 4`), `refSource` incluye `todayRecord` en su propia media y SD de referencia, atenuando ligeramente su propio $z$-score; a partir del día 5 se excluye `[BaselineEngine.mc:89]`.
-   - La ventana de 7 días (`rec.ts >= todayRecord.ts - 7*86400`) depende de la hora exacta de medición 7 días atrás y no impone una cota superior `rec.ts <= todayRecord.ts` `[BaselineEngine.mc:50-58]`.
-   - Los umbrales ortostáticos (`25` y `28 bpm`) son absolutos y no emplean la referencia personal `orthoDhrMean60d` `[BaselineEngine.mc:116-118,197,215]`.
+   - `daysCollected` cuenta todos los registros elegibles del historial (hasta 75 sin límite de antigüedad), mientras que `refWindow` filtra a los últimos 60 días `[BaselineEngine.mc:46,93-99]`: si existen $\ge 4$ registros elegibles pero todos tienen más de 60 días, `nRef == 0` y el sistema evalúa como calibrado frente a la propia lectura de hoy (`mean60d = todayLn`, $z = 0$, `GREEN`).
+   - En el día 4 (`priorValid.size() == 3`, `allValid.size() == 4`), `refSource` incluye `todayRecord` en su propia media y SD de referencia, atenuando ligeramente su propio $z$-score; a partir del día 5 se excluye `[BaselineEngine.mc:91]`.
+   - La ventana de 7 días (`rec.ts >= todayRecord.ts - 7*86400`) depende de la hora exacta de medición 7 días atrás y no impone una cota superior `rec.ts <= todayRecord.ts` `[BaselineEngine.mc:52-60]`.
+   - Los umbrales ortostáticos (`25` y `28 bpm`) son absolutos y no emplean la referencia personal `orthoDhrMean60d` `[BaselineEngine.mc:118-120,215,233]`.
 8. **Mezcla de fuentes en `peakStandHr`:** `MeasureView` actualiza `_peakStandHr` con la FC reportada por el sensor (`hrBpm`, sin filtrar por artefactos) durante los 15 s de transición y los primeros 30 s de pie, y luego `attachOrthostatic` toma el máximo con `standRes.maxHr` (basado en `round(60000/rrMs)` de toda la fase de pie de 90 o 120 s) `[MeasureView.mc:149-156,215]`, `[HrvCalculator.mc:232]`.
 9. **Discontinuidad en `score` y desajuste visual en `TrendsView`:** la transición de `BUILDING` (fórmula absoluta) a calibrado (fórmula relativa) —y la coexistencia con registros antiguos— produce saltos de escala en `score`/`readiness`. Por otro lado, la polilínea azul de 7 días en `TrendsView` promedia hasta 7 registros consecutivos de `getRecent(14)` con `rmssd > 0` sin filtrar por `isBaselineEligible` ni por ventana temporal de 7 días, por lo que puede discrepar del valor numérico `7d:` del pie (proveniente de `BaselineEngine`) `[TrendsView.mc:74-84,109]`.
 10. **Limitaciones estadísticas de `InsightsEngine`:** estimación puntual marginal sin covariables, sin intervalos de confianza, sin ajuste por multiplicidad, asumiendo independencia pese a la autocorrelación diaria y con muestra mínima $n_1 = 3$.
@@ -743,11 +755,11 @@ Para mantener el rigor metodológico, se enumeran explícitamente las limitacion
 | Fórmulas de `meanRr`, `rhr`, `sdnn` ($N-1$), `rmssd`, `lnRmssd` (`>0.1`), `pnn50` (`>50 ms`), `minHr`/`maxHr`, `getLiveRmssd` (`>=5` pares) | `source/hrv/HrvCalculator.mc:107-131,165-221`, `main:source/hrv/HrvCalculator.mc:90-96,107-113,145-201` |
 | Protocolo matutino (60/90/120/180 s), estabilización (0/10/15 s) y respiración guiada 6/min (4 s + 6 s solo en `STATE_RECORDING`) | `resources/settings/properties.xml:4-9`, `resources/settings/settings.xml:9-29,44-46`, `source/ui/SettingsMenu.mc:118-131`, `source/ui/MeasureView.mc:172-187,345-349,472-488` |
 | Fases ortostáticas (`90`/`120 s` + `15 s` transición `STAND_TRANSITION_SEC`), captura de `_peakStandHr`, `markLap()` y `attachOrthostatic` | `source/ui/MeasureView.mc:16,149-160,210-237,249-253`, `source/hrv/HrvCalculator.mc:223-251` |
-| Elegibilidad de línea base (`isBaselineEligible`: `rmssd > 0`, `artPct <= 10`, sin `TAG_SICK` ni `TAG_INJURY`) | `source/hrv/BaselineEngine.mc:17-20`, `source/models/HrvModels.mc:33,37` |
-| Ventana de 7 días (`cutoff7`, hasta 7 registros, `MIN_7D_SAMPLES=3`) y ventana de 60 días (`refSource`, hasta 60 registros, suelos SD `0.08` y `1.5 bpm`, SWC `±0.5 SD`, `severeLow -1.0 SD`, `rhrHigh +1.5 SD`) | `source/hrv/BaselineEngine.mc:5-6,44-66,88-146,166` |
-| Orden exacto de reglas de decisión en `BaselineEngine.evaluate` (reglas 1–15, `BUILDING <4`, `severeLow >=7`, orto `28`/`25 bpm`, fatiga/sueño) | `source/hrv/BaselineEngine.mc:166-226` |
-| Puntuación 1–10: `5.0 + 2.5*z` (calibrado `>=4`) vs `(ln - 1.5)*2` (fallback), guardado FIT provisional y evaluación final previa a `saveRecord` | `source/hrv/BaselineEngine.mc:149-164`, `source/hrv/HrvCalculator.mc:209-215`, `source/ui/MeasureView.mc:263-266`, `source/ui/QuestionnaireDelegate.mc:94-101` |
-| Indicadores informativos: `rangePos`, `cv7` (`count7 >= 4`, $n-1$), `rMSSD/RR %` y `orthoDhrMean60d` (`orthoCount60d >= 5`) | `source/hrv/BaselineEngine.mc:7-8,68-86,103-118,152-164`, `source/ui/SummaryView.mc:104-109,202-212,235,265-272` |
+| Elegibilidad de línea base (`isBaselineEligible`: `rmssd > 0`, `artPct <= 10`, sin `TAG_SICK` ni `TAG_INJURY`) | `source/hrv/BaselineEngine.mc:19-22`, `source/models/HrvModels.mc:33,37` |
+| Ventana de 7 días (`cutoff7`, hasta 7 registros, `MIN_7D_SAMPLES=3`) y ventana de 60 días (`refSource`, hasta 60 registros, suelos SD `0.08` y `1.5 bpm`, SWC `±0.5 SD`, `severeLow -1.0 SD`, `rhrHigh +1.5 SD`) | `source/hrv/BaselineEngine.mc:5-6,46-68,90-148,168` |
+| Confirmación a dos días (`MAX_CONFIRM_GAP_DAYS=3`, `prevLn`, `hasPrev`, `lowToday`, `severeToday`, `confirmedSevere`, `confirmedLow`) y orden exacto de reglas de decisión en `BaselineEngine.evaluate` (reglas 1–15, `BUILDING <4`, `confirmedSevere && >=7`, `severeToday \|\| confirmedLow`, orto `28`/`25 bpm`, fatiga/sueño) | `source/hrv/BaselineEngine.mc:9,168-244` |
+| Puntuación 1–10: `5.0 + 2.5*z` (calibrado `>=4`) vs `(ln - 1.5)*2` (fallback), guardado FIT provisional y evaluación final previa a `saveRecord` | `source/hrv/BaselineEngine.mc:151-166`, `source/hrv/HrvCalculator.mc:209-215`, `source/ui/MeasureView.mc:263-266`, `source/ui/QuestionnaireDelegate.mc:94-101` |
+| Indicadores informativos: `rangePos`, `cv7` (`count7 >= 4`, $n-1$), `rMSSD/RR %` y `orthoDhrMean60d` (`orthoCount60d >= 5`) | `source/hrv/BaselineEngine.mc:7,10,70-88,105-120,154-166`, `source/ui/SummaryView.mc:104-109,202-212,235,265-272` |
 | `InsightsEngine.computeTagInsights`: 6 etiquetas candidatas, `>=3` etiquetados, `>=10` no etiquetados, `<6` muestra baja, `Math.pow(e, deltaLn)`, orden por magnitud | `source/hrv/InsightsEngine.mc:5-7,39-107` |
 | `InsightsEngine.computeConsistency` (máscara 14 bits, umbral `<5` de 7 días) y `parseDateToDayNumber` (algoritmo de Hinnant) | `source/hrv/InsightsEngine.mc:9-11,111-200`, `source/ui/HomeView.mc:76-83` |
 | Almacenamiento `HistoryStore`: `MAX_RECORDS=75`, arreglo posicional de 24 campos (`toCompact`), `hrv_glance_v1`, `sortByTimestamp`, `dateKeyToTimestamp` | `source/storage/HistoryStore.mc:8-52,137-194,243-254`, `source/models/HrvModels.mc:206-275` |

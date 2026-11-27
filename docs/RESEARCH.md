@@ -23,7 +23,7 @@ La traslación de estos protocolos a *wearables* de uso diario presenta cuatro b
 1. **Compromiso entre calidad de señal RR y fricción matutina:** muchas utilidades nativas de reloj dependen de la fotopletismografía (PPG) óptica de muñeca, más vulnerable a artefactos de movimiento y con menor fidelidad latido a latido que el ECG de banda pectoral (Gilgen-Ammann et al., 2019; Plews et al., 2017); inversamente, las aplicaciones de teléfono móvil con banda pectoral o cámara PPG requieren manipular el móvil nada más despertar.
 2. **Opacidad algorítmica:** la mayoría de aplicaciones comerciales no documentan públicamente las fórmulas exactas de detección de artefactos, gestión de huecos de radio, exclusión de días anómalos ni umbrales de alerta, dificultando la reproducibilidad científica.
 3. **Interacción entre filtrado causal y respiración guiada:** la respiración lenta guiada (`~6` resp/min) maximiza la arritmia sinusal respiratoria (RSA) (Lehrer & Gevirtz, 2014). Como se comprobó en [`docs/VALIDATION.md`](VALIDATION.md), un filtro simple de ventana corta (`5` latidos) rechaza fracciones elevadas de latidos limpios y sesga `rMSSD`, reflejando la dificultad histórica de separar artefactos reales de variabilidad vagal extrema (Malik et al., 1989; Lipponen & Tarvainen, 2019).
-4. **Calibración no auditada de alertas y análisis contextual:** en simulación estacionaria bajo $H_0$, el motor de preparación original emite alrededor de un `40%` de días no verdes (`~18–20%` rojos), y los estimadores simples de efecto de etiquetas sobre ventanas locales de `<= 75` días son vulnerables a confusión y comparaciones múltiples.
+4. **Calibración no validada empíricamente de alertas y análisis contextual:** en simulación estacionaria bajo $H_0$, el motor de preparación original emitía `41.8%` de días no verdes (`19.7%` rojos) con ruido de `RHR` (`35.7%` / `18.2%` sin `RHR`); tras implementar la confirmación a dos días (`2026-11-27`), la tasa simulada baja a `34.5%` (`10.9%` rojos) con `RHR` (`27.5%` / `9.3%` sin `RHR`), pero sigue pendiente de validación en atletas reales, y los estimadores simples de efecto de etiquetas sobre ventanas locales de `<= 75` días son vulnerables a confusión y comparaciones múltiples.
 
 ### 1.3 Posicionamiento cualitativo frente a otras categorías de herramientas
 
@@ -44,7 +44,7 @@ Cada etapa de la cadena de procesamiento implementada en `source/` da origen dir
 
 - **Adquisición externa (`AntHrmReceiver`, `BleHrmReceiver`):** intervalos RR a resolución `1/1024 s` y detección de huecos (`addGap()`), base de la instrumentación de RR brutos (§4.3).
 - **Filtrado causal y cálculo en `float32` (`HrvCalculator`):** ventana de `11` latidos, MAD con compuerta `0.05`, tendencia amortiguada y guarda de pausa compensatoria → evaluado empíricamente en **`RQ1`**, **`RQ2`** y **`RQ3`**.
-- **Motor longitudinal de preparación (`BaselineEngine`):** media móvil `7d` (`count7 >= 3`) frente a referencia `60d` (`SWC = ±0.5 SD`, `effSd = 0.08`) y reglas de aviso verde/ámbar/rojo → evaluado en **`RQ4`** y **`RQ5`**.
+- **Motor longitudinal de preparación (`BaselineEngine`):** media móvil `7d` (`count7 >= 3`) frente a referencia `60d` (`SWC = ±0.5 SD`, `effSd = 0.08`) y reglas de aviso verde/ámbar/rojo con confirmación a dos días (`MAX_CONFIRM_GAP_DAYS = 3`) en caídas agudas de HRV → evaluado en **`RQ4`** y **`RQ5`**.
 - **Estimación personal de etiquetas (`InsightsEngine`):** diferencia porcentual de `rMSSD` sobre `6` etiquetas de estilo de vida (`MIN_TAGGED = 3`, `MIN_UNTAGGED = 10`, aviso `< 6`) → evaluado en **`RQ6`**.
 
 ---
@@ -58,7 +58,7 @@ Una formulación académica honesta exige distinguir la base técnica ya constru
 | **Ingeniería biomédica embebida** | Aplicación completa en Connect IQ (`float32`, `94` familias en `manifest.xml`) con `ANT+`/`BLE`, filtrado causal `11` latidos + MAD, protocolo ortostático, SWC y exportación FIT/Intervals.icu. | Diseño y validación de un registro auditable de RR brutos y banderas de estado en el archivo FIT dentro de los límites de memoria de relojes deportivos. |
 | **Verificación de software fisiológico** | Proceso reproducible en `7` capas: higiene estática (`48` comprobaciones), reimplementación ciega `float32`, paridad bit a bit en simulador (`36/36` ejecuciones) y banco adversarial (`84` + `31` *held-out*). | Plantilla metodológica transferible para auditar algoritmos embebidos en *wearables* antes de estudios humanos, explicitando el límite entre simulador y hardware físico. |
 | **Procesado de señal RR** | Caracterización sintética del compromiso entre preservar RSA (`6` resp/min) y detectar artefactos `15–30%` (frontera `d50`, efecto *sawtooth*). | Evidencia empírica frente a ECG/Kubios en RR reales (`RQ1`), concordancia de ventanas `60–180 s` (`RQ2`) y fiabilidad *test-retest* matutina y ortostática (`RQ3`). |
-| **Ciencia del deporte y soporte a decisiones** | Cuantificación bajo $H_0$ de falsas alarmas del motor actual (`~40%` no-verde) y mapa de compromisos de reglas alternativas (`V1–V3`). | Calibración empírica de reglas de preparación frente a carga/recuperación (`RQ4–RQ5`) y auditoría estadística de estimadores personales de etiquetas (`RQ6`). |
+| **Ciencia del deporte y soporte a decisiones** | Cuantificación bajo $H_0$ del motor previo y tras confirmación a `2` días (`35.7% → 27.5%` no-verde sin `RHR`; `41.8% → 34.5%` con `RHR`) y mapa de compromisos frente a `V1–V3`. | Validación empírica de la confirmación a `2` días, ajuste de parámetros abiertos (`TREND_DROP`, `ELEVATED_RHR`, media `7d`) frente a carga/recuperación (`RQ4–RQ5`) y auditoría estadística de etiquetas (`RQ6`). |
 
 ### Alcance y límites explícitos de las contribuciones
 
@@ -77,8 +77,8 @@ Una formulación académica honesta exige distinguir la base técnica ya constru
 | **RQ1** | Sesgo y detección de `HrvCalculator` vs ECG / Kubios | Transversal simultáneo (banda + ECG de referencia) | Bland-Altman, `ICC(2,1)`, `MAE`/`MAPE`, `TPR`, `FPR` limpia | TFM o cap. inicial de tesis |
 | **RQ2** | Concordancia `60–180 s` vs estándar `5` min | Subventanas anidadas en reposo espontáneo y guiado (`6`/min) | Bland-Altman, `ICC`, `TEM` vs `SD`, `CV%` | TFM o cap. inicial de tesis |
 | **RQ3** | Fiabilidad *test-retest* y duración (matutino y ortostático) | Medidas repetidas intra-mañana e inter-día en fase estable | `CV` *test-retest*, `ICC`, `SEM`, `MDC` | TFM ampliado o tesis |
-| **RQ4** | Calibración y validez de reglas de preparación (`V0–V3`) | Cohorte longitudinal observacional (`10–16` semanas) | Falsas alarmas en semanas estables, sensibilidad, latencia, `ROC`/`PR` | Tesis (o piloto en TFM) |
-| **RQ5** | Sensibilidad a hiperparámetros SWC (ventanas, `0.5 SD`) | Monte Carlo no estacionario + reanálisis longitudinal | Reclasificación, varianza `mean`/`SD`, falsas alarmas vs sensibilidad | TFM (simulación) + tesis (datos) |
+| **RQ4** | Validez empírica del motor con confirmación `2d` vs previo y `V1–V3` | Cohorte longitudinal observacional (`10–16` semanas) | Falsas alarmas en semanas estables, sensibilidad, latencia, `ROC`/`PR` | Tesis (o piloto en TFM) |
+| **RQ5** | Parámetros abiertos del motor (`TREND_DROP` `0.5` vs `1 SD`, `RHR`, media `7d`, ventanas) | Monte Carlo no estacionario + reanálisis longitudinal | Reclasificación, varianza `mean`/`SD`, falsas alarmas vs sensibilidad | TFM (simulación) + tesis (datos) |
 | **RQ6** | Validez estadística de `InsightsEngine` (etiquetas) | Simulación bajo efecto nulo + contraste multivariable real | `FWER`/`FDR`, cobertura IC, sesgo, inversión de signo, potencia | TFM (simulación) + tesis (datos) |
 
 ---
@@ -142,48 +142,59 @@ Una formulación académica honesta exige distinguir la base técnica ya constru
 
 ---
 
-### 3.5 RQ4 — Calibración de las reglas de preparación y validez frente a carga y recuperación
+### 3.5 RQ4 — Validez empírica de la confirmación a dos días frente a reglas alternativas, carga y recuperación
 
-**Contexto:** Bajo $H_0$ en simulación estacionaria ([`docs/VALIDATION.md`](VALIDATION.md) §4), el motor actual (`V0`) produce `38.3–43.9%` de días no verdes (`16.9–21.2%` rojos) con variabilidad de `RHR`, y `35.7%` (`18.2%` rojos) aislando HRV, frente a alternativas significativamente más parsimoniosas:
+**Contexto:** Bajo $H_0$ en simulación estacionaria ([`docs/VALIDATION.md`](VALIDATION.md) §4), el motor original de un solo día producía `38.3%–43.9%` de días no verdes (`16.9%–21.2%` rojos) con variabilidad de `RHR`, y `35.7%` (`18.2%` rojos) aislando HRV. El `2026-11-27` se adoptó e implementó en `BaselineEngine.mc` la **opción B (confirmación a dos días)** con límite de antigüedad `MAX_CONFIRM_GAP_DAYS = 3` (`RED` / `SEVERE_DROP` exige hoy y el día elegible previo `< -1.0 SD`; `AMBER` / `ACUTE_DROP` exige hoy `< -1.0 SD` o dos días elegibles `< -0.5 SD`; un único día entre `-1.0` y `-0.5 SD` permanece en `GREEN` con `rangePos = -1`). En la misma simulación, el motor implementado reduce $H_0$ a `65.5%` `GREEN` / `23.7%` `AMBER` / `10.9%` `RED` con ruido de `RHR` (`sd_ln = 0.12, phi = 0.3`) y a `27.5%` no-verde (`9.3%` `RED`) sin `RHR`, frente a las alternativas simplificadas evaluadas:
 
 | Regla candidata | Descripción operativa | $H_0$ simulado sin `RHR`: no-verde (`RED`) | Detección simulada $\le 2$ d a `-1.0 SD` (latencia) |
 |---|---|---:|---:|
-| `V0` (actual) | Todas las reglas de `BaselineEngine.mc` (`SEVERE_DROP` a `-1.0 SD`, `1` día) | `35.7%` (`18.2%`) | `91.3%` (`1.39 d`) |
-| `V1` | Confirmación de `2` días consecutivos (`< -1 SD` → `RED`; `< -0.5 SD` → `AMBER`) | `21.1%` (`4.4%`) | `76.7%` (`1.90 d`) |
-| `V2` | Media móvil `7d` frente a banda SWC (`-0.5 / -1.0 SD`) | `12.7%` (`1.1%`) | `38.0%` (`2.63 d`) |
-| `V3` | Regla de `1` día con umbrales ampliados (`-1.0 / -1.5 SD`) | `15.7%` (`6.9%`) | `73.3%` (`1.88 d`) |
+| `V0` previo (antes de B) | Motor anterior con reglas agudas de `1` día (`SEVERE_DROP` a `-1.0 SD`) | `35.7%` (`18.2%`) | `91.3%` (`1.39 d`) |
+| **`V0` implementado (opción B)** | `BaselineEngine.mc` actual (confirmación `2` días + `TREND_DROP` + `RHR` + orto) | **`27.5%` (`9.3%`)** | **`80.7%` (`1.73 d`)** |
+| `V1` (simplificada) | Solo confirmación de `2` días (`< -1 SD` → `RED`; hoy `< -1 SD` o `2` días `< -0.5 SD` → `AMBER`) | `21.1%` (`4.4%`) | `76.7%` (`1.90 d`) |
+| `V2` (opción D, descartada en esta versión) | Solo media móvil `7d` frente a banda SWC (`-0.5 / -1.0 SD`) | `12.7%` (`1.1%`) | `38.0%` (`2.63 d`) |
+| `V3` (simplificada) | Regla de `1` día con umbrales ampliados (`-1.0 / -1.5 SD`) | `15.7%` (`6.9%`) | `73.3%` (`1.88 d`) |
 
-- **Hipótesis ($H_4$):** En atletas reales durante semanas estables, `V0` reproduce una tasa elevada de alertas no verdes (coherente con la simulación bajo $H_0$), mientras que `V1` o `V2` (Plews et al., 2013; Buchheit, 2014) reducen drásticamente las falsas alarmas manteniendo una sensibilidad útil ante bloques de sobrecarga acumulada o enfermedad incipiente.
+La opción D (`V2`, media de `7` días frente a banda, la más cercana al enfoque descrito en la guía Pro de HRV4Training y en *HRV Status* de Garmin, consultados el `2026-11-27` sin inspección de código) se descartó para esta versión por su baja sensibilidad simulada en $\le 2$ días (`38.0%`) y su latencia (`2.63 d`), manteniendo deliberadamente en TrueHRV un aviso `AMBER` ante un único día muy bajo (`< -1.0 SD`). Sin embargo, el motor implementado sigue por encima de `V1` en falsas alarmas (`27.5%` / `9.3%` frente a `21.1%` / `4.4%`) porque conserva sin cambios la regla de tendencia `TREND_DROP` (banda `-0.5 SD`, ~`7–15%` de los días bajo $H_0$) y la regla de `ELEVATED_RHR` en un solo día (~`5%` bajo $H_0$).
+
+- **Hipótesis ($H_4$):** En atletas reales durante semanas estables, la confirmación a dos días implementada (`V0` actual) reduce de forma relevante las falsas alertas rojas y no verdes respecto al motor previo de un solo día sin pérdida sustancial de sensibilidad ante bloques de sobrecarga o enfermedad incipiente; además, comparar `V0` actual frente a `V1`, `V2` (media de `7` días, Plews et al., 2013; Buchheit, 2014) y `V3` sobre episodios reales permite cuantificar si reaccionar a un único día `< -1.0 SD` aporta detección temprana genuina o principalmente ruido.
 - **Experimento propuesto:**
   1. Estudio observacional longitudinal de `10–16` semanas con medición matutina diaria mediante TrueHRV, procurando que la recomendación diaria no altere el plan de entrenamiento (o registrando explícitamente toda modificación) para evitar confusión por intervención.
   2. Registro paralelo diario de carga interna/externa (sRPE, duración, potencia/ritmo), recuperación percibida estandarizada y diario verificado de episodios de enfermedad, lesión o sobrecarga planificada.
-  3. Evaluación *offline* emparejada de `V0`, `V1`, `V2` y `V3` sobre exactamente las mismas series reales.
+  3. Evaluación *offline* emparejada del motor previo (`V0` previo), el motor implementado (`V0` con confirmación `2` días), `V1`, `V2` (media `7d` con banda `±0.5 SD` y `±1.0 SD`) y `V3` sobre exactamente las mismas series reales.
 - **Muestra y datos necesarios:** `25–40` atletas de resistencia con adherencia `>= 5` días/semana durante `10–16` semanas (`>= 1,500–3,000` atleta-días, esperando `20–40` episodios confirmados de sobrecarga o enfermedad).
-- **Métricas:** Tasa empírica de días `AMBER`/`RED` en semanas estables, sensibilidad, especificidad, latencia de detección en días, áreas bajo curvas `ROC` y Precisión-Sensibilidad (`AUC-ROC`, `AUC-PR`), y modelos mixtos lineales entre clasificación diaria y variación en recuperación percibida.
-- **Criterio de falsación:** $H_4$ queda falsada si `V1` y `V2` reducen la sensibilidad ante episodios confirmados de sobrecarga/enfermedad por debajo de `60%` (o aumentan la latencia por encima de `3–4` días) sin reducir significativamente las falsas alarmas en semanas estables, o si ninguna regla supera al azar (`AUC-ROC <= 0.55`) frente a la recuperación percibida.
+- **Métricas:** Tasa empírica de días `AMBER`/`RED` en semanas estables (desglosada por `reasonCode`), sensibilidad, especificidad, latencia de detección en días, áreas bajo curvas `ROC` y Precisión-Sensibilidad (`AUC-ROC`, `AUC-PR`), y modelos mixtos lineales entre clasificación diaria y variación en recuperación percibida.
+- **Criterio de falsación:** $H_4$ queda falsada si:
+  - en semanas estables reales, el motor implementado (`V0` con confirmación `2` días) no reduce las falsas alertas `RED` en al menos un tercio respecto a `V0` previo, o mantiene `> 35%` de días no verdes en semanas estables;
+  - la confirmación a `2` días reduce la sensibilidad ante episodios confirmados de sobrecarga/enfermedad por debajo de `60%` (o eleva la latencia por encima de `3–4` días); o
+  - ninguna regla evaluada supera al azar (`AUC-ROC <= 0.55`) frente a la recuperación percibida.
 
 ---
 
-### 3.6 RQ5 — Sensibilidad a los parámetros de la banda SWC
+### 3.6 RQ5 — Sensibilidad a los parámetros abiertos del motor (`TREND_DROP`, regla `RHR`, media `7d` y ventanas SWC)
 
-**Contexto:** `BaselineEngine.mc` fija la referencia en `60` días (sobre un almacenamiento máximo de `75` registros), la ventana móvil en `7` días (`MIN_7D_SAMPLES = 3`), el multiplicador SWC en `0.5 SD` (Hopkins et al., 2009; Plews et al., 2013; Buchheit, 2014) y el suelo `effSd = 0.08`.
+**Contexto:** Con la opción B ya implementada para las caídas agudas de HRV (`MAX_CONFIRM_GAP_DAYS = 3`), las simulaciones $H_0$ ([`docs/VALIDATION.md`](VALIDATION.md) §4) muestran que las dos principales fuentes remanentes de falsas alarmas en `BaselineEngine.mc` son las reglas dejadas sin cambios a propósito: (1) la regla de tendencia de `7` días (`TREND_DROP`), que compara `baseline7d` contra `mean60d - 0.5 * effSd` (mitad de ancho que el rango normal de `60` días `± 1 SD` descrito en la guía Pro actual de HRV4Training, consultada el `2026-11-27`) y explica entre `6.8%` y `15.4%` (~`7–15%`) de los días bajo $H_0$; y (2) la regla de un solo día `ELEVATED_RHR` (`todayRhr > rhrMean60d + 1.5 * effRhrSd`), que explica `5.1%–5.6%` (~`5%`) de los días bajo $H_0$. A ello se suman los hiperparámetros estructurales del motor: referencia de `60` días (sobre un máximo de `75` registros), ventana corta de `7` días (`MIN_7D_SAMPLES = 3`), suelo `effSd = 0.08` (Hopkins et al., 2009; Plews et al., 2013; Buchheit, 2014) y la posibilidad de migrar hacia una regla guiada únicamente por la media de `7` días (`V2`).
 
-- **Hipótesis ($H_5$):** La configuración `60 d / 7 d / ±0.5 SD` se comporta de forma razonable en regímenes estacionarios de alta adherencia, pero introduce inercia ante cambios estacionales rápidos de forma física (donde ventanas de `30–45` días se adaptan antes) y muestra sensibilidad relevante a patrones estructurados de datos faltantes (p. ej. omisión de fines de semana) cuando `count7` oscila entre `3` y `4`.
+- **Hipótesis ($H_5$):** Ensanchar la banda de la regla de tendencia `TREND_DROP` (p. ej. de `0.5 SD` hacia `0.75–1.0 SD`) o exigir confirmación/mayor umbral en `ELEVATED_RHR` reduce sustancialmente las falsas alarmas residuales en semanas estables de atletas reales respecto al motor actual con confirmación `2` días, mientras que una ventana de referencia de `60` días introduce inercia ante cambios estacionales rápidos frente a `30–45` días y sensibilidad a ausencias estructuradas cuando `count7` oscila entre `3` y `4`.
 - **Experimento propuesto:**
-  1. **Fase de simulación:** extensión del simulador Monte Carlo de `BaselineEngine` a regímenes no estacionarios (`>= 500` trayectorias anuales por régimen: deriva estacional de `ln(rMSSD)`, mesociclos de carga/descarga `3+1` semanas y tasas de omisión aleatoria o estructurada del `0–40%`).
-  2. **Fase empírica:** reanálisis retrospectivo de la cohorte longitudinal de `RQ4` barriendo sistemáticamente ventana de referencia (`30`, `60`, `90` días), ventana corta (`3`, `5`, `7` días), multiplicador SWC (`0.3`, `0.5`, `0.75`, `1.0 SD`), suelo `effSd` (`0.05–0.12`) y mínimo `count7` (`2–5`).
-- **Muestra y datos necesarios:** Trayectorias Monte Carlo no estacionarias (`>= 500` por régimen) y el conjunto longitudinal real de `RQ4`.
+  1. **Fase de simulación:** extensión del simulador Monte Carlo de `BaselineEngine` (`research/engine-calibration/`) a regímenes no estacionarios (`>= 500` trayectorias anuales por régimen: deriva estacional de `ln(rMSSD)`, mesociclos de carga/descarga `3+1` semanas, caídas graduales frente a escalones abruptos de `5` días, y tasas de omisión aleatoria o estructurada del `0–40%`), evaluando el efecto marginal de: (a) ancho de banda de `TREND_DROP` (`0.5` vs `0.75` vs `1.0 SD`), (b) regla `ELEVATED_RHR` (`1` día a `+1.5 SD` frente a confirmación `2` días o `+2.0 SD`), y (c) variante basada en media de `7` días (`V2`) frente a confirmación `2` días + tendencia.
+  2. **Fase empírica:** reanálisis retrospectivo emparejado sobre la cohorte longitudinal de `RQ4` barriendo los parámetros de la tabla siguiente y comparando tasa de falsas alarmas en semanas estables frente a sensibilidad y latencia en episodios verificados de sobrecarga y enfermedad.
+- **Muestra y datos necesarios:** Trayectorias Monte Carlo no estacionarias (`>= 500` por régimen) y el conjunto longitudinal real de `RQ4` (`>= 1,500–3,000` atleta-días).
 
-| Parámetro (`BaselineEngine.mc`) | Valor actual | Rango a explorar | Compromiso esperado |
-|---|---:|---:|---|
+| Parámetro (`BaselineEngine.mc`) | Valor actual | Rango / variantes a explorar | Compromiso esperado |
+|---|---:|---|---|
+| Ancho de banda de `TREND_DROP` (y SWC) | `0.5 SD` | `0.3`, `0.5`, `0.75`, `1.0 SD` | Principal palanca sobre las falsas alarmas remanentes (`~7–15%` bajo $H_0$) frente a sensibilidad en fatiga gradual. |
+| Regla `ELEVATED_RHR` | `1` día, `+1.5 SD` (`effRhrSd >= 1.5`) | `1` día `+1.5 SD` vs `+2.0 SD` vs confirmación `2` días | Reducción del ~`5%` de falsas alarmas `AMBER` por ruido diario de `RHR` frente a alerta temprana de infección. |
+| Arquitectura de regla (aguda vs media `7d`) | Confirmación `2d` (`MAX_CONFIRM_GAP_DAYS = 3`) + `TREND_DROP` | Ventana de confirmación `1–3` días; comparación con solo media `7d` (`V2`) | Reacción rápida ante caídas agudas frente a estabilidad semanal (estilo HRV4Training / Garmin). |
 | Ventana de referencia larga | `60` días (máx. `75` en reloj) | `30`, `45`, `60`, `90` días | Adaptación a deriva estacional frente a estabilidad de `mean`/`SD`. |
 | Ventana móvil corta (`baseline7d`) | `7` días | `3`, `5`, `7` días | Rapidez de respuesta frente a suavizado del ruido diario. |
 | Mínimo de muestras en `7d` (`MIN_7D_SAMPLES`) | `3` | `2`, `3`, `4`, `5` | Disponibilidad de la regla de tendencia frente a varianza muestral. |
-| Semiancho de banda SWC | `0.5 SD` | `0.3`, `0.5`, `0.75`, `1.0 SD` | Sensibilidad a caídas leves frente a tasa de falsas alarmas. |
 | Suelo de desviación (`effSd`) | `0.08` | `0.05`, `0.08`, `0.10`, `0.12` | Protección frente a bandas artificialmente estrechas en baja varianza. |
 
-- **Métricas:** Tasa de reclasificación (`GREEN`/`AMBER`/`RED`) entre parametrizaciones, sesgo y varianza de `mean60d`/`sd60d` bajo datos faltantes, tasa de falsas alarmas en mesetas estables y sensibilidad en bloques de carga.
-- **Criterio de falsación:** $H_5$ queda falsada si las clasificaciones resultan prácticamente invariantes a los hiperparámetros (reclasificación `< 3%` y variaciones `< 1 pp` en falsas alarmas/sensibilidad en todo el rango), o si `60 d / 7 d / 0.5 SD` domina estrictamente a todas las alternativas incluso bajo deriva estacional rápida y adherencia del `60%`.
+- **Métricas:** Tasa de reclasificación (`GREEN`/`AMBER`/`RED`) entre parametrizaciones, contribución desglosada por `reasonCode` (`TREND_DROP`, `ELEVATED_RHR`, `ACUTE_DROP`, `SEVERE_DROP`), sesgo y varianza de `mean60d`/`sd60d` bajo datos faltantes, tasa de falsas alarmas en semanas estables, y sensibilidad/latencia/`AUC-PR` en bloques de carga y enfermedad.
+- **Criterio de falsación:** $H_5$ queda falsada si:
+  - ensanchar la banda de `TREND_DROP` (`0.5 → 1.0 SD`) o modificar `ELEVATED_RHR` reduce las falsas alarmas en semanas estables reales en menos de `3 pp` o degrada la sensibilidad ante episodios verificados de sobrecarga/enfermedad en más de `15 pp` (o añade `> 1.5 d` de latencia);
+  - las clasificaciones resultan prácticamente invariantes a los hiperparámetros de ventana (reclasificación `< 3%` y variaciones `< 1 pp` en falsas alarmas/sensibilidad en todo el rango); o
+  - la configuración actual (`60 d / 7 d / 0.5 SD` + `ELEVATED_RHR` a `1` día) domina estrictamente en `AUC-PR` y tasa de falsas alarmas a todas las variantes (incluida `V2`) tanto bajo deriva estacional rápida como en los datos longitudinales reales.
 
 ---
 
@@ -286,7 +297,7 @@ El fichero `LICENSE` establece que el software y su documentación asociada son 
 1. **Cierre inmediato en hardware real:** verificar en dispositivo físico el guardado FIT al finalizar medición (`commit 3a2ae37`), investigar la reescritura `SPORT_GENERIC` → `sport=10` (`training`), perfilar CPU, *watchdog* y *heap* en un `fr245` real, y probar en vivo la restauración de Intervals.icu incluyendo el *fallback* día a día ante `-400`.
 2. **Instrumentación de RR brutos para investigación:** implementar y validar el modo opcional de registro de RR brutos + banderas de rechazo en campos *array* del mensaje `SESSION` FIT, resolviendo la limitación actual de auditoría *offline*.
 3. **Validación experimental escalonada:** abordar primero los estudios transversales con referencia ECG/Kubios (`RQ1–RQ3`) y posteriormente la cohorte observacional longitudinal con carga y recuperación (`RQ4–RQ6`).
-4. **Evolución algorítmica respaldada por datos reales:** decidir con evidencia longitudinal el ajuste de reglas de `BaselineEngine` (`V0` frente a `V1`/`V2`/`V3`), explorar clasificadores ligeros basados en diferencias sucesivas normalizadas (Lipponen & Tarvainen, 2019) viables en `float32` embebido, e incorporar cuantificación de incertidumbre o control de falsos descubrimientos en `InsightsEngine`.
+4. **Evolución algorítmica respaldada por datos reales:** tras la adopción por simulación de la confirmación a `2` días (opción B), contrastar con evidencia longitudinal los parámetros aún abiertos de `BaselineEngine` (ancho de banda `0.5` vs `1.0 SD` en `TREND_DROP`, regla de un día `ELEVATED_RHR` y opción de solo media de `7` días `V2`), explorar clasificadores ligeros basados en diferencias sucesivas normalizadas (Lipponen & Tarvainen, 2019) viables en `float32` embebido, e incorporar cuantificación de incertidumbre o control de falsos descubrimientos en `InsightsEngine`.
 
 ---
 
@@ -310,3 +321,9 @@ Las referencias siguientes se compilaron de memoria durante la redacción de est
 14. Shaffer, F., & Ginsberg, J. P. (2017). *Front Public Health*, 5:258. (verificar DOI/página antes de citar)
 15. Tarvainen, M. P., et al. (2014). *Comput Methods Programs Biomed*, 113:210-220 (Kubios). (verificar DOI/página antes de citar)
 16. Task Force of the ESC and NASPE (1996). *Circulation*, 93:1043-1065. (verificar DOI/página antes de citar)
+
+**Referencias técnicas externas (comportamiento descrito por sus autores, sin inspección de código; consultadas el `2026-11-27`):**
+
+17. Altini, M. *HRV4Training Pro User Guide*. Disponible en: `https://marcoaltini.substack.com/p/hrv4training-pro-user-guide` (consultado el `2026-11-27`).
+18. Altini, M. *What's new in HRV4Training*. Disponible en: `https://marcoaltini.substack.com/p/whats-new-in-hrv4training` (consultado el `2026-11-27`).
+19. Garmin. *HRV Status* (blog oficial de Garmin). Disponible en: `https://www.garmin.com/en-SG/blog/?p=1191` (consultado el `2026-11-27`).

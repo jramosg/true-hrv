@@ -31,7 +31,7 @@
 | ANT+ y BLE directos (sin fallback óptico) | Parcial | No (óptico) | Sí (vía móvil) | **Sí (ANT+ y BLE)** |
 | **Test Ortostático guiado** (Tumbado → De pie) | No | No | No | **Sí (ΔFC, Pico FC, Ratio)** |
 | Filtro de artefactos (mediana local + ectópicos) | Básico | No | Sí | **Sí (15% / 20% / 25%)** |
-| Baseline 7 días vs Rango normal 60 días (SWC) | No | No | Sí | **Sí (+ gráfica 14 días)** |
+| Media de 7 días frente a rango normal de 60 días | No | No | Sí | **Sí (+ gráfica 14 días)** |
 | Cuestionario subjetivo + 8 etiquetas | No | No | Sí | **Sí (en el reloj)** |
 | Sync directo API *Wellness* de Intervals.icu | Indirecto | No | Sí | **Sí (PUT directo por lotes)** |
 | Campos FIT personalizados en Garmin Connect | Sí | Sí | No | **Sí (hasta 13 campos FIT)** |
