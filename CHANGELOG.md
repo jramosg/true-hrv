@@ -2,27 +2,36 @@
 
 All notable changes to **TrueHRV** will be documented in this file.
 
+> **Status: Private Beta** — TrueHRV is currently in private beta on Garmin Connect IQ with developer-only access (not publicly released yet). All pre-release changes are tracked under `[Unreleased]` until the first public release.
+
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
 ### Added
-- Added 180-second (3-minute) measurement duration option for Morning HRV in Connect IQ settings (`measureDurationSec`) and the on-watch settings menu (`60 s -> 90 s -> 120 s -> 180 s`).
-
-## [1.0.2] - 2026-11-27
-
-### Fixed
-- Fixed Connect IQ stuck in "Searching..." after accepting Garmin's *"Uses an open connection?"* system prompt: `MeasureView.stopHardware()` now resets `_started = false` so returning via `onShow()` restarts ANT+/BLE scanning and the tick timer cleanly, while active locked recordings are preserved across transient system overlays.
-- Added periodic radio recovery (`SensorManager.ensureSearching()` every 12s while searching), BLE `registerProfile` retry safety if `onHide()` interrupts registration, and explicit ANT+ channel release/cleanup on failed `open()` or `MSG_CODE_EVENT_CHANNEL_CLOSED`.
-
-## [1.0.1] - 2026-11-26
-
-### Added
-- Native `60x60` supersampled AMOLED launcher icons (`resources-round-360x360`, `390x390`, `416x416`, `454x454`) and upgraded `40x40` MIP icon.
-- Compact positional record serialization (`DailyRecord.toCompact`) and dedicated lightweight `hrv_glance_v1` storage key to prevent Glance out-of-memory crashes.
-- Batched upload support in `IntervalsSync.syncNextUnsynced` (capped at 15 records per pass, with `athleteId` sanitization and loop guard).
-- Store assets (`store/hero_image_1440x720.jpg`, `store/cover_image_500x500.jpg`, 5 `454x454` screenshots), bilingual `PRIVACY.md`, GitHub Pages `docs/index.html`, `docs/USER_GUIDE.md`, and `store/STORE_LISTING_EN.md` / `ES.md`.
+- **Direct External RR Sensor Acquisition (No Wrist OHR Fallback):**
+  - `AntHrmReceiver`: Direct `Toybox.Ant.GenericChannel` HRM (`deviceType 120`) decoding 1/1024s beat timestamps, 16-bit rollover, Page 4 missed-beat recovery, and gap flagging.
+  - `BleHrmReceiver`: Direct `Toybox.BluetoothLowEnergy` Heart Rate Service (`0x180D` / `0x2A37`) parser with single-flight CCCD writes and explicit detection/warning for optical bands that omit RR intervals (e.g. COROS HRM armband).
+  - `SensorManager`: Auto dual-radio arbitration (`ANT+` & `BLE`) locking onto the first sensor delivering valid RR intervals and remembering preferred sensor ID/name.
+- **Measurement Protocols:**
+  - **Morning HRV** (configurable 0/10/15s stabilization warmup + 60/90/120/180s recording, optional 6 breaths/min guided breathing) in Connect IQ settings (`measureDurationSec`) and the on-watch settings menu.
+  - **Guided Orthostatic Test** (Supine 90/120s -> 15s Stand-up transition capturing Peak HR -> Standing 90/120s, computing Supine vs Standing rMSSD, Delta HR, and Stand/Supine ratio).
+- **HRV4Training Analytics Engine:**
+  - `HrvCalculator`: Physiological bounds (300-2000ms), sliding-window local median artifact filter (15/20/25%), ectopic jump guard (>25%), `rMSSD`, `ln(rMSSD)`, HRV Score (`1.0-10.0`), `RHR`, `SDNN`, `pNN50`, and Signal Quality classification.
+  - `BaselineEngine`: 7-day rolling `ln(rMSSD)` baseline vs 60-day Smallest Worthwhile Change (`mean +/- 0.5*SD`) normal range, RHR elevation check, Orthostatic stress check, and sick-tag override -> Green / Amber / Red / Building daily advice.
+- **Morning Check-In & 8 Lifestyle Tags:**
+  - Sleep Quality, Fatigue, Soreness, Stress, Physical Readiness (`1-5`) plus 8 toggleable tags (*Alcohol*, *Sick*, *Travel*, *Hard Session*, *Late Meal*, *Late Caffeine*, *Injury*, *Cycle*).
+- **Watch UI & Glance:**
+  - Responsive layouts for 94 Garmin watch families (Fenix 6/7/8/9, Epix, Enduro, Forerunner, Instinct AMOLED, MARQ, Venu, Vivoactive), EN & ES localizations, 14-day trend chart, scrollable 90-day history, on-watch `Menu2` settings, and isolated `(:glance)` widget view.
+  - Native `60x60` supersampled AMOLED launcher icons (`resources-round-360x360`, `390x390`, `416x416`, `454x454`) and upgraded `40x40` MIP icon.
+  - Compact positional record serialization (`DailyRecord.toCompact`) and dedicated lightweight `hrv_glance_v1` storage key to prevent Glance out-of-memory crashes.
+- **Export & Integrations:**
+  - `FitRecorder`: 13 `FitContributor` developer fields (`0..12`) including live RR chart stream and Orthostatic summary metrics.
+  - `IntervalsSync`: Direct `PUT /api/v1/athlete/{id}/wellness/{yyyy-MM-dd}` sync with Basic `API_KEY` auth, subjective scores, Orthostatic summary, lifestyle tags, and batched upload support in `IntervalsSync.syncNextUnsynced` (capped at 15 records per pass, with `athleteId` sanitization and loop guard).
+- **Tooling, Documentation & Store Assets:**
+  - `scripts/build.sh` (device `.prg`, simulator launch, multi-device `.iq` export) and `tests/verify_project.py` automated validation suite.
+  - Store assets (`store/hero_image_1440x720.jpg`, `store/cover_image_500x500.jpg`, 5 `454x454` screenshots), bilingual `PRIVACY.md`, GitHub Pages `docs/index.html`, `docs/USER_GUIDE.md`, and `store/STORE_LISTING_EN.md` / `ES.md`.
 
 ### Changed
 - FIT activity sport changed from `SPORT_TRAINING` to `SPORT_GENERIC` so Garmin Connect hides irrelevant strength-training rep/set cards.
@@ -33,30 +42,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Removed unused `licenseKey` setting from `resources/settings/settings.xml`.
 
 ### Fixed
+- Fixed Connect IQ stuck in "Searching..." after accepting Garmin's *"Uses an open connection?"* system prompt: `MeasureView.stopHardware()` now resets `_started = false` so returning via `onShow()` restarts ANT+/BLE scanning and the tick timer cleanly, while active locked recordings are preserved across transient system overlays.
+- Added periodic radio recovery (`SensorManager.ensureSearching()` every 12s while searching), BLE `registerProfile` retry safety if `onHide()` interrupts registration, and explicit ANT+ channel release/cleanup on failed `open()` or `MSG_CODE_EVENT_CHANNEL_CLOSED`.
 - Masked all ANT+ payload bytes with `& 0xFF`, checked `MSG_ID_RF_EVENT`, cleared beat pairs on search dropouts, and handled `MSG_CODE_EVENT_CHANNEL_CLOSED` channel reopen.
 - Raised BLE missing-RR threshold from 5 to 15 packets and prevented `AUTO` mode from showing a terminal BLE error while ANT+ is still searching.
 - Stabilized the 3-second double-BACK cancel window in `MeasureView`.
 - Recent Readings (`HistoryView` / `HistoryDelegate`): pressing UP at the top of the list now returns to Trends and pressing DOWN at the bottom wraps to Home instead of trapping the user until BACK.
-
-## [1.0.0] - 2026-11-26
-
-### Added
-- **Direct External RR Sensor Acquisition (No Wrist OHR Fallback):**
-  - `AntHrmReceiver`: Direct `Toybox.Ant.GenericChannel` HRM (`deviceType 120`) decoding 1/1024s beat timestamps, 16-bit rollover, Page 4 missed-beat recovery, and gap flagging.
-  - `BleHrmReceiver`: Direct `Toybox.BluetoothLowEnergy` Heart Rate Service (`0x180D` / `0x2A37`) parser with single-flight CCCD writes and explicit detection/warning for optical bands that omit RR intervals (e.g. COROS HRM armband).
-  - `SensorManager`: Auto dual-radio arbitration (`ANT+` & `BLE`) locking onto the first sensor delivering valid RR intervals and remembering preferred sensor ID/name.
-- **Measurement Protocols:**
-  - **Morning HRV** (configurable 0/10/15s stabilization warmup + 60/90/120s recording, optional 6 breaths/min guided breathing).
-  - **Guided Orthostatic Test** (Supine 90/120s -> 15s Stand-up transition capturing Peak HR -> Standing 90/120s, computing Supine vs Standing rMSSD, Delta HR, and Stand/Supine ratio).
-- **HRV4Training Analytics Engine:**
-  - `HrvCalculator`: Physiological bounds (300-2000ms), sliding-window local median artifact filter (15/20/25%), ectopic jump guard (>25%), `rMSSD`, `ln(rMSSD)`, HRV Score (`1.0-10.0`), `RHR`, `SDNN`, `pNN50`, and Signal Quality classification.
-  - `BaselineEngine`: 7-day rolling `ln(rMSSD)` baseline vs 60-day Smallest Worthwhile Change (`mean +/- 0.5*SD`) normal range, RHR elevation check, Orthostatic stress check, and sick-tag override -> Green / Amber / Red / Building daily advice.
-- **Morning Check-In & 8 Lifestyle Tags:**
-  - Sleep Quality, Fatigue, Soreness, Stress, Physical Readiness (`1-5`) plus 8 toggleable tags (*Alcohol*, *Sick*, *Travel*, *Hard Session*, *Late Meal*, *Late Caffeine*, *Injury*, *Cycle*).
-- **Watch UI & Glance:**
-  - Responsive layouts for 94 Garmin watch families (Fenix 6/7/8/9, Epix, Enduro, Forerunner, Instinct AMOLED, MARQ, Venu, Vivoactive), EN & ES localizations, 14-day trend chart, scrollable 90-day history, on-watch `Menu2` settings, and isolated `(:glance)` widget view.
-- **Export & Integrations:**
-  - `FitRecorder`: 13 `FitContributor` developer fields (`0..12`) including live RR chart stream and Orthostatic summary metrics.
-  - `IntervalsSync`: Direct `PUT /api/v1/athlete/{id}/wellness/{yyyy-MM-dd}` sync with Basic `API_KEY` auth, subjective scores, Orthostatic summary, and lifestyle tags.
-- **Tooling & Verification:**
-  - `scripts/build.sh` (device `.prg`, simulator launch, multi-device `.iq` export) and `tests/verify_project.py` automated validation suite.
