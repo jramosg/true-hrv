@@ -1,0 +1,8 @@
+150 trials per cell; true day-to-day SD(ln)=0.12, AR(1) phi=0.3; drop lasts 5 days then 10 recovery days
+
+rule                               | H0: non-green% (RED%) | detect<=2d for drop of: -0.5SD  -1.0SD  -1.5SD  -2.0SD | mean latency(d) @-1.0SD
+---------------------------------------------------------------------------------------------------------------------------------------------
+V0 actual (todas las reglas)       |   27.5% ( 9.3%)       |  62.7%       80.7%       93.3%       98.0%            | 1.73
+V1 confirmar 2 dias                |   21.1% ( 4.4%)       |  58.0%       76.7%       92.7%       98.0%            | 1.90
+V2 media 7d vs banda SWC           |   12.7% ( 1.1%)       |  26.7%       38.0%       45.3%       56.7%            | 2.63
+V3 umbrales -1.0/-1.5 SD, 1 dia    |   15.7% ( 6.9%)       |  50.0%       73.3%       92.0%       97.3%            | 1.88

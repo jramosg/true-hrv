@@ -45,7 +45,7 @@ def rule_v0(lns, i):
     hist = [vp.make_daily_record(f"d{k:04d}", T0 + k * DAY, lns[k], rhr=52.0) for k in range(max(0, i - 74), i)]
     rec = vp.make_daily_record(f"d{i:04d}", T0 + i * DAY, lns[i], rhr=52.0)
     return vp.ref_baseline_evaluate(rec, hist)["advice"]
-RULES = [("V0 actual (todas las reglas)", rule_v0), ("V1 confirmar 2 dias", rule_v1),
+RULES = [("V0 motor completo (con confirmacion 2 dias)", rule_v0), ("V1 confirmar 2 dias", rule_v1),
          ("V2 media 7d vs banda SWC", rule_v2), ("V3 umbrales -1.0/-1.5 SD, 1 dia", rule_v3)]
 
 N = 150

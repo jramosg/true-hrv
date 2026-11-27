@@ -245,11 +245,14 @@ evitar rangos demasiado estrechos).
 
 **Qué activa cada color (resumen):**
 
-- **Rojo**: ln(rMSSD) más de 1 DE por debajo de tu media (con 7+ días); o
+- **Rojo**: ln(rMSSD) más de 1 DE por debajo de tu media **dos días seguidos**
+  (con 7+ días); o
   línea base de 7 días (con al menos 3 días válidos en los últimos 7) y hoy
   ambos bajo tu rango; o ΔFC ortostática de 28+ con HRV baja; o etiqueta
   Enfermo con HRV baja o FC en reposo elevada.
-- **Ámbar**: hoy bajo el rango; tendencia de 7 días baja (con al menos 3 días
+- **Ámbar**: hoy más de 1 DE por debajo de tu media, o hoy y el día anterior
+  bajo el rango (un solo día algo bajo no cambia el color; la pantalla sigue
+  indicando "Bajo el rango normal"); tendencia de 7 días baja (con al menos 3 días
   válidos en los últimos 7); FC en reposo por encima de media + 1,5 DE; ΔFC
   ortostática de 25+; etiqueta Enfermo o Lesión; fatiga alta con sueño pobre y
   HRV bajo la media.
@@ -257,7 +260,9 @@ evitar rangos demasiado estrechos).
 
 **Reglas prácticas:**
 
-- Una sola lectura no decide. Mira la tendencia de varios días.
+- Una sola lectura no decide: un día algo bajo no cambia el color, hace falta
+  que el día anterior también lo estuviera (como máximo 3 días antes). Mira la
+  tendencia de varios días.
 - Ámbar con una causa clara (alcohol, mal sueño, viaje) suele ser puntual.
 - Rojo dos o más días seguidos: prioriza sueño y descanso. Si además hay
   síntomas, consulta a un profesional sanitario.
@@ -400,7 +405,10 @@ values reflect associations in your own historical data, not causal claims.
 you feel dizzy or faint.
 
 **Green / Amber / Red:** your 60-day normal range is the mean ± 0.5 SD of
-ln(rMSSD). Green = PROCEED (train as planned). Amber = REDUCE (low
+ln(rMSSD). A low day on its own does not change the colour: Red needs two
+days in a row below mean − 1 SD, and Amber needs today below mean − 1 SD or two
+days in a row below the range (the summary still shows "Below normal range").
+Green = PROCEED (train as planned). Amber = REDUCE (low
 intensity). Red = REST. BUILDING = not enough days yet. Once calibrated (4+
 valid days), the 1–10 score is athlete-relative (`clamp(5.0 + 2.5 * z, 1, 10)`,
 so 5.0 = your 60-day mean) and is shared across the ring, glance, history, FIT

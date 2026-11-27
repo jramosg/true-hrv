@@ -260,6 +260,9 @@ def check_monkeyc_hygiene(en_ids):
     models_src = open(os.path.join(ROOT, "source/models/HrvModels.mc"), "r", encoding="utf-8").read()
     for sym in (
         "const MIN_7D_SAMPLES = 3;",
+        "const MAX_CONFIRM_GAP_DAYS = 3;",
+        "var confirmedSevere = severeToday && hasPrev && prevLn < status.severeLow;",
+        "var confirmedLow = lowToday && hasPrev && prevLn < status.swcLow;",
         "function isBaselineEligible(",
         "HrvModels.TAG_SICK",
         "HrvModels.TAG_INJURY",
@@ -963,6 +966,7 @@ class RefHrvCalc:
 SEC_PER_DAY = 86400
 MIN_7D_SAMPLES = 3
 MIN_CV_SAMPLES = 4
+MAX_CONFIRM_GAP_DAYS = 3
 MIN_ORTHO_REF_SAMPLES = 5
 TAG_ALCOHOL = 1
 TAG_TRAVEL = 2
@@ -1179,10 +1183,24 @@ def ref_baseline_evaluate(today_rec, history):
         status["range_pos"] = 0
 
     rhr_high = status["today_rhr"] > (status["rhr_mean60d"] + 1.5 * eff_rhr_sd)
+
+    # Two-day confirmation (mirrors BaselineEngine.evaluate)
+    prev_ln = 0.0
+    has_prev = False
+    if len(prior_valid) > 0:
+        last_prior = prior_valid[-1]
+        if today_rec["ts"] <= 0 or (today_rec["ts"] - last_prior["ts"]) <= (MAX_CONFIRM_GAP_DAYS * SEC_PER_DAY):
+            has_prev = True
+            prev_ln = last_prior["lnRmssd"]
+    low_today = status["today_ln"] < status["swc_low"]
+    severe_today = status["today_ln"] < status["severe_low"]
+    confirmed_severe = severe_today and has_prev and prev_ln < status["severe_low"]
+    confirmed_low = low_today and has_prev and prev_ln < status["swc_low"]
+
     is_sick = (today_rec["tags"] & TAG_SICK) != 0
     is_injured = (today_rec["tags"] & TAG_INJURY) != 0
 
-    if is_sick and (status["days_collected"] >= 4 and (status["today_ln"] < status["swc_low"] or rhr_high)):
+    if is_sick and (status["days_collected"] >= 4 and (low_today or rhr_high)):
         status["advice"] = "RED"
         status["reason"] = "SICK_FLAG"
         return status
@@ -1199,13 +1217,13 @@ def ref_baseline_evaluate(today_rec, history):
             status["reason"] = "BUILDING"
         return status
 
-    if status["today_ln"] < status["severe_low"] and status["days_collected"] >= 7:
+    if confirmed_severe and status["days_collected"] >= 7:
         status["advice"] = "RED"
         status["reason"] = "SEVERE_DROP"
-    elif status["count7"] >= MIN_7D_SAMPLES and status["baseline7d"] < status["swc_low"] and status["today_ln"] < status["swc_low"]:
+    elif status["count7"] >= MIN_7D_SAMPLES and status["baseline7d"] < status["swc_low"] and low_today:
         status["advice"] = "RED"
         status["reason"] = "TREND_DROP"
-    elif today_rec["ortho"] and today_rec["dHr"] >= 28.0 and status["today_ln"] < status["swc_low"]:
+    elif today_rec["ortho"] and today_rec["dHr"] >= 28.0 and low_today:
         status["advice"] = "RED"
         status["reason"] = "ORTHO_STRESS"
     elif is_sick:
@@ -1217,7 +1235,7 @@ def ref_baseline_evaluate(today_rec, history):
     elif status["count7"] >= MIN_7D_SAMPLES and status["baseline7d"] < status["swc_low"]:
         status["advice"] = "AMBER"
         status["reason"] = "TREND_DROP"
-    elif status["today_ln"] < status["swc_low"]:
+    elif severe_today or confirmed_low:
         status["advice"] = "AMBER"
         status["reason"] = "ACUTE_DROP"
     elif rhr_high:
@@ -1823,12 +1841,46 @@ def run_algorithm_tests():
     assert ref_baseline_advice(4.10, 50.0, priors_ln, priors_rhr) == "GREEN"
     assert ref_baseline_advice(4.10, 50.0, priors_ln, priors_rhr, sick=True) == "AMBER"
     assert ref_baseline_advice(4.10, 50.0, priors_ln, priors_rhr, injured=True) == "AMBER"
-    assert ref_baseline_advice(4.04, 50.0, priors_ln, priors_rhr) == "AMBER"  # < swcLow (~4.06)
-    assert ref_baseline_advice(3.95, 50.0, priors_ln[:5], priors_rhr[:5]) == "AMBER"  # < 7d cannot trigger single-day severeLow RED
-    assert ref_baseline_advice(3.95, 50.0, priors_ln, priors_rhr) == "RED"    # < severeLow (~4.02) with >= 7d
+    prior_low_prev = priors_ln[:-1] + [4.05]      # previous day also below swcLow (~4.06)
+    prior_severe_prev = priors_ln[:-1] + [3.97]   # previous day also below severeLow (~4.02)
+    assert ref_baseline_advice(4.04, 50.0, priors_ln, priors_rhr) == "GREEN"  # one mildly low day is not confirmed
+    assert ref_baseline_advice(4.04, 50.0, prior_low_prev, priors_rhr) == "AMBER"  # two low days in a row
+    assert ref_baseline_advice(3.95, 50.0, priors_ln[:5], priors_rhr[:5]) == "AMBER"  # < 7d cannot trigger severeLow RED
+    assert ref_baseline_advice(3.95, 50.0, priors_ln, priors_rhr) == "AMBER"  # strong drop on one day: amber until confirmed
+    assert ref_baseline_advice(3.95, 50.0, prior_severe_prev, priors_rhr) == "RED"  # < severeLow two days in a row, >= 7d
     assert ref_baseline_advice(4.04, 50.0, priors_ln, priors_rhr, sick=True) == "RED"
     assert ref_baseline_advice(4.10, 51.0, priors_ln, priors_rhr, ortho=True, delta_hr=26.0) == "AMBER"
+    assert ref_baseline_advice(4.04, 50.0, priors_ln, priors_rhr, ortho=True, delta_hr=28.0) == "RED"  # ortho rule is not confirmed
     ok("BaselineEngine Building/Green/Amber/Red, sick/injury floors, & Orthostatic rules verified")
+
+    # 4c. Two-day confirmation: a single low day only raises the advice when the previous eligible
+    # measurement (not older than MAX_CONFIRM_GAP_DAYS) was low too
+    t_c = 1_700_000_000
+    today_ts_c = t_c + 20 * SEC_PER_DAY
+
+    def conf_eval(today_ln, prev_ln, prev_gap_days, prev_tags=0):
+        hist = [
+            make_daily_record(f"2025-01-{i + 1:02d}", t_c + i * SEC_PER_DAY, ln, rhr=50.0)
+            for i, ln in enumerate(priors_ln[:-1])
+        ]
+        hist.append(make_daily_record("2025-01-19", today_ts_c - prev_gap_days * SEC_PER_DAY, prev_ln, rhr=50.0, tags=prev_tags))
+        return ref_baseline_evaluate(make_daily_record("2025-01-21", today_ts_c, today_ln, rhr=50.0), hist)
+
+    st = conf_eval(4.04, 4.12, 1)
+    assert st["advice"] == "GREEN" and st["range_pos"] == -1  # low is still shown, without alert
+    st = conf_eval(4.04, 4.05, 1)
+    assert st["advice"] == "AMBER" and st["reason"] == "ACUTE_DROP"
+    st = conf_eval(4.04, 4.05, MAX_CONFIRM_GAP_DAYS)
+    assert st["advice"] == "AMBER"  # exactly at the recency limit still confirms
+    st = conf_eval(4.04, 4.05, MAX_CONFIRM_GAP_DAYS + 1)
+    assert st["advice"] == "GREEN"  # a stale previous day does not confirm
+    st = conf_eval(4.04, 3.40, 1, prev_tags=TAG_SICK)
+    assert st["advice"] == "GREEN"  # a sick-tagged previous day is not eligible, so it cannot confirm
+    st = conf_eval(3.95, 4.12, 1)
+    assert st["advice"] == "AMBER" and st["reason"] == "ACUTE_DROP"  # strong single drop: amber, never red alone
+    st = conf_eval(3.95, 3.96, 1)
+    assert st["advice"] == "RED" and st["reason"] == "SEVERE_DROP"
+    ok("BaselineEngine two-day confirmation (single low day, recency limit, ineligible previous day, severe drop) verified")
 
     # 4b. BaselineEngine hardening: exclude Sick/Injury from baselines & enforce MIN_7D_SAMPLES = 3
     t_today = 1_700_000_000 + 30 * SEC_PER_DAY
@@ -1853,7 +1905,7 @@ def run_algorithm_tests():
     assert st_contam["days_collected"] == st_clean["days_collected"]
     assert st_contam["count7"] == st_clean["count7"]
 
-    # (b) count7 < 3 disables trend rules while acute drop still flags AMBER
+    # (b) count7 < 3 disables trend rules; a low day alone is only flagged when confirmed by a recent low day
     old_history = [
         make_daily_record(f"2025-01-{i + 1:02d}", t_today - (20 - i) * SEC_PER_DAY, ln, rhr=50.0)
         for i, ln in enumerate(priors_ln)
@@ -1863,7 +1915,8 @@ def run_algorithm_tests():
     st_c1 = ref_baseline_evaluate(today_acute, old_history)
     assert st_c1["count7"] == 1
     assert st_c1["baseline7d"] < st_c1["swc_low"]
-    assert st_c1["advice"] == "AMBER" and st_c1["reason"] == "ACUTE_DROP"
+    # the previous eligible day is 11 days old, so it cannot confirm today's drop: no alert, trend rules disabled
+    assert st_c1["advice"] == "GREEN" and st_c1["reason"] == "NORMAL" and st_c1["range_pos"] == -1
 
     # count7 == 2 (1 recent low day + today acute drop): still AMBER/ACUTE_DROP, not RED/TREND_DROP
     hist_c2 = old_history + [make_daily_record("2025-01-29", t_today - 2 * SEC_PER_DAY, 4.03, rhr=50.0)]
@@ -1879,11 +1932,16 @@ def run_algorithm_tests():
     assert st_c2_green["baseline7d"] < st_c2_green["swc_low"]
     assert st_c2_green["advice"] == "GREEN" and st_c2_green["reason"] == "NORMAL"
 
-    # count7 == 0 (all prior > 7d old, today poor quality with acute drop): no div-by-0, falls through to AMBER/ACUTE_DROP
+    # count7 == 0 (all prior > 7d old, today poor quality): no div-by-0; an unconfirmed mild drop stays GREEN,
+    # a strong drop (below severeLow) is AMBER even without confirmation
     today_poor_acute = make_daily_record("2025-01-31", t_today, 4.04, rhr=50.0, art_pct=15.0)
     st_c0 = ref_baseline_evaluate(today_poor_acute, old_history)
     assert st_c0["count7"] == 0
-    assert st_c0["advice"] == "AMBER" and st_c0["reason"] == "ACUTE_DROP"
+    assert st_c0["advice"] == "GREEN" and st_c0["reason"] == "NORMAL"
+    today_poor_severe = make_daily_record("2025-01-31", t_today, 3.90, rhr=50.0, art_pct=15.0)
+    st_c0s = ref_baseline_evaluate(today_poor_severe, old_history)
+    assert st_c0s["count7"] == 0
+    assert st_c0s["advice"] == "AMBER" and st_c0s["reason"] == "ACUTE_DROP"
 
     # (c) count7 >= 3 preserves old RED/TREND_DROP and AMBER/TREND_DROP behaviour
     hist_c3 = old_history + [
@@ -2006,7 +2064,8 @@ def run_algorithm_tests():
 
     # (c) rangePos transitions at exact SWC edges (flat_hist: mean=4.00, eff_sd=0.08 -> swc_low=3.96, swc_high=4.04)
     st_below = ref_baseline_evaluate(make_daily_record("2025-01-31", t_today, 3.9599, rhr=50.0), flat_hist)
-    assert st_below["range_pos"] == -1 and st_below["advice"] == "AMBER" and st_below["reason"] == "ACUTE_DROP"
+    # below the range but not confirmed by the previous day: shown as below range, no alert
+    assert st_below["range_pos"] == -1 and st_below["advice"] == "GREEN" and st_below["reason"] == "NORMAL"
 
     st_at_low = ref_baseline_evaluate(make_daily_record("2025-01-31", t_today, 3.96, rhr=50.0), flat_hist)
     assert st_at_low["range_pos"] == 0 and st_at_low["advice"] == "GREEN" and st_at_low["reason"] == "NORMAL"

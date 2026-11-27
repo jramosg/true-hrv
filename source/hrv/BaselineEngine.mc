@@ -5,6 +5,8 @@ module BaselineEngine {
     const SEC_PER_DAY = 86400;
     const MIN_7D_SAMPLES = 3;
     const MIN_CV_SAMPLES = 4;
+    // A single low day is only confirmed by a previous eligible measurement not older than this
+    const MAX_CONFIRM_GAP_DAYS = 3;
     const MIN_ORTHO_REF_SAMPLES = 5;
 
     function clampFloat(val as Float, minVal as Float, maxVal as Float) as Float {
@@ -164,11 +166,27 @@ module BaselineEngine {
         }
 
         var rhrHigh = status.todayRhr > (status.rhrMean60d + 1.5f * effRhrSd);
+
+        // Two-day confirmation: a drop on one day alone is mostly day-to-day noise, so it only raises the
+        // advice if the previous eligible measurement (at most MAX_CONFIRM_GAP_DAYS old) was low as well.
+        var prevLn = 0.0f;
+        var hasPrev = false;
+        if (priorValid.size() > 0) {
+            var lastPrior = priorValid[priorValid.size() - 1];
+            if (todayRecord.ts <= 0 || (todayRecord.ts - lastPrior.ts) <= (MAX_CONFIRM_GAP_DAYS * SEC_PER_DAY)) {
+                hasPrev = true;
+                prevLn = lastPrior.lnRmssd;
+            }
+        }
+        var lowToday = status.todayLn < status.swcLow;
+        var severeToday = status.todayLn < status.severeLow;
+        var confirmedSevere = severeToday && hasPrev && prevLn < status.severeLow;
+        var confirmedLow = lowToday && hasPrev && prevLn < status.swcLow;
         var isSick = (todayRecord.tags & HrvModels.TAG_SICK) != 0;
         var isInjured = (todayRecord.tags & HrvModels.TAG_INJURY) != 0;
 
         // Safety-first override even during initial calibration
-        if (isSick && (status.daysCollected >= 4 && (status.todayLn < status.swcLow || rhrHigh))) {
+        if (isSick && (status.daysCollected >= 4 && (lowToday || rhrHigh))) {
             status.adviceCode = HrvModels.ADVICE_RED;
             status.reasonCode = HrvModels.REASON_SICK_FLAG;
             return status;
@@ -188,13 +206,13 @@ module BaselineEngine {
             return status;
         }
 
-        if (status.todayLn < status.severeLow && status.daysCollected >= 7) {
+        if (confirmedSevere && status.daysCollected >= 7) {
             status.adviceCode = HrvModels.ADVICE_RED;
             status.reasonCode = HrvModels.REASON_SEVERE_DROP;
-        } else if (status.count7 >= MIN_7D_SAMPLES && status.baseline7d < status.swcLow && status.todayLn < status.swcLow) {
+        } else if (status.count7 >= MIN_7D_SAMPLES && status.baseline7d < status.swcLow && lowToday) {
             status.adviceCode = HrvModels.ADVICE_RED;
             status.reasonCode = HrvModels.REASON_TREND_DROP;
-        } else if (todayRecord.ortho && todayRecord.dHr >= 28.0f && status.todayLn < status.swcLow) {
+        } else if (todayRecord.ortho && todayRecord.dHr >= 28.0f && lowToday) {
             status.adviceCode = HrvModels.ADVICE_RED;
             status.reasonCode = HrvModels.REASON_ORTHO_STRESS;
         } else if (isSick) {
@@ -206,7 +224,7 @@ module BaselineEngine {
         } else if (status.count7 >= MIN_7D_SAMPLES && status.baseline7d < status.swcLow) {
             status.adviceCode = HrvModels.ADVICE_AMBER;
             status.reasonCode = HrvModels.REASON_TREND_DROP;
-        } else if (status.todayLn < status.swcLow) {
+        } else if (severeToday || confirmedLow) {
             status.adviceCode = HrvModels.ADVICE_AMBER;
             status.reasonCode = HrvModels.REASON_ACUTE_DROP;
         } else if (rhrHigh) {

@@ -1,0 +1,9 @@
+H0: stationary athlete, 200 days per trial, 200 trials per setting; days 31+ counted
+
+ sd_ln   phi  skip |  GREEN%  AMBER%   RED% | top non-green reasons
+  0.08   0.0   0.0 |    70.8    23.2    6.0 | ACUTE_DROP 14.7%, TREND_DROP 6.8%, ELEVATED_RHR 5.6%, SEVERE_DROP 2.1%
+  0.12   0.0   0.0 |    69.4    23.9    6.7 | ACUTE_DROP 15.2%, TREND_DROP 7.4%, ELEVATED_RHR 5.5%, SEVERE_DROP 2.4%
+  0.12   0.3   0.0 |    65.5    23.7   10.9 | ACUTE_DROP 12.6%, TREND_DROP 12.1%, ELEVATED_RHR 5.2%, SEVERE_DROP 4.7%
+  0.12   0.5   0.0 |    62.2    23.6   14.2 | TREND_DROP 15.4%, ACUTE_DROP 10.5%, SEVERE_DROP 6.8%, ELEVATED_RHR 5.1%
+  0.18   0.3   0.0 |    65.5    23.7   10.9 | ACUTE_DROP 12.6%, TREND_DROP 12.1%, ELEVATED_RHR 5.2%, SEVERE_DROP 4.7%
+  0.12   0.3   0.3 |    65.5    23.4   11.0 | TREND_DROP 12.9%, ACUTE_DROP 12.3%, ELEVATED_RHR 5.2%, SEVERE_DROP 4.1%
