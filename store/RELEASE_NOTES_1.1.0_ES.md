@@ -20,3 +20,6 @@ Novedades de la 1.1.0
   restaurar. Las subidas de versiones anteriores suelen carecer de la marca y no se restauran.
 - Los comentarios de Intervals.icu ahora siempre empiezan con la marca
   TrueHRV.
+- Borra lecturas desde la pantalla de historial: START o un toque borra la
+  lectura seleccionada y MENU borra todas, siempre con confirmación. Solo se
+  eliminan del reloj.

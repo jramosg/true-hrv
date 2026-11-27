@@ -162,6 +162,9 @@ describe compatibility.
 - Restore from Intervals.icu from the watch menu. Only days uploaded by
   v1.1.0 or later carry the TrueHRV marker and can be restored. Uploads from earlier versions usually lack the marker and are not restored.
 - Intervals.icu comments now always start with the TrueHRV marker.
+- Delete readings from the History screen: START or a tap deletes the
+  selected reading and MENU deletes all, always after a confirmation. They
+  are removed from the watch only.
 
 ## Keywords / tags
 
