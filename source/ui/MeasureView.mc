@@ -56,7 +56,7 @@ class MeasureView extends WatchUi.View {
     }
 
     public function onShow() as Void {
-        if (!_started) {
+        if (!_started && !_completed) {
             _started = true;
             _sensorMgr.start(AppConfig.getSensorMode());
             var t = new Timer.Timer();
@@ -66,7 +66,9 @@ class MeasureView extends WatchUi.View {
     }
 
     public function onHide() as Void {
-        if (!_completed) {
+        if (!_completed && (_state == STATE_SEARCHING || _state == STATE_ERROR_NO_RR || (_state == STATE_WARMUP && _liveRr <= 0.0f))) {
+            _state = STATE_SEARCHING;
+            _phaseElapsed = 0;
             stopHardware(true);
         }
     }
@@ -93,6 +95,7 @@ class MeasureView extends WatchUi.View {
     }
 
     private function stopHardware(discardFit as Boolean) as Void {
+        _started = false;
         var t = _timer;
         if (t != null) {
             t.stop();
@@ -193,6 +196,9 @@ class MeasureView extends WatchUi.View {
 
         if (_state == STATE_SEARCHING) {
             _searchTicks += 1;
+            if (_searchTicks % 12 == 0) {
+                _sensorMgr.ensureSearching(AppConfig.getSensorMode());
+            }
         } else if (_state == STATE_WARMUP) {
             _phaseElapsed += 1;
             if (_phaseElapsed >= _warmupSec) {

@@ -47,7 +47,12 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
                         }
                     ]
                 };
-                BluetoothLowEnergy.registerProfile(profile);
+                try {
+                    BluetoothLowEnergy.registerProfile(profile);
+                } catch (regEx) {
+                    _profileRegistered = true;
+                    beginScan();
+                }
             } else {
                 beginScan();
             }
@@ -56,6 +61,10 @@ class BleHrmReceiver extends BluetoothLowEnergy.BleDelegate {
             _running = false;
             return false;
         }
+    }
+
+    public function isRunning() as Boolean {
+        return _running;
     }
 
     public function stop() as Void {

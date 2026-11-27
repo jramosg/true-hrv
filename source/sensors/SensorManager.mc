@@ -45,6 +45,41 @@ class SensorManager {
         notifyStatus();
     }
 
+    public function ensureSearching(mode as Number) as Void {
+        if (!_running || _lockedSource.length() > 0) {
+            return;
+        }
+        var useAnt = (mode == HrvModels.SENSOR_AUTO || mode == HrvModels.SENSOR_ANT);
+        var useBle = (mode == HrvModels.SENSOR_AUTO || mode == HrvModels.SENSOR_BLE);
+
+        if (useAnt) {
+            var a = _ant;
+            if (a == null || !a.isRunning()) {
+                if (a != null) {
+                    a.stop();
+                    _ant = null;
+                }
+                var ant = new AntHrmReceiver(self);
+                if (ant.start(AppConfig.getPreferredAntId())) {
+                    _ant = ant;
+                }
+            }
+        }
+        if (useBle) {
+            var b = _ble;
+            if (b == null || !b.isRunning()) {
+                if (b != null) {
+                    b.stop();
+                    _ble = null;
+                }
+                var ble = new BleHrmReceiver(self);
+                if (ble.start(AppConfig.getPreferredBleName())) {
+                    _ble = ble;
+                }
+            }
+        }
+    }
+
     public function stop() as Void {
         _running = false;
         _status = STATUS_IDLE;

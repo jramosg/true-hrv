@@ -46,11 +46,19 @@ class AntHrmReceiver {
             _connected = false;
             _deviceId = preferredDeviceId;
             _running = ch.open();
-            return _running;
+            if (!_running) {
+                stop();
+                return false;
+            }
+            return true;
         } catch (ex) {
-            _running = false;
+            stop();
             return false;
         }
+    }
+
+    public function isRunning() as Boolean {
+        return _running;
     }
 
     public function stop() as Void {
@@ -99,8 +107,11 @@ class AntHrmReceiver {
                     var ch = _channel;
                     if (ch != null && _running) {
                         try {
-                            ch.open();
+                            if (!ch.open()) {
+                                _running = false;
+                            }
                         } catch (ex) {
+                            _running = false;
                         }
                     }
                 }
