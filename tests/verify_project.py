@@ -854,6 +854,50 @@ def check_low_memory_history_cap():
     ok("Low-memory history cap static invariants (maxRecords, raw trim, single load per action) verified")
 
 
+def check_low_memory_ui_behaviour():
+    """Static invariants of the UI rules that depend on the record cap (128 KB-class watches)."""
+    read = lambda rel: open(os.path.join(ROOT, rel), "r", encoding="utf-8").read()
+    trends_del = read("source/ui/TrendsDelegate.mc")
+    trends = read("source/ui/TrendsView.mc")
+    home = read("source/ui/HomeView.mc")
+    en_map = {el.attrib["id"]: (el.text or "") for el in ET.parse(os.path.join(ROOT, "resources/strings/strings.xml")).getroot().findall(".//string")}
+    es_map = {el.attrib["id"]: (el.text or "") for el in ET.parse(os.path.join(ROOT, "resources-spa/strings/strings.xml")).getroot().findall(".//string")}
+
+    # Insights can never fill on watches that keep fewer records than it needs: TrendsDelegate must not open it.
+    guard = "HistoryStore.maxRecords() < (InsightsEngine.MIN_TAGGED + InsightsEngine.MIN_UNTAGGED)"
+    opener = mc_function_body(trends_del, "openInsights") or ""
+    if guard not in opener or "return;" not in opener or not (0 <= opener.find(guard) < opener.find("new InsightsView()")):
+        fail("TrendsDelegate.openInsights must return before creating InsightsView when maxRecords() < MIN_TAGGED + MIN_UNTAGGED")
+    for fn in ("onSelect", "onTap"):
+        if "openInsights()" not in (mc_function_body(trends_del, fn) or ""):
+            fail(f"TrendsDelegate.{fn} must still route through openInsights() (navigation unchanged)")
+    for fn, target in (("onPreviousPage", "new HomeView()"), ("onNextPage", "new HistoryView()"), ("onBack", "new HomeView()")):
+        if target not in (mc_function_body(trends_del, fn) or ""):
+            fail(f"TrendsDelegate.{fn} navigation changed (expected {target})")
+
+    # Home consistency line: last 7 days out of 7 when fewer than 14 records are kept; amber rule untouched.
+    h_upd = mc_function_body(home, "onUpdate") or ""
+    for sym in (
+        "HistoryStore.maxRecords() < InsightsEngine.CONSISTENCY_WINDOW_DAYS",
+        "consistency.days7",
+        "consistency.days14",
+        "InsightsEngine.CONSISTENCY_RECENT_DAYS",
+        "InsightsEngine.CONSISTENCY_WINDOW_DAYS",
+        "consistency.isLowConsistency ? Theme.AMBER : Theme.MUTED",
+    ):
+        if sym not in h_upd:
+            fail(f"HomeView.onUpdate consistency line missing: {sym}")
+
+    # Trends title counts the plotted points through a translated placeholder string.
+    t_upd = mc_function_body(trends, "onUpdate") or ""
+    if "Lang.format(" not in t_upd or "Rez.Strings.TrendsTitle" not in t_upd or "[shown]" not in t_upd or "var shown = recent.size();" not in t_upd:
+        fail("TrendsView.onUpdate must build its title from the plotted points with Lang.format(TrendsTitle, [shown])")
+    for name, m in (("EN", en_map), ("ES", es_map)):
+        if m.get("TrendsTitle", "").count("$1$") != 1:
+            fail(f"{name} TrendsTitle must contain exactly one $1$ placeholder (got {m.get('TrendsTitle')!r})")
+    ok("Low-memory UI rules (Insights not opened, 7/7 consistency, plotted-point Trends title) static checks passed")
+
+
 def ref_ant_parse_stream(packets):
     """Mirrors AntHrmReceiver.handleBroadcast (with signed-byte & 0xFF masking)"""
     last_count = None
@@ -1937,6 +1981,66 @@ def run_low_memory_cap_tests():
     ok("mergeImportedRecords trimming uses maxRecords() (small: newest N only; large: unchanged)")
 
 
+def ref_consistency_label(days14, days7, max_records, window=14, recent=7):
+    """Mirror of the HomeView consistency text: (count, window) shown as 'count/window days'."""
+    short_win = max_records < window
+    return (days7 if short_win else days14), (recent if short_win else window)
+
+
+def ref_trends_title_count(n_history, max_records):
+    """Mirror of TrendsView title count: recentOf(all, 14) plotted points, or the most the device can plot when none/one."""
+    n_recent = min(n_history, 14)
+    return n_recent if n_recent >= 2 else (max_records if max_records < 14 else 14)
+
+
+def ref_insights_openable(max_records, min_tagged, min_untagged):
+    """Mirror of TrendsDelegate.openInsights guard."""
+    return not (max_records < (min_tagged + min_untagged))
+
+
+def run_low_memory_ui_tests():
+    eng = open(os.path.join(ROOT, "source/hrv/InsightsEngine.mc"), "r", encoding="utf-8").read()
+    min_tagged = int(re.search(r"const MIN_TAGGED = (\d+);", eng).group(1))
+    min_untagged = int(re.search(r"const MIN_UNTAGGED = (\d+);", eng).group(1))
+    hist = open(os.path.join(ROOT, "source/storage/HistoryStore.mc"), "r", encoding="utf-8").read()
+    low_cap = int(re.search(r"const LOW_MEMORY_MAX_RECORDS = (\d+);", hist).group(1))
+    caps = {"128 KB class": ref_max_records(126784, low_cap=low_cap), "fenix7pro": ref_max_records(781880, low_cap=low_cap)}
+
+    # Insights: the 7-record watches can never reach 13 records, every other watch can
+    assert not ref_insights_openable(caps["128 KB class"], min_tagged, min_untagged)
+    assert ref_insights_openable(caps["fenix7pro"], min_tagged, min_untagged)
+    assert ref_insights_openable(min_tagged + min_untagged, min_tagged, min_untagged)
+    assert not ref_insights_openable(min_tagged + min_untagged - 1, min_tagged, min_untagged)
+
+    # Consistency label: x/7 on the small watches (never above 7), x/14 elsewhere; amber rule unchanged
+    today = "2026-03-12"
+    for cap in (caps["128 KB class"], caps["fenix7pro"]):
+        history = [make_daily_record(f"2026-03-{d:02d}", ref_date_to_ts(f"2026-03-{d:02d}"), 4.0) for d in range(12 - min(cap, 14) + 1, 13)]
+        history = history[-cap:]
+        cons = ref_compute_consistency(history, today)
+        shown, window = ref_consistency_label(cons["days14"], cons["days7"], cap)
+        if cap < 14:
+            assert window == 7 and shown == cons["days7"] and shown <= 7, (cap, shown, window)
+        else:
+            assert window == 14 and shown == cons["days14"]
+        assert cons["isLowConsistency"] == (cons["days7"] < 5)
+    assert ref_consistency_label(7, 7, 7) == (7, 7) and ref_consistency_label(11, 4, 75) == (11, 14)
+    cons4 = ref_compute_consistency([make_daily_record(f"2026-03-{d:02d}", 0, 4.0) for d in (6, 8, 10, 12)], today)
+    assert ref_consistency_label(cons4["days14"], cons4["days7"], low_cap) == (4, 7) and cons4["isLowConsistency"] is True
+
+    # Trends title: the number of plotted points (7 on the small watches once full, up to 14 elsewhere)
+    assert ref_trends_title_count(7, caps["128 KB class"]) == 7
+    assert ref_trends_title_count(14, caps["fenix7pro"]) == 14 and ref_trends_title_count(30, caps["fenix7pro"]) == 14
+    assert ref_trends_title_count(5, caps["fenix7pro"]) == 5
+    assert ref_trends_title_count(0, caps["128 KB class"]) == low_cap and ref_trends_title_count(1, caps["fenix7pro"]) == 14
+    en_root = ET.parse(os.path.join(ROOT, "resources/strings/strings.xml")).getroot()
+    es_root = ET.parse(os.path.join(ROOT, "resources-spa/strings/strings.xml")).getroot()
+    en_t = {el.attrib["id"]: (el.text or "") for el in en_root.findall(".//string")}["TrendsTitle"]
+    es_t = {el.attrib["id"]: (el.text or "") for el in es_root.findall(".//string")}["TrendsTitle"]
+    assert en_t.replace("$1$", "7") == "7d HRV Trend" and es_t.replace("$1$", "7") == "Tendencia 7d"
+    ok("Insights guard, 7/7 consistency label and plotted-point Trends title mirrors verified (cap 7 and 75)")
+
+
 def run_algorithm_tests():
     # 1. ANT+ rollover across 65535 -> 0 + duplicate frame + Page 4 recovery + gap
     t0 = 65000
@@ -2806,7 +2910,9 @@ if __name__ == "__main__":
     check_fit_save_at_measurement_end()
     check_insights_and_consistency()
     check_low_memory_history_cap()
+    check_low_memory_ui_behaviour()
     run_low_memory_cap_tests()
+    run_low_memory_ui_tests()
     run_algorithm_tests()
 
     if ERRORS:

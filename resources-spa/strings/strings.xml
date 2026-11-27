@@ -60,42 +60,42 @@
         <string id="AdviceGreenTitle">ENTRENA</string>
         <string id="AdviceAmberTitle">SUAVE</string>
         <string id="AdviceRedTitle">DESCANSA</string>
-        <string id="AdviceBuildingDesc">Faltan días para baseline (4+)</string>
-        <string id="AdviceGreenDesc">Entrena según lo previsto</string>
-        <string id="AdviceAmberDesc">Reduce intensidad hoy</string>
-        <string id="AdviceRedDesc">Prioriza descanso y recup.</string>
+        <string id="AdviceBuildingDesc">Faltan 4+ días</string>
+        <string id="AdviceGreenDesc">Entrena según plan</string>
+        <string id="AdviceAmberDesc">Baja la intensidad</string>
+        <string id="AdviceRedDesc">Prioriza el descanso</string>
 
         <!-- Signal Quality -->
         <string id="QualityGood">Buena</string>
-        <string id="QualityFair">Aceptable</string>
+        <string id="QualityFair">Regular</string>
         <string id="QualityPoor">Pobre</string>
 
         <!-- Glance & Home -->
         <string id="GlanceReady">Listo para medir</string>
-        <string id="ProtoMorningShort">MATUTINO</string>
+        <string id="ProtoMorningShort">MATINAL</string>
         <string id="ProtoOrthoShort">ORTOST.</string>
         <string id="HomeStartCue">START: Medir</string>
         <string id="HomeNoData">Sin mediciones</string>
-        <string id="HomeNoDataSub">Ponte banda pecho y pulsa START</string>
+        <string id="HomeNoDataSub">Con la banda, pulsa START</string>
         <string id="HomeBaselineLabel">Base 7d</string>
         <string id="HomeNormalRange">Normal</string>
         <string id="HomeDaysLabel">días</string>
 
         <!-- Measure -->
         <string id="MeasureSearching">Buscando Banda</string>
-        <string id="MeasureSearchingHint">Polar H10 / HRM (Sin óptico)</string>
+        <string id="MeasureSearchingHint">Usa banda de pecho (H10)</string>
         <string id="MeasureWarmup">Estabilizando</string>
-        <string id="MeasureHoldStill">Respira suave, sin moverte</string>
+        <string id="MeasureHoldStill">Respira normal, quieto</string>
         <string id="MeasureRecording">Midiendo HRV</string>
         <string id="MeasureSupine">Fase Tumbado</string>
-        <string id="MeasureStandUp">LEVÁNTATE AHORA</string>
+        <string id="MeasureStandUp">LEVÁNTATE YA</string>
         <string id="MeasureStandPrompt">De pie, quieto y relajado</string>
         <string id="MeasureStanding">Fase De Pie</string>
         <string id="MeasureInhale">Inhala</string>
         <string id="MeasureExhale">Exhala</string>
         <string id="MeasureErrNoRrTitle">¡Sin datos RR!</string>
-        <string id="MeasureErrNoRrDesc">Sensor solo envía BPM (ej. COROS)</string>
-        <string id="MeasureCancelConfirm">Pulsa BACK otra vez para salir</string>
+        <string id="MeasureErrNoRrDesc">Solo envía BPM (ej. COROS)</string>
+        <string id="MeasureCancelConfirm">BACK otra vez: salir</string>
         <string id="MeasureBeats">lat</string>
         <string id="MeasureArtifacts">art</string>
 
@@ -109,14 +109,14 @@
         <string id="PoorSignalAction">Repite la medición</string>
 
         <!-- Questionnaire -->
-        <string id="QuestTitle">Cuestionario</string>
+        <string id="QuestTitle">Chequeo</string>
         <string id="QuestSleep">Calidad del Sueño</string>
         <string id="QuestFatigue">Fatiga</string>
         <string id="QuestSoreness">Dolor Muscular</string>
         <string id="QuestStress">Estrés Diario</string>
         <string id="QuestCondition">Estado Físico</string>
-        <string id="QuestTagsTitle">Factores de Hoy</string>
-        <string id="QuestHint">UP/DN cambia • SELECT sigue</string>
+        <string id="QuestTagsTitle">Factores hoy</string>
+        <string id="QuestHint">UP/DN • SELECT sigue</string>
         <string id="QuestSkip">BACK saltar</string>
         <string id="ScaleVeryLow">Muy Bajo</string>
         <string id="ScaleLow">Bajo</string>
@@ -140,7 +140,7 @@
 
         <!-- Summary -->
         <string id="SummaryTitle">Resumen Matutino</string>
-        <string id="SummaryDetailsTitle">Detalles Sesión</string>
+        <string id="SummaryDetailsTitle">Detalles</string>
         <string id="SummaryLnRmssd">ln(rMSSD)</string>
         <string id="SummaryBaseline7d">Baseline 7d</string>
         <string id="SummaryNormal60d">Rango 60d</string>
@@ -151,10 +151,10 @@
         <string id="SummarySensor">Sensor</string>
         <string id="SummaryFitSaved">FIT: Guardado</string>
         <string id="SummaryFitOff">FIT: No</string>
-        <string id="SummarySynced">Intervals: OK</string>
-        <string id="SummaryNotSynced">Intervals: Off</string>
-        <string id="SummarySyncPending">Intervals: Pend.</string>
-        <string id="SummaryOrthoTitle">Test Ortostático</string>
+        <string id="SummarySynced">Sync: OK</string>
+        <string id="SummaryNotSynced">Sync: Off</string>
+        <string id="SummarySyncPending">Sync: Pend.</string>
+        <string id="SummaryOrthoTitle">Ortostático</string>
         <string id="SummarySupine">Tumbado</string>
         <string id="SummaryStanding">De Pie</string>
         <string id="SummaryPeakHr">Pico FC</string>
@@ -173,14 +173,14 @@
         <string id="SummaryOrthoVsAvg">vs tu media</string>
 
         <!-- Trends, Insights & History -->
-        <string id="TrendsTitle">Tendencia 14d</string>
+        <string id="TrendsTitle">Tendencia $1$d</string>
         <string id="TrendsNoData">Mide 2+ días para gráficas</string>
         <string id="TrendsBase7d">7d</string>
         <string id="TrendsRange">Norm</string>
         <string id="InsightsTitle">Tus etiquetas</string>
         <string id="InsightsSubtitle">Cambio típico con etiqueta</string>
         <string id="InsightsLowSample">* muestra baja (&lt;6d)</string>
-        <string id="InsightsAssocNote">Asociación en tus datos</string>
+        <string id="InsightsAssocNote">Solo asociaciones</string>
         <string id="InsightsEmpty1">Etiqueta tus mañanas</string>
         <string id="InsightsEmpty2">para ver qué mueve tu HRV</string>
         <string id="InsightsEmptyHint">3+ días con y 10+ sin etiqueta</string>

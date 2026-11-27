@@ -55,8 +55,11 @@ class HistoryView extends WatchUi.View {
             return;
         }
 
-        var leftX = (w * 0.14f).toNumber();
-        var rightX = (w * 0.86f).toNumber();
+        // The 454 px AMOLED watches get the widest rows (the text is larger there).
+        var wide = (minDim >= 400);
+        var leftX = (w * (wide ? 0.10f : 0.12f)).toNumber();
+        var rightX = (w * (wide ? 0.90f : 0.88f)).toNumber();
+        var dotR = minDim / 60;
         var y = (h * 0.30f).toNumber();
         var rowStep = (h * 0.145f).toNumber();
 
@@ -68,9 +71,9 @@ class HistoryView extends WatchUi.View {
             var rec = all[revIdx];
             var dotColor = Theme.adviceColor(rec.advice);
             dc.setColor(Theme.adviceHalo(rec.advice), Graphics.COLOR_TRANSPARENT);
-            dc.fillCircle(leftX + 3, y, 7);
+            dc.fillCircle(leftX + 3, y, dotR + 3);
             dc.setColor(dotColor, Graphics.COLOR_TRANSPARENT);
-            dc.fillCircle(leftX + 3, y, 4);
+            dc.fillCircle(leftX + 3, y, dotR);
 
             var shortDate = rec.date;
             if (rec.date.length() >= 10) {
@@ -79,13 +82,13 @@ class HistoryView extends WatchUi.View {
             }
             var leftTxt = shortDate;
             if (rec.ortho) { leftTxt += " O"; }
-            if (rec.tags != 0) { leftTxt += " #"; }
+            if (rec.tags != 0) { leftTxt += rec.ortho ? "#" : " #"; }
 
             dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
             dc.drawText(leftX + 16, y, Graphics.FONT_XTINY, leftTxt,
                 Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
 
-            var rightTxt = rec.rmssd.format("%.0f") + "ms  " + rec.rhr.format("%.0f") + "bpm";
+            var rightTxt = rec.rmssd.format("%.0f") + "ms " + rec.rhr.format("%.0f") + "bpm";
             if (rec.synced) { rightTxt += " *"; }
             dc.setColor(Theme.TEXT, Graphics.COLOR_TRANSPARENT);
             dc.drawText(rightX, y, Graphics.FONT_XTINY, rightTxt,

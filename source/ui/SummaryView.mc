@@ -91,10 +91,13 @@ class SummaryView extends WatchUi.View {
 
         var calibrated = (_status.daysCollected >= 4);
 
-        dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * (calibrated ? 0.14f : 0.15f)).toNumber(), Graphics.FONT_XTINY,
-            WatchUi.loadResource(Rez.Strings.SummaryTitle) as String,
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        // The 454 px AMOLED watches have no room for the title inside the ring.
+        if (minDim < 400) {
+            dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(cx, (h * (calibrated ? 0.14f : 0.15f)).toNumber(), Graphics.FONT_XTINY,
+                WatchUi.loadResource(Rez.Strings.SummaryTitle) as String,
+                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        }
 
         dc.setColor(advColor, Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx, (h * (calibrated ? 0.23f : 0.25f)).toNumber(), Graphics.FONT_SMALL,
@@ -183,8 +186,16 @@ class SummaryView extends WatchUi.View {
         else if (_syncState == 3) { syncTxt = WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String; }
 
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.80f).toNumber(), Graphics.FONT_XTINY, fitTxt + "  •  " + syncTxt,
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        if (minDim >= 400) {
+            // Two lines: the 454 px AMOLED watches cannot fit both on one chord.
+            dc.drawText(cx, (h * 0.77f).toNumber(), Graphics.FONT_XTINY, fitTxt,
+                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            dc.drawText(cx, (h * 0.84f).toNumber(), Graphics.FONT_XTINY, syncTxt,
+                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        } else {
+            dc.drawText(cx, (h * 0.80f).toNumber(), Graphics.FONT_XTINY, fitTxt + " • " + syncTxt,
+                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        }
     }
 
     private function drawContextPage(dc as Graphics.Dc, w as Number, h as Number, cx as Number, cy as Number, minDim as Number) as Void {
@@ -238,8 +249,9 @@ class SummaryView extends WatchUi.View {
         dc.drawText(cx, (h * (hasOrthoRef ? 0.14f : 0.15f)).toNumber(), Graphics.FONT_SMALL, WatchUi.loadResource(Rez.Strings.SummaryOrthoTitle) as String,
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
-        var leftX = (w * 0.14f).toNumber();
-        var rightX = (w * 0.86f).toNumber();
+        var wide = (minDim >= 400);
+        var leftX = (w * (wide ? 0.10f : 0.14f)).toNumber();
+        var rightX = (w * (wide ? 0.90f : 0.86f)).toNumber();
         var y = (h * (hasOrthoRef ? 0.25f : 0.28f)).toNumber();
         var step = (h * (hasOrthoRef ? 0.096f : 0.112f)).toNumber();
 
@@ -286,13 +298,13 @@ class SummaryView extends WatchUi.View {
     }
 
     private function drawPageDots(dc as Graphics.Dc, cx as Number, h as Number, minDim as Number) as Void {
-        var dotR = minDim / 95;
+        var dotR = minDim / 70;
         if (dotR < 3) { dotR = 3; }
         var spacing = dotR * 4;
         var startX = cx - (((_totalPages - 1) * spacing) / 2);
         var y = (h * 0.90f).toNumber();
         for (var i = 0; i < _totalPages; i++) {
-            dc.setColor((i == _page) ? Theme.TEXT : Theme.TRACK, Graphics.COLOR_TRANSPARENT);
+            dc.setColor((i == _page) ? Theme.TEXT : Theme.BORDER, Graphics.COLOR_TRANSPARENT);
             dc.fillCircle(startX + i * spacing, y, dotR);
         }
     }
