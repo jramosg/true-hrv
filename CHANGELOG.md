@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-11-27
+
 ### Added
 - **Direct External RR Sensor Acquisition (No Wrist OHR Fallback):**
   - `AntHrmReceiver`: Direct `Toybox.Ant.GenericChannel` HRM (`deviceType 120`) decoding 1/1024s beat timestamps, 16-bit rollover, Page 4 missed-beat recovery, and gap flagging.

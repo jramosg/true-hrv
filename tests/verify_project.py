@@ -196,7 +196,46 @@ def check_xml_and_resources():
             fail(f"Missing or empty documentation file: {rel_doc}")
     ok("Privacy Policy, GitHub Pages, User Guide, and EN/ES Store listings present")
 
+    check_release_metadata(parsed.get("manifest.xml"))
+
     return en_ids
+
+
+def check_release_metadata(manifest_root):
+    """The manifest app version must match every place that declares it."""
+    if manifest_root is None:
+        return
+    app = manifest_root.find("{http://www.garmin.com/xml/connectiq}application")
+    version = app.attrib.get("version") if app is not None else None
+    if not version:
+        fail("manifest.xml: iq:application has no version attribute")
+        return
+    expected = (
+        ("store/STORE_LISTING_EN.md", f"Version: {version} ·"),
+        ("store/STORE_LISTING_EN.md", f"## What's New in v{version}"),
+        ("store/STORE_LISTING_ES.md", f"Versión: {version} ·"),
+        ("store/STORE_LISTING_ES.md", f"## Novedades de la v{version}"),
+        ("store/RELEASE_NOTES_%s_EN.md" % version, f"What's new in {version}"),
+        ("store/RELEASE_NOTES_%s_ES.md" % version, f"Novedades de la {version}"),
+        ("PRIVACY.md", f"**App version / Versión:** {version}"),
+        ("docs/index.html", f"Garmin Connect IQ · v{version}"),
+        ("docs/index.html", f"App version {version}"),
+        ("docs/index.html", f"Versión de la app {version}"),
+        ("docs/USER_GUIDE.md", f"# TrueHRV v{version} "),
+        ("web/src/config/site.ts", f"version: 'v{version}'"),
+        ("CHANGELOG.md", f"## [{version}] - "),
+    )
+    bad = 0
+    for rel, needle in expected:
+        path = os.path.join(ROOT, rel)
+        if not os.path.exists(path):
+            fail(f"Release metadata file missing: {rel}")
+            bad += 1
+        elif needle not in open(path, "r", encoding="utf-8").read():
+            fail(f"{rel}: expected to contain {needle!r} (manifest version {version})")
+            bad += 1
+    if not bad:
+        ok(f"App version {version} consistent across manifest, store texts, privacy, docs, web, and CHANGELOG")
 
 
 def check_monkeyc_hygiene(en_ids):

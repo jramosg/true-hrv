@@ -1,6 +1,6 @@
 # TrueHRV — Privacy Policy / Política de Privacidad
 
-**Effective / Vigente desde:** 2026-11-26 · **App version / Versión:** 1.0.1
+**Effective / Vigente desde:** 2026-11-27 · **App version / Versión:** 1.1.0
 **Publisher / Editor:** Jon ("TrueHRV") · **Contact / Contacto:** jonurnieta@gmail.com
 
 English first · Español más abajo ([ir a la versión en español](#política-de-privacidad-español))
@@ -79,9 +79,16 @@ unsynced daily record to `intervals.icu`:
 - The date (in the URL) and your athlete ID.
 - HRV (rMSSD), SDNN, resting HR and an HRV-derived readiness value.
 - Check-in scores, if you answered them (mapped to Intervals' 1-4 scales).
-- A comment containing the Orthostatic summary and the **text of any lifestyle
-  tags you selected** (for example "Sick" or "Cycle").
+- A comment that always starts with the marker text "TrueHRV", followed by
+  the Orthostatic summary, if any, and the **text of any lifestyle tags you
+  selected** (for example "Sick" or "Cycle").
 - Your API key, as HTTP Basic authentication.
+
+**Restore from Intervals.icu:** when you tap "Restore from Intervals" in the
+watch menu, the watch reads your wellness records from Intervals.icu using
+your own API key and imports only the entries carrying the TrueHRV marker.
+Nothing else changed: there is still no developer-side data collection and
+no telemetry.
 
 Data sent to Intervals.icu is governed by
 [Intervals.icu's terms and privacy policy](https://intervals.icu). Turn the
@@ -107,7 +114,7 @@ stop using the sync.
 |---|---|
 | ANT (`Ant`) | Receive heart-rate-strap data from ANT+ HRM sensors |
 | Bluetooth LE (`BluetoothLowEnergy`) | Receive RR intervals from BLE Heart Rate sensors (service 0x180D) |
-| Communications | Optional Intervals.icu upload |
+| Communications | Optional Intervals.icu upload and restore |
 | FIT (`Fit`) and FIT Contributor | Save the optional activity file to Garmin Connect |
 
 ## 5. Legal basis and your rights (GDPR / UK GDPR / LOPDGDD)
@@ -232,9 +239,16 @@ cada registro diario sin sincronizar a `intervals.icu`:
 - HRV (rMSSD), SDNN, FC en reposo y un valor de disposición derivado del HRV.
 - Las valoraciones del cuestionario, si las respondiste (en escalas 1-4 de
   Intervals).
-- Un comentario con el resumen ortostático y el **texto de las etiquetas de
+- Un comentario que siempre empieza con el texto de marca "TrueHRV", seguido
+  del resumen ortostático, si lo hay, y del **texto de las etiquetas de
   estilo de vida que marcaste** (por ejemplo "Sick" o "Cycle").
 - Tu clave API, como autenticación HTTP Basic.
+
+**Restaurar desde Intervals.icu:** cuando pulsas "Restaurar desde Intervals"
+en el menú del reloj, el reloj lee tus registros de bienestar de
+Intervals.icu con tu propia clave API e importa solo las entradas que llevan
+la marca TrueHRV. No cambia nada más: sigue sin haber recopilación de datos
+por parte del desarrollador ni telemetría.
 
 Los datos enviados a Intervals.icu se rigen por sus
 [términos y política de privacidad](https://intervals.icu). Puedes desactivar
@@ -263,7 +277,7 @@ revocar y revócala allí si dejas de usar la sincronización.
 |---|---|
 | ANT (`Ant`) | Recibir datos de bandas de FC ANT+ |
 | Bluetooth LE (`BluetoothLowEnergy`) | Recibir intervalos RR de sensores BLE de FC (servicio 0x180D) |
-| Communications | Subida opcional a Intervals.icu |
+| Communications | Subida y restauración opcionales con Intervals.icu |
 | FIT (`Fit`) y FIT Contributor | Guardar la actividad opcional en Garmin Connect |
 
 ## 5. Base jurídica y tus derechos (RGPD / LOPDGDD)

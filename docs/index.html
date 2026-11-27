@@ -109,7 +109,7 @@ footer{padding:36px 0 56px;border-top:1px solid var(--line);color:var(--muted);
 
 <div class="hero">
   <div class="wrap">
-    <p><span class="pill">Garmin Connect IQ · v1.0.1</span></p>
+    <p><span class="pill">Garmin Connect IQ · v1.1.0</span></p>
     <h1>Know when to push.<br><span>Know when to rest.</span></h1>
     <p class="lead">TrueHRV turns a 1–2 minute chest-strap reading into a clear daily
       readiness signal: morning HRV or orthostatic test, right on your Garmin watch.
@@ -177,7 +177,7 @@ footer{padding:36px 0 56px;border-top:1px solid var(--line);color:var(--muted);
 <section id="privacy-en" class="alt">
   <div class="wrap">
     <h2>Privacy Policy</h2>
-    <p class="meta">Effective 2026-11-26 · App version 1.0.1 · Publisher: Jon (“TrueHRV”)
+    <p class="meta">Effective 2026-11-27 · App version 1.1.0 · Publisher: Jon (“TrueHRV”)
       · Contact: <a href="mailto:jonurnieta@gmail.com">jonurnieta@gmail.com</a></p>
     <div class="langbar">
       <a class="btn ghost" href="#privacy-es">Leer en español</a>
@@ -245,10 +245,15 @@ footer{padding:36px 0 56px;border-top:1px solid var(--line);color:var(--muted);
         <li>The date (in the URL) and your athlete ID.</li>
         <li>HRV (rMSSD), SDNN, resting HR and an HRV-derived readiness value.</li>
         <li>Check-in scores, if answered (mapped to Intervals' 1-4 scales).</li>
-        <li>A comment with the Orthostatic summary and the <strong>text of any lifestyle tags you
+        <li>A comment that always starts with the marker text “TrueHRV”, followed by the
+          Orthostatic summary, if any, and the <strong>text of any lifestyle tags you
           selected</strong> (for example “Sick” or “Cycle”).</li>
         <li>Your API key, as HTTP Basic authentication.</li>
       </ul>
+      <p><strong>Restore from Intervals.icu:</strong> when you tap “Restore from Intervals” in the
+        watch menu, the watch reads your wellness records from Intervals.icu using your own API key
+        and imports only the entries carrying the TrueHRV marker. Nothing else changed: there is
+        still no developer-side data collection and no telemetry.</p>
       <p>That data is governed by <a href="https://intervals.icu" rel="noopener">Intervals.icu's
         terms and privacy policy</a>. Turn sync off any time; delete data from your Intervals.icu account.</p>
       <div class="callout"><strong>API key storage:</strong> the key is an app setting you enter in
@@ -270,7 +275,7 @@ footer{padding:36px 0 56px;border-top:1px solid var(--line);color:var(--muted);
         <tr><th>Connect IQ permission</th><th>Why</th></tr>
         <tr><td><code>Ant</code></td><td>Receive heart-rate-strap data from ANT+ HRM sensors</td></tr>
         <tr><td><code>BluetoothLowEnergy</code></td><td>Receive RR intervals from BLE Heart Rate sensors (service 0x180D)</td></tr>
-        <tr><td><code>Communications</code></td><td>Optional Intervals.icu upload</td></tr>
+        <tr><td><code>Communications</code></td><td>Optional Intervals.icu upload and restore</td></tr>
         <tr><td><code>Fit</code>, <code>FitContributor</code></td><td>Save the optional activity file to Garmin Connect</td></tr>
       </table></div>
 
@@ -312,7 +317,7 @@ footer{padding:36px 0 56px;border-top:1px solid var(--line);color:var(--muted);
 <section id="privacy-es">
   <div class="wrap" lang="es">
     <h2>Política de Privacidad</h2>
-    <p class="meta">Vigente desde 2026-11-26 · Versión de la app 1.0.1 · Editor: Jon («TrueHRV»)
+    <p class="meta">Vigente desde 2026-11-27 · Versión de la app 1.1.0 · Editor: Jon («TrueHRV»)
       · Contacto: <a href="mailto:jonurnieta@gmail.com">jonurnieta@gmail.com</a></p>
     <div class="langbar">
       <a class="btn ghost" href="#privacy-en" hreflang="en" lang="en">Read in English</a>
@@ -380,10 +385,15 @@ footer{padding:36px 0 56px;border-top:1px solid var(--line);color:var(--muted);
         <li>La fecha (en la URL) y tu ID de atleta.</li>
         <li>HRV (rMSSD), SDNN, FC en reposo y un valor de disposición derivado del HRV.</li>
         <li>Las valoraciones del cuestionario, si las respondiste (en escalas 1-4 de Intervals).</li>
-        <li>Un comentario con el resumen ortostático y el <strong>texto de las etiquetas de estilo
-          de vida que marcaste</strong> (por ejemplo «Sick» o «Cycle»).</li>
+        <li>Un comentario que siempre empieza con el texto de marca «TrueHRV», seguido del resumen
+          ortostático, si lo hay, y del <strong>texto de las etiquetas de estilo de vida que
+          marcaste</strong> (por ejemplo «Sick» o «Cycle»).</li>
         <li>Tu clave API, como autenticación HTTP Basic.</li>
       </ul>
+      <p><strong>Restaurar desde Intervals.icu:</strong> cuando pulsas «Restaurar desde Intervals» en
+        el menú del reloj, el reloj lee tus registros de bienestar de Intervals.icu con tu propia
+        clave API e importa solo las entradas que llevan la marca TrueHRV. No cambia nada más: sigue
+        sin haber recopilación de datos por parte del desarrollador ni telemetría.</p>
       <p>Esos datos se rigen por los <a href="https://intervals.icu" rel="noopener">términos y la
         política de privacidad de Intervals.icu</a>. Puedes desactivar la sincronización cuando
         quieras y borrar los datos desde tu cuenta de Intervals.icu.</p>
@@ -407,7 +417,7 @@ footer{padding:36px 0 56px;border-top:1px solid var(--line);color:var(--muted);
         <tr><th>Permiso Connect IQ</th><th>Motivo</th></tr>
         <tr><td><code>Ant</code></td><td>Recibir datos de bandas de FC ANT+</td></tr>
         <tr><td><code>BluetoothLowEnergy</code></td><td>Recibir intervalos RR de sensores BLE de FC (servicio 0x180D)</td></tr>
-        <tr><td><code>Communications</code></td><td>Subida opcional a Intervals.icu</td></tr>
+        <tr><td><code>Communications</code></td><td>Subida y restauración opcionales con Intervals.icu</td></tr>
         <tr><td><code>Fit</code>, <code>FitContributor</code></td><td>Guardar la actividad opcional en Garmin Connect</td></tr>
       </table></div>
 

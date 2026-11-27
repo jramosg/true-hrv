@@ -1,4 +1,4 @@
-# TrueHRV v1.0.1 — Guía de usuario
+# TrueHRV v1.1.0 — Guía de usuario
 
 Español primero · [English summary at the bottom](#english-summary)
 
@@ -360,7 +360,7 @@ La actividad FIT se cierra y guarda en cuanto termina la medición (antes del ch
 | No veo la actividad en Garmin Connect | FIT desactivado o falta sincronizar el reloj | Activa "Guardar actividad FIT" y sincroniza el reloj |
 
 Si algo no se resuelve, contacta en jonurnieta@gmail.com indicando modelo de
-reloj, banda y versión de TrueHRV (1.0.1).
+reloj, banda y versión de TrueHRV (1.1.0).
 
 ---
 

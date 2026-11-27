@@ -1,6 +1,6 @@
 # TrueHRV — Connect IQ Store Listing (English)
 
-Version: 1.0.1 · Type: Watch App · Languages: English, Spanish
+Version: 1.1.0 · Type: Watch App · Languages: English, Spanish
 
 ---
 
@@ -56,16 +56,31 @@ strap and can forget it from the menu.
 
 - Rejects beats outside 30–200 bpm, beats that deviate from a local median
   (Strict 15% / Normal 20% / Lenient 25%) and isolated ectopic-style jumps.
+- Improved filter: it keeps the large beat-to-beat swings of strong
+  respiratory sinus arrhythmia, including 6 breaths/min guided breathing,
+  instead of flagging them as artifacts.
 - Rejected beats and radio gaps are never bridged, so no fake beat-to-beat
   differences enter rMSSD.
 - Reports rMSSD, ln(rMSSD), SDNN, pNN50, resting HR, artifact percentage and
   a Good / Fair / Poor signal-quality rating.
+- A poor-signal reading (over 10% artifacts or fewer than 20 valid beats)
+  is discarded: nothing is saved or synced, and the watch asks you to
+  check the strap and repeat the measurement.
 
 ### Personal baseline, not a population average
 
 - **60-day normal range (SWC):** mean ± 0.5 SD of your own ln(rMSSD).
 - **7-day rolling baseline** compared against that range.
-- Needs 4+ valid days to leave the BUILDING stage.
+- **Athlete-relative 1–10 score:** once calibrated, 5.0 is your own
+  60-day average.
+- **Range position:** the summary shows whether today is Above, Within or
+  Below your normal range. A **Context** page adds 7-day variability (CV),
+  rMSSD/RR and resting HR context (7-day vs 60-day).
+- **Two-day confirmation:** a single mildly low day stays Green, and a
+  single-day HRV drop alone does not turn the advice Red. It takes a
+  second low day.
+- Needs 4+ valid days to leave the BUILDING stage. Days tagged Sick or
+  Injury are excluded from your baseline.
 - Elevated resting HR, 7-day downward trends and orthostatic ΔHR feed
   into the advice.
 
@@ -83,6 +98,12 @@ Sick / Unwell, Hard Session Yesterday, Late Meal, Late Caffeine,
 Injury / Pain, Menstrual Cycle. The Sick and Injury tags make the advice
 more cautious.
 
+The **Tag insights** screen (SELECT on the 14-day trend) shows the typical
+rMSSD change on days with each tag compared with days without it. It needs
+at least 3 tagged and 10 untagged valid days, and Sick and Injury are not
+listed. These are associations in your own data, not causes. The home
+screen adds a 14-day consistency line, for example 11/14 days.
+
 ### Your data, your files
 
 - **FIT activity** saved to Garmin Connect (can be switched off), with
@@ -90,9 +111,14 @@ more cautious.
   SDNN, pNN50, artifacts, readiness, beat-to-beat RR stream, and for the
   orthostatic test stand rMSSD, stand HR, peak HR and ΔHR.
 - **Direct Intervals.icu Wellness sync** from the watch: HRV (rMSSD), SDNN,
-  resting HR, readiness, sleep, fatigue, soreness, stress and a comment
-  with your tags. Uses your own API key. Unsynced days are sent in batch
-  from the menu.
+  resting HR, readiness, sleep, fatigue, soreness, stress and a comment.
+  The comment always starts with the TrueHRV marker, followed by the
+  orthostatic summary and your tags. Uses your own API key. Unsynced days
+  are sent in batch from the menu.
+- **Restore from Intervals.icu** from the watch menu, for example after a
+  reinstall or on a new watch. Only days uploaded by v1.1.0 or later carry
+  the TrueHRV marker and can be restored. Uploads from earlier versions usually lack the marker and are not restored. Days
+  already on the watch are never overwritten.
 - No account, no analytics, no ads, no developer server.
 - Glance shows your latest status. History and trend screens on the watch.
 
@@ -119,16 +145,23 @@ describe compatibility.
 
 ---
 
-## What's New in v1.0.1
+## What's New in v1.1.0
 
-- Activities now save as Generic sport (SPORT_GENERIC) FIT files for wider
-  Garmin Connect compatibility.
-- Measurement duration now matches your setting exactly.
-- Batch Intervals.icu sync: send all unsynced days in one pass from the
-  menu.
-- High-resolution icons for AMOLED watches.
-- More robust artifact filtering and sensor handling, including recovery
-  from sustained heart-rate shifts and radio gaps.
+- Athlete-relative 1-10 score: once calibrated, 5.0 is your own 60-day
+  average.
+- Range position label (Above, Within or Below your normal range) and a
+  Context page with 7-day variability (CV), rMSSD/RR and resting HR context.
+- Two-day confirmation of single-day drops: one mildly low day stays Green,
+  and a single-day HRV drop alone does not give Red.
+- Poor-signal readings are discarded, with a prompt to repeat the
+  measurement.
+- Days tagged Sick or Injury no longer count toward your baseline.
+- Improved artifact filter for strong respiratory sinus arrhythmia and
+  6 breaths/min guided breathing.
+- Tag insights screen and a 14-day consistency line on the home screen.
+- Restore from Intervals.icu from the watch menu. Only days uploaded by
+  v1.1.0 or later carry the TrueHRV marker and can be restored. Uploads from earlier versions usually lack the marker and are not restored.
+- Intervals.icu comments now always start with the TrueHRV marker.
 
 ## Keywords / tags
 

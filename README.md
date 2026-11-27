@@ -35,6 +35,13 @@
 | Cuestionario subjetivo + 8 etiquetas | No | No | Sí | **Sí (en el reloj)** |
 | Sync directo API *Wellness* de Intervals.icu | Indirecto | No | Sí | **Sí (PUT directo por lotes)** |
 | Campos FIT personalizados en Garmin Connect | Sí | Sí | No | **Sí (hasta 13 campos FIT)** |
+| Puntuación 1–10 relativa a tu propia línea base | n/d | n/d | n/d | **Sí (5,0 = tu media de 60 días)** |
+| Posición en el rango normal + página de Contexto (CV 7 días, rMSSD/RR, FC en reposo) | n/d | n/d | n/d | **Sí (en el reloj)** |
+| Lecturas con señal pobre descartadas, con aviso para repetir | n/d | n/d | n/d | **Sí** |
+| Análisis de etiquetas (cambio típico de rMSSD) + consistencia de 14 días | n/d | n/d | n/d | **Sí (en el reloj)** |
+| Restaurar historial desde Intervals.icu | n/d | n/d | n/d | **Sí (solo días con la marca TrueHRV)** |
+
+*n/d: no verificado para esa aplicación.*
 
 ---
 

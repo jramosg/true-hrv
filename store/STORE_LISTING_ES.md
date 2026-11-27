@@ -1,6 +1,6 @@
 # TrueHRV — Ficha de Connect IQ Store (Español)
 
-Versión: 1.0.1 · Tipo: Watch App · Idiomas: inglés, español
+Versión: 1.1.0 · Tipo: Watch App · Idiomas: inglés, español
 
 ---
 
@@ -58,16 +58,31 @@ puedes olvidarla desde el menú.
 - Descarta latidos fuera de 30–200 lpm, latidos que se desvían de la mediana
   local (Estricto 15% / Normal 20% / Permisivo 25%) y saltos aislados tipo
   extrasístole.
+- Filtro mejorado: conserva las grandes oscilaciones latido a latido de una
+  arritmia sinusal respiratoria marcada, incluida la respiración guiada a
+  6 respiraciones por minuto, en lugar de marcarlas como artefactos.
 - Los latidos rechazados y los huecos de radio no se "puentean", así que no
   entran diferencias falsas en el rMSSD.
 - Muestra rMSSD, ln(rMSSD), SDNN, pNN50, FC en reposo, porcentaje de
   artefactos y calidad de señal (Buena / Aceptable / Pobre).
+- Una lectura con señal pobre (más del 10% de artefactos o menos de 20
+  latidos válidos) se descarta: no se guarda ni se sincroniza nada, y el
+  reloj te pide revisar la banda y repetir la medición.
 
 ### Tu propia línea base, no una media poblacional
 
 - **Rango normal de 60 días (SWC)**: media ± 0,5 DE de tu propio ln(rMSSD).
 - **Línea base móvil de 7 días** comparada con ese rango.
-- Necesita 4 o más días válidos para salir de la fase CALIBRANDO.
+- **Puntuación 1–10 relativa al atleta:** una vez calibrada, 5,0 es tu propia
+  media de 60 días.
+- **Posición en el rango:** el resumen indica si hoy estás sobre, en o bajo tu
+  rango normal. Una página de **Contexto** añade la variabilidad de 7 días
+  (CV), rMSSD/RR y el contexto de FC en reposo (7 días frente a 60 días).
+- **Confirmación a dos días:** un día aislado algo bajo sigue en Verde, y una
+  caída de HRV de un solo día no basta para el Rojo. Hace falta un segundo
+  día bajo.
+- Necesita 4 o más días válidos para salir de la fase CALIBRANDO. Los días
+  con etiqueta de enfermedad o lesión se excluyen de tu línea base.
 - La FC en reposo elevada, las tendencias a la baja de 7 días y la ΔFC
   ortostática influyen en la recomendación.
 
@@ -85,6 +100,13 @@ Enfermo / Malestar, Sesión dura ayer, Cena tardía, Cafeína tardía,
 Lesión / Dolor, Ciclo menstrual. Las etiquetas de enfermedad y lesión hacen
 la recomendación más prudente.
 
+La pantalla **Tus etiquetas** (SELECT en la tendencia de 14 días) muestra el
+cambio típico de rMSSD en los días con cada etiqueta frente a los días sin
+ella. Necesita al menos 3 días con la etiqueta y 10 sin ella, y no incluye
+enfermedad ni lesión. Son asociaciones en tus propios datos, no causas. La
+pantalla principal añade una línea de consistencia de 14 días, por ejemplo
+11/14 días.
+
 ### Tus datos, tus archivos
 
 - **Actividad FIT** guardada en Garmin Connect (se puede desactivar), con
@@ -93,8 +115,12 @@ la recomendación más prudente.
   y, en el test ortostático, rMSSD de pie, FC de pie, FC máxima y ΔFC.
 - **Sincronización directa con Intervals.icu (Wellness)** desde el reloj:
   HRV (rMSSD), SDNN, FC en reposo, readiness, sueño, fatiga, agujetas, estrés
-  y un comentario con tus etiquetas. Usa tu propia API key. Los días sin
-  sincronizar se envían por lotes desde el menú.
+  y un comentario. El comentario siempre empieza con la marca TrueHRV,
+  seguida del resumen ortostático y tus etiquetas. Usa tu propia API key.
+  Los días sin sincronizar se envían por lotes desde el menú.
+- **Restaurar desde Intervals.icu** desde el menú del reloj, por ejemplo tras
+  reinstalar o en un reloj nuevo. Solo los días subidos con la v1.1.0 o
+  posterior llevan la marca TrueHRV y se pueden restaurar. Las subidas de versiones anteriores suelen carecer de la marca y no se restauran. Los días que ya están en el reloj nunca se sobrescriben.
 - Sin cuenta, sin analítica, sin anuncios, sin servidor del desarrollador.
 - Glance con tu último estado. Historial y tendencias en el reloj.
 
@@ -122,17 +148,28 @@ se usan solo para indicar compatibilidad.
 
 ---
 
-## Novedades de la v1.0.1
+## Novedades de la v1.1.0
 
-- Las actividades se guardan como FIT de deporte genérico (SPORT_GENERIC),
-  con mayor compatibilidad en Garmin Connect.
-- La duración de la medición coincide exactamente con tu ajuste.
-- Sincronización por lotes con Intervals.icu: envía todos los días
-  pendientes de una vez desde el menú.
-- Iconos de alta resolución para relojes AMOLED.
-- Filtrado de artefactos y manejo del sensor más robustos, incluida la
-  recuperación tras cambios sostenidos de frecuencia cardiaca y huecos de
-  radio.
+- Puntuación 1-10 relativa al atleta: una vez calibrada, 5,0 es tu propia
+  media de 60 días.
+- Etiqueta de posición en el rango (sobre, en o bajo tu rango normal) y una
+  página de Contexto con la variabilidad de 7 días (CV), rMSSD/RR y el
+  contexto de FC en reposo.
+- Confirmación a dos días de las caídas de un solo día: un día algo bajo
+  sigue en Verde, y una caída de HRV de un solo día no da Rojo.
+- Las lecturas con señal pobre se descartan y se te pide repetir la
+  medición.
+- Los días con etiqueta de enfermedad o lesión ya no cuentan para tu línea
+  base.
+- Filtro de artefactos mejorado para una arritmia sinusal respiratoria
+  marcada y la respiración guiada a 6 respiraciones por minuto.
+- Pantalla Tus etiquetas y línea de consistencia de 14 días en la pantalla
+  principal.
+- Restaurar desde Intervals.icu desde el menú del reloj. Solo los días
+  subidos con la v1.1.0 o posterior llevan la marca TrueHRV y se pueden
+  restaurar. Las subidas de versiones anteriores suelen carecer de la marca y no se restauran.
+- Los comentarios de Intervals.icu ahora siempre empiezan con la marca
+  TrueHRV.
 
 ## Palabras clave
 
