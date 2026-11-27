@@ -3,14 +3,31 @@ import Toybox.Lang;
 import Toybox.Math;
 import Toybox.StringUtil;
 import Toybox.System;
+import Toybox.Time;
 
 class IntervalsSync {
+    const COMMENT_MARKER = "TrueHRV";
+    const RESTORE_DAYS = 75;
+    const RESTORE_CHUNK_DAYS = 15;
+    const RESTORE_CHUNKS = 5;
+
     private const MAX_BATCH = 15;
+    private const WELLNESS_FIELDS = "id,hrv,hrvSDNN,restingHR,readiness,sleepQuality,fatigue,soreness,stress,comments";
+
     private var _pendingDate as String = "";
     private var _callback as Method? = null;
     private var _batchMode as Boolean = false;
     private var _batchCount as Number = 0;
     private var _inFlight as Boolean = false;
+
+    private var _restoreCallback as Method? = null;
+    private var _restoreChunkIdx as Number = 0;
+    private var _restoredTotal as Number = 0;
+    private var _restoreBaseTs as Number = 0;
+    private var _restorePerDayMode as Boolean = false;
+    private var _restoreDayIdx as Number = 0;
+    private var _restoreChunkRecords as Array<HrvModels.DailyRecord> = [] as Array<HrvModels.DailyRecord>;
+    private var _restoreExisting as Array<HrvModels.DailyRecord> = [] as Array<HrvModels.DailyRecord>;
 
     public function initialize() {
     }
@@ -39,6 +56,47 @@ class IntervalsSync {
         return -1;
     }
 
+    public function restoreHistory(callback as Method?) as Boolean {
+        if (_inFlight) {
+            return false;
+        }
+        if (!canConnect()) {
+            return false;
+        }
+        _restoreCallback = callback;
+        _restoreChunkIdx = 0;
+        _restoredTotal = 0;
+        _restoreBaseTs = Time.now().value();
+        _restorePerDayMode = false;
+        _restoreDayIdx = 0;
+        _restoreChunkRecords = [] as Array<HrvModels.DailyRecord>;
+        _restoreExisting = [] as Array<HrvModels.DailyRecord>;
+        return fetchNextRestoreChunk();
+    }
+
+    private function canConnect() as Boolean {
+        if (!AppConfig.isIntervalsEnabled()) {
+            return false;
+        }
+        var apiKey = AppConfig.getIntervalsApiKey();
+        if (apiKey.length() == 0) {
+            return false;
+        }
+        var devSettings = System.getDeviceSettings();
+        if (!devSettings.phoneConnected) {
+            return false;
+        }
+        return true;
+    }
+
+    private function buildBasicAuth(apiKey as String) as String {
+        var rawCreds = "API_KEY:" + apiKey;
+        return StringUtil.convertEncodedString(rawCreds, {
+            :fromRepresentation => StringUtil.REPRESENTATION_STRING_PLAIN_TEXT,
+            :toRepresentation => StringUtil.REPRESENTATION_STRING_BASE64
+        }) as String;
+    }
+
     private function sanitizeAthleteId(rawId as String) as String {
         var chars = rawId.toCharArray();
         var clean = "";
@@ -53,26 +111,13 @@ class IntervalsSync {
     }
 
     private function startUpload(rec as HrvModels.DailyRecord, callback as Method?, batchMode as Boolean) as Boolean {
-        if (!AppConfig.isIntervalsEnabled()) {
-            return false;
-        }
-        var apiKey = AppConfig.getIntervalsApiKey();
-        if (apiKey.length() == 0) {
-            return false;
-        }
-        var devSettings = System.getDeviceSettings();
-        if (!devSettings.phoneConnected) {
+        if (!canConnect()) {
             return false;
         }
 
         var athleteId = sanitizeAthleteId(AppConfig.getIntervalsAthleteId());
         var url = "https://intervals.icu/api/v1/athlete/" + athleteId + "/wellness/" + rec.date;
-
-        var rawCreds = "API_KEY:" + apiKey;
-        var b64 = StringUtil.convertEncodedString(rawCreds, {
-            :fromRepresentation => StringUtil.REPRESENTATION_STRING_PLAIN_TEXT,
-            :toRepresentation => StringUtil.REPRESENTATION_STRING_BASE64
-        });
+        var b64 = buildBasicAuth(AppConfig.getIntervalsApiKey());
 
         var readiness = Math.round(rec.score * 10.0f).toNumber();
         if (readiness < 10) {
@@ -100,22 +145,18 @@ class IntervalsSync {
         if (rec.stress > 0) {
             payload.put("stress", mapDirectTo4(rec.stress));
         }
-        var comments = "";
+
+        var comments = COMMENT_MARKER;
         if (rec.ortho) {
-            comments = "TrueHRV Ortho: Sup " + rec.rmssd.format("%.0f") + "ms/" + rec.rhr.format("%.0f") +
+            comments = COMMENT_MARKER + " Ortho: Sup " + rec.rmssd.format("%.0f") + "ms/" + rec.rhr.format("%.0f") +
                 "bpm | Stand " + rec.sRmssd.format("%.0f") + "ms/" + rec.sHr.format("%.0f") +
                 "bpm | Peak " + rec.pHr.toString() + "bpm | dHR +" + rec.dHr.format("%.0f");
         }
         var tagsText = HrvModels.formatTagsFull(rec.tags);
         if (tagsText.length() > 0) {
-            if (comments.length() > 0) {
-                comments += " | ";
-            }
-            comments += "Tags: " + tagsText;
+            comments += " | Tags: " + tagsText;
         }
-        if (comments.length() > 0) {
-            payload.put("comments", comments);
-        }
+        payload.put("comments", comments);
 
         _pendingDate = rec.date;
         _callback = callback;
@@ -171,6 +212,347 @@ class IntervalsSync {
         }
     }
 
+    private function fetchNextRestoreChunk() as Boolean {
+        if (!canConnect()) {
+            return false;
+        }
+        if (_restorePerDayMode) {
+            _restoreDayIdx = 0;
+            _restoreChunkRecords = [] as Array<HrvModels.DailyRecord>;
+            _restoreExisting = HistoryStore.loadAll();
+            return stepPerDayRestore();
+        }
+
+        var newestOffsetDays = (RESTORE_CHUNKS - 1 - _restoreChunkIdx) * RESTORE_CHUNK_DAYS;
+        var oldestOffsetDays = newestOffsetDays + RESTORE_CHUNK_DAYS - 1;
+        var oldestMoment = new Time.Moment(_restoreBaseTs - (oldestOffsetDays * 86400));
+        var newestMoment = new Time.Moment(_restoreBaseTs - (newestOffsetDays * 86400));
+        var oldestStr = HistoryStore.formatDateKey(oldestMoment);
+        var newestStr = HistoryStore.formatDateKey(newestMoment);
+
+        var athleteId = sanitizeAthleteId(AppConfig.getIntervalsAthleteId());
+        var url = "https://intervals.icu/api/v1/athlete/" + athleteId +
+            "/wellness?oldest=" + oldestStr + "&newest=" + newestStr +
+            "&fields=" + WELLNESS_FIELDS;
+        var b64 = buildBasicAuth(AppConfig.getIntervalsApiKey());
+
+        var options = {
+            :method => Communications.HTTP_REQUEST_METHOD_GET,
+            :headers => {
+                "Authorization" => "Basic " + b64
+            },
+            :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON
+        };
+
+        _inFlight = true;
+        try {
+            Communications.makeWebRequest(url, null, options, method(:onRestoreResponse));
+            return true;
+        } catch (ex) {
+            _inFlight = false;
+            return false;
+        }
+    }
+
+    public function onRestoreResponse(responseCode as Number, data as Dictionary or String or Null) as Void {
+        _inFlight = false;
+
+        var rawObj = data as Object?;
+        if (responseCode == -400 || (responseCode == 200 && !(rawObj instanceof Array))) {
+            _restorePerDayMode = true;
+            if (!fetchNextRestoreChunk()) {
+                finishRestore(false);
+            }
+            return;
+        }
+
+        var ok = (responseCode == 200);
+        if (ok) {
+            var chunkRecords = parseWellnessChunk(rawObj);
+            if (chunkRecords.size() > 0) {
+                var added = HistoryStore.mergeImportedRecords(chunkRecords);
+                if (added < 0) {
+                    ok = false;
+                } else {
+                    _restoredTotal += added;
+                }
+            }
+        }
+
+        if (ok) {
+            _restoreChunkIdx += 1;
+            if (_restoreChunkIdx < RESTORE_CHUNKS) {
+                var cbProg = _restoreCallback;
+                if (cbProg != null) {
+                    cbProg.invoke(false, true, _restoredTotal, _restoreChunkIdx, RESTORE_CHUNKS);
+                }
+                if (fetchNextRestoreChunk()) {
+                    return;
+                }
+                ok = false;
+            }
+        }
+
+        finishRestore(ok);
+    }
+
+    private function stepPerDayRestore() as Boolean {
+        while (_restoreChunkIdx < RESTORE_CHUNKS) {
+            while (_restoreDayIdx < RESTORE_CHUNK_DAYS) {
+                var dateStr = getChunkDayDateStr(_restoreChunkIdx, _restoreDayIdx);
+                _restoreDayIdx += 1;
+                if (dateStr.length() == 0) {
+                    continue;
+                }
+                if (HistoryStore.hasDate(_restoreExisting, dateStr) ||
+                    HistoryStore.hasDate(_restoreChunkRecords, dateStr)) {
+                    continue;
+                }
+                if (fetchRestoreDay(dateStr)) {
+                    return true;
+                }
+                finishRestore(false);
+                return false;
+            }
+
+            if (_restoreChunkRecords.size() > 0) {
+                var added = HistoryStore.mergeImportedRecords(_restoreChunkRecords);
+                _restoreChunkRecords = [] as Array<HrvModels.DailyRecord>;
+                if (added < 0) {
+                    finishRestore(false);
+                    return false;
+                }
+                _restoredTotal += added;
+            }
+
+            _restoreChunkIdx += 1;
+            if (_restoreChunkIdx < RESTORE_CHUNKS) {
+                var cbProg = _restoreCallback;
+                if (cbProg != null) {
+                    cbProg.invoke(false, true, _restoredTotal, _restoreChunkIdx, RESTORE_CHUNKS);
+                }
+                _restoreDayIdx = 0;
+                _restoreChunkRecords = [] as Array<HrvModels.DailyRecord>;
+                _restoreExisting = HistoryStore.loadAll();
+            }
+        }
+
+        finishRestore(true);
+        return true;
+    }
+
+    private function getChunkDayDateStr(chunkIdx as Number, dayIdx as Number) as String {
+        var newestOffsetDays = (RESTORE_CHUNKS - 1 - chunkIdx) * RESTORE_CHUNK_DAYS;
+        var oldestOffsetDays = newestOffsetDays + RESTORE_CHUNK_DAYS - 1;
+        var offsetDays = oldestOffsetDays - dayIdx;
+        if (offsetDays < 0) {
+            return "";
+        }
+        var dayTs = _restoreBaseTs - (offsetDays * 86400);
+        if (dayTs > _restoreBaseTs) {
+            return "";
+        }
+        return HistoryStore.formatDateKey(new Time.Moment(dayTs));
+    }
+
+    private function fetchRestoreDay(dateStr as String) as Boolean {
+        if (!canConnect()) {
+            return false;
+        }
+
+        var athleteId = sanitizeAthleteId(AppConfig.getIntervalsAthleteId());
+        var url = "https://intervals.icu/api/v1/athlete/" + athleteId + "/wellness/" + dateStr;
+        var b64 = buildBasicAuth(AppConfig.getIntervalsApiKey());
+
+        var options = {
+            :method => Communications.HTTP_REQUEST_METHOD_GET,
+            :headers => {
+                "Authorization" => "Basic " + b64
+            },
+            :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON
+        };
+
+        _inFlight = true;
+        try {
+            Communications.makeWebRequest(url, null, options, method(:onRestoreDayResponse));
+            return true;
+        } catch (ex) {
+            _inFlight = false;
+            return false;
+        }
+    }
+
+    public function onRestoreDayResponse(responseCode as Number, data as Dictionary or String or Null) as Void {
+        _inFlight = false;
+
+        if (responseCode == 200) {
+            if (data instanceof Dictionary) {
+                var rec = parseWellnessEntry(data as Dictionary<Object, Object?>);
+                if (rec != null) {
+                    _restoreChunkRecords.add(rec);
+                }
+            }
+            stepPerDayRestore();
+            return;
+        }
+
+        if (responseCode == 404) {
+            stepPerDayRestore();
+            return;
+        }
+
+        finishRestore(false);
+    }
+
+    private function finishRestore(ok as Boolean) as Void {
+        _restoreChunkRecords = [] as Array<HrvModels.DailyRecord>;
+        _restoreExisting = [] as Array<HrvModels.DailyRecord>;
+        var cbDone = _restoreCallback;
+        _restoreCallback = null;
+        if (cbDone != null) {
+            cbDone.invoke(true, ok, _restoredTotal, _restoreChunkIdx, RESTORE_CHUNKS);
+        }
+    }
+
+    private function parseWellnessChunk(raw as Object?) as Array<HrvModels.DailyRecord> {
+        var out = [] as Array<HrvModels.DailyRecord>;
+        if (raw instanceof Array) {
+            var arr = raw as Array;
+            for (var i = 0; i < arr.size(); i++) {
+                var item = arr[i];
+                if (item instanceof Dictionary) {
+                    var rec = parseWellnessEntry(item as Dictionary<Object, Object?>);
+                    if (rec != null) {
+                        out.add(rec);
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    private function parseWellnessEntry(d as Dictionary<Object, Object?>) as HrvModels.DailyRecord? {
+        var commentsObj = d.get("comments");
+        if (!(commentsObj instanceof String)) {
+            return null;
+        }
+        var comments = commentsObj as String;
+        if (comments.find(COMMENT_MARKER) == null) {
+            return null;
+        }
+
+        var idObj = d.get("id");
+        if (!(idObj instanceof String)) {
+            idObj = d.get("date");
+        }
+        if (!(idObj instanceof String)) {
+            return null;
+        }
+        var dateStr = idObj as String;
+        if (dateStr.length() < 10) {
+            return null;
+        }
+        if (dateStr.length() > 10) {
+            var subDate = dateStr.substring(0, 10);
+            if (subDate == null) {
+                return null;
+            }
+            dateStr = subDate;
+        }
+        var ts = HistoryStore.dateKeyToTimestamp(dateStr);
+        if (ts <= 0) {
+            return null;
+        }
+
+        var hrv = toFloatVal(d.get("hrv"), 0.0f);
+        if (hrv <= 0.0f) {
+            return null;
+        }
+
+        var rec = new HrvModels.DailyRecord();
+        rec.date = dateStr;
+        rec.ts = ts;
+        rec.rmssd = hrv;
+        rec.lnRmssd = Math.ln(hrv).toFloat();
+
+        var sdnn = toFloatVal(d.get("hrvSDNN"), 0.0f);
+        if (sdnn > 0.0f) {
+            rec.sdnn = sdnn;
+        }
+
+        var rhr = toFloatVal(d.get("restingHR"), 0.0f);
+        if (rhr > 0.0f) {
+            rec.rhr = rhr;
+        }
+
+        var readiness = toFloatVal(d.get("readiness"), 0.0f);
+        var score = (readiness > 0.0f) ? (readiness / 10.0f) : ((rec.lnRmssd - 1.5f) * 2.0f);
+        if (score < 1.0f) {
+            score = 1.0f;
+        } else if (score > 10.0f) {
+            score = 10.0f;
+        }
+        rec.score = score;
+
+        var sleep4 = toIntVal(d.get("sleepQuality"), 0);
+        if (sleep4 > 0) {
+            rec.sleep = mapInverseFrom4(sleep4);
+        }
+        var fatigue4 = toIntVal(d.get("fatigue"), 0);
+        if (fatigue4 > 0) {
+            rec.fatigue = mapDirectFrom4(fatigue4);
+        }
+        var soreness4 = toIntVal(d.get("soreness"), 0);
+        if (soreness4 > 0) {
+            rec.soreness = mapDirectFrom4(soreness4);
+        }
+        var stress4 = toIntVal(d.get("stress"), 0);
+        if (stress4 > 0) {
+            rec.stress = mapDirectFrom4(stress4);
+        }
+
+        rec.tags = parseTagsFromComments(comments);
+        rec.artPct = 0.0f;
+        rec.dur = 60;
+        rec.src = HrvModels.SRC_RESTORED;
+        rec.advice = HrvModels.ADVICE_BUILDING;
+        rec.synced = true;
+        return rec;
+    }
+
+    private function parseTagsFromComments(comments as String) as Number {
+        var tagIdx = comments.find("Tags:");
+        if (tagIdx == null) {
+            return 0;
+        }
+        var sub = comments.substring(tagIdx + 5, comments.length());
+        if (sub == null) {
+            return 0;
+        }
+        var mask = 0;
+        if (sub.find("Alcohol") != null) { mask = mask | HrvModels.TAG_ALCOHOL; }
+        if (sub.find("Sick") != null) { mask = mask | HrvModels.TAG_SICK; }
+        if (sub.find("Travel") != null) { mask = mask | HrvModels.TAG_TRAVEL; }
+        if (sub.find("Hard Session") != null) { mask = mask | HrvModels.TAG_HARD_TRAIN; }
+        if (sub.find("Late Meal") != null) { mask = mask | HrvModels.TAG_LATE_MEAL; }
+        if (sub.find("Late Caffeine") != null) { mask = mask | HrvModels.TAG_CAFFEINE; }
+        if (sub.find("Injury") != null) { mask = mask | HrvModels.TAG_INJURY; }
+        if (sub.find("Cycle") != null) { mask = mask | HrvModels.TAG_CYCLE; }
+        return mask;
+    }
+
+    private function toFloatVal(v as Object?, def as Float) as Float {
+        if (v instanceof Float) { return v as Float; }
+        if (v instanceof Number) { return (v as Number).toFloat(); }
+        return def;
+    }
+
+    private function toIntVal(v as Object?, def as Number) as Number {
+        if (v instanceof Number) { return v as Number; }
+        if (v instanceof Float) { return Math.round(v as Float).toNumber(); }
+        return def;
+    }
+
     // Sleep: 5(Great)->1, 4(Good)->2, 3(Avg)->3, 1..2(Poor)->4
     private function mapInverseTo4(val5 as Number) as Number {
         if (val5 >= 5) { return 1; }
@@ -179,11 +561,27 @@ class IntervalsSync {
         return 4;
     }
 
+    // Inverse of mapInverseTo4: 1->5(Great), 2->4(Good), 3->3(Avg), >=4->2(Poor)
+    private function mapInverseFrom4(val4 as Number) as Number {
+        if (val4 <= 1) { return 5; }
+        if (val4 == 2) { return 4; }
+        if (val4 == 3) { return 3; }
+        return 2;
+    }
+
     // Fatigue/Soreness/Stress: 1->1(Low), 2->2(Avg), 3->3(High), 4..5->4(Extreme)
     private function mapDirectTo4(val5 as Number) as Number {
         if (val5 <= 1) { return 1; }
         if (val5 == 2) { return 2; }
         if (val5 == 3) { return 3; }
+        return 4;
+    }
+
+    // Inverse of mapDirectTo4: 1->1(Low), 2->2(Avg), 3->3(High), >=4->4(Extreme)
+    private function mapDirectFrom4(val4 as Number) as Number {
+        if (val4 <= 1) { return 1; }
+        if (val4 == 2) { return 2; }
+        if (val4 == 3) { return 3; }
         return 4;
     }
 }

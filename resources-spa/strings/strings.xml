@@ -191,12 +191,15 @@
         <string id="MenuBreathing">Resp. Guiada</string>
         <string id="MenuSaveFit">Guardar FIT</string>
         <string id="MenuSyncNow">Sincronizar Intervals</string>
+        <string id="MenuRestoreIntervals">Restaurar desde Intervals</string>
         <string id="MenuForgetSensor">Olvidar Sensor</string>
         <string id="MenuOn">Sí</string>
         <string id="MenuOff">No</string>
         <string id="MenuSyncOk">Sincronizado</string>
         <string id="MenuSyncFail">Error sync</string>
         <string id="MenuSyncNone">Todo al día</string>
+        <string id="MenuRestoreOk">Restaurados</string>
+        <string id="MenuRestoreNone">0 restaurados</string>
         <string id="MenuSensorCleared">Borrado</string>
     </strings>
 </resources>

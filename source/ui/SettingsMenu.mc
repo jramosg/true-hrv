@@ -62,6 +62,12 @@ module SettingsMenu {
             null
         ));
         menu.addItem(new WatchUi.MenuItem(
+            WatchUi.loadResource(Rez.Strings.MenuRestoreIntervals) as String,
+            null,
+            :restore_intervals,
+            null
+        ));
+        menu.addItem(new WatchUi.MenuItem(
             WatchUi.loadResource(Rez.Strings.MenuForgetSensor) as String,
             null,
             :forget_sensor,
@@ -93,6 +99,7 @@ module SettingsMenu {
 class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
     private var _sync as IntervalsSync;
     private var _syncItem as WatchUi.MenuItem? = null;
+    private var _restoreItem as WatchUi.MenuItem? = null;
 
     public function initialize() {
         Menu2InputDelegate.initialize();
@@ -145,6 +152,13 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
             } else {
                 item.setSubLabel("...");
             }
+        } else if (id == :restore_intervals) {
+            _restoreItem = item;
+            if (_sync.restoreHistory(method(:onRestoreProgress))) {
+                item.setSubLabel("1/" + _sync.RESTORE_CHUNKS.toString() + "...");
+            } else {
+                item.setSubLabel(WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String);
+            }
         } else if (id == :forget_sensor) {
             AppConfig.clearPreferredSensors();
             item.setSubLabel(WatchUi.loadResource(Rez.Strings.MenuSensorCleared) as String);
@@ -157,7 +171,31 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
             si.setSubLabel(ok
                 ? (WatchUi.loadResource(Rez.Strings.MenuSyncOk) as String)
                 : (WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String));
+            WatchUi.requestUpdate();
         }
+    }
+
+    public function onRestoreProgress(done as Boolean, ok as Boolean, restoredCount as Number, chunkIdx as Number, totalChunks as Number) as Void {
+        var ri = _restoreItem;
+        if (ri == null) {
+            return;
+        }
+        if (!done) {
+            ri.setSubLabel((chunkIdx + 1).toString() + "/" + totalChunks.toString() + " (+" + restoredCount.toString() + ")");
+        } else if (ok) {
+            if (restoredCount > 0) {
+                ri.setSubLabel("+" + restoredCount.toString() + " " + (WatchUi.loadResource(Rez.Strings.MenuRestoreOk) as String));
+            } else {
+                ri.setSubLabel(WatchUi.loadResource(Rez.Strings.MenuRestoreNone) as String);
+            }
+        } else {
+            if (restoredCount > 0) {
+                ri.setSubLabel("+" + restoredCount.toString() + " (" + (WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String) + ")");
+            } else {
+                ri.setSubLabel(WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String);
+            }
+        }
+        WatchUi.requestUpdate();
     }
 
     public function onBack() as Void {

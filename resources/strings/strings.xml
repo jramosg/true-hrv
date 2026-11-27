@@ -191,12 +191,15 @@
         <string id="MenuBreathing">Guided Breathing</string>
         <string id="MenuSaveFit">Save FIT Activity</string>
         <string id="MenuSyncNow">Sync Intervals.icu</string>
+        <string id="MenuRestoreIntervals">Restore from Intervals</string>
         <string id="MenuForgetSensor">Forget Paired Sensor</string>
         <string id="MenuOn">On</string>
         <string id="MenuOff">Off</string>
         <string id="MenuSyncOk">Synced!</string>
         <string id="MenuSyncFail">Sync error</string>
         <string id="MenuSyncNone">All synced</string>
+        <string id="MenuRestoreOk">Restored</string>
+        <string id="MenuRestoreNone">0 restored</string>
         <string id="MenuSensorCleared">Cleared</string>
     </strings>
 </resources>

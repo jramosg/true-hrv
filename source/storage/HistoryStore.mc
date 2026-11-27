@@ -1,5 +1,6 @@
 import Toybox.Application.Storage;
 import Toybox.Lang;
+import Toybox.System;
 import Toybox.Time;
 import Toybox.Time.Gregorian;
 
@@ -11,6 +12,106 @@ module HistoryStore {
     function formatDateKey(moment as Time.Moment) as String {
         var info = Gregorian.info(moment, Time.FORMAT_SHORT);
         return (info.year as Number).format("%04d") + "-" + (info.month as Number).format("%02d") + "-" + (info.day as Number).format("%02d");
+    }
+
+    function dateKeyToTimestamp(dateStr as String) as Number {
+        if (dateStr.length() < 10) {
+            return 0;
+        }
+        var dash1 = dateStr.substring(4, 5);
+        var dash2 = dateStr.substring(7, 8);
+        if (dash1 == null || dash2 == null || !dash1.equals("-") || !dash2.equals("-")) {
+            return 0;
+        }
+        var ySub = dateStr.substring(0, 4);
+        var mSub = dateStr.substring(5, 7);
+        var dSub = dateStr.substring(8, 10);
+        if (ySub == null || mSub == null || dSub == null) {
+            return 0;
+        }
+        var y = ySub.toNumber();
+        var m = mSub.toNumber();
+        var d = dSub.toNumber();
+        if (y == null || m == null || d == null || y < 1970 || m < 1 || m > 12 || d < 1 || d > 31) {
+            return 0;
+        }
+        try {
+            var utc7 = Gregorian.moment({
+                :year => y,
+                :month => m,
+                :day => d,
+                :hour => 7,
+                :minute => 0,
+                :second => 0
+            });
+            var tzOffset = System.getClockTime().timeZoneOffset;
+            return utc7.value() - tzOffset;
+        } catch (ex) {
+            return 0;
+        }
+    }
+
+    function hasDate(records as Array<HrvModels.DailyRecord>, dateStr as String) as Boolean {
+        for (var i = 0; i < records.size(); i++) {
+            if (records[i].date.equals(dateStr)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function hasDateKey(dates as Array<String>, dateStr as String) as Boolean {
+        for (var i = 0; i < dates.size(); i++) {
+            if (dates[i].equals(dateStr)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function mergeImportedRecords(imported as Array<HrvModels.DailyRecord>) as Number {
+        if (imported.size() == 0) {
+            return 0;
+        }
+        var existing = loadAll();
+        var merged = [] as Array<HrvModels.DailyRecord>;
+        for (var i = 0; i < existing.size(); i++) {
+            merged.add(existing[i]);
+        }
+        var addedDates = [] as Array<String>;
+        for (var i = 0; i < imported.size(); i++) {
+            var rec = imported[i];
+            if (rec.date.length() >= 10 && rec.rmssd > 0.0f && !hasDate(merged, rec.date)) {
+                merged.add(rec);
+                addedDates.add(rec.date);
+            }
+        }
+        var added = addedDates.size();
+        if (added == 0) {
+            return 0;
+        }
+        sortByTimestamp(merged);
+        if (merged.size() > MAX_RECORDS) {
+            var trimmed = [] as Array<HrvModels.DailyRecord>;
+            var startIdx = merged.size() - MAX_RECORDS;
+            for (var i = startIdx; i < merged.size(); i++) {
+                trimmed.add(merged[i]);
+            }
+            merged = trimmed;
+        }
+        var prefix = [] as Array<HrvModels.DailyRecord>;
+        for (var i = 0; i < merged.size(); i++) {
+            var cur = merged[i];
+            if (cur.src.equals(HrvModels.SRC_RESTORED) && hasDateKey(addedDates, cur.date)) {
+                var status = BaselineEngine.evaluate(cur, prefix);
+                cur.advice = status.adviceCode;
+            }
+            prefix.add(cur);
+        }
+        if (!saveAll(merged)) {
+            return -1;
+        }
+        return added;
     }
 
     function loadAll() as Array<HrvModels.DailyRecord> {

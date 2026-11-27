@@ -24,6 +24,7 @@ module HrvModels {
     // Sensor source identifiers
     const SRC_ANT = "ANT+";
     const SRC_BLE = "BLE";
+    const SRC_RESTORED = "Intervals";
 
     // Lifestyle tag bitmasks
     const TAG_ALCOHOL = 1;

@@ -62,6 +62,15 @@ def check_xml_and_resources():
     if not missing_es and not extra_es:
         ok(f"EN/ES string parity verified ({len(en_ids)} keys each)")
 
+    # Verify Restore menu strings in EN and ES
+    if en_ids.get("MenuRestoreIntervals") != "Restore from Intervals":
+        fail(f"Unexpected EN MenuRestoreIntervals: {en_ids.get('MenuRestoreIntervals')!r}")
+    if es_ids.get("MenuRestoreIntervals") != "Restaurar desde Intervals":
+        fail(f"Unexpected ES MenuRestoreIntervals: {es_ids.get('MenuRestoreIntervals')!r}")
+    for req_key in ("MenuRestoreIntervals", "MenuRestoreOk", "MenuRestoreNone"):
+        if not en_ids.get(req_key) or not es_ids.get(req_key):
+            fail(f"Missing or empty restore string key {req_key} in EN/ES strings.xml")
+
     # Check @Strings.* references in XML files
     for rel, root in parsed.items():
         text = open(os.path.join(ROOT, rel), "r", encoding="utf-8").read()
@@ -261,6 +270,47 @@ def check_monkeyc_hygiene(en_ids):
             fail(f"BaselineEngine.mc missing expected symbol: {sym}")
     if "public var count7 as Number = 0;" not in models_src:
         fail("HrvModels.mc missing BaselineStatus.count7 field")
+    # Check IntervalsSync marker & restore static invariants
+    intervals_src = open(os.path.join(ROOT, "source/export/IntervalsSync.mc"), "r", encoding="utf-8").read()
+    history_src = open(os.path.join(ROOT, "source/storage/HistoryStore.mc"), "r", encoding="utf-8").read()
+    models_src = open(os.path.join(ROOT, "source/models/HrvModels.mc"), "r", encoding="utf-8").read()
+    menu_src = open(os.path.join(ROOT, "source/ui/SettingsMenu.mc"), "r", encoding="utf-8").read()
+
+    if 'const SRC_RESTORED = "Intervals";' not in models_src:
+        fail('HrvModels.mc missing const SRC_RESTORED = "Intervals";')
+    for path in sorted(mc_files):
+        rel = os.path.relpath(path, ROOT)
+        src = open(path, "r", encoding="utf-8").read()
+        literals = re.findall(r'"Intervals"', src)
+        if rel == "source/models/HrvModels.mc":
+            if len(literals) != 1:
+                fail(f'Expected exactly 1 "Intervals" literal in {rel}, found {len(literals)}')
+        elif literals:
+            fail(f'Forbidden "Intervals" string literal in {rel} (must use HrvModels.SRC_RESTORED)')
+
+    if 'COMMENT_MARKER = "TrueHRV"' not in intervals_src:
+        fail("IntervalsSync.mc missing COMMENT_MARKER = \"TrueHRV\"")
+    if 'var comments = COMMENT_MARKER;' not in intervals_src or 'payload.put("comments", comments);' not in intervals_src:
+        fail("IntervalsSync.mc must always populate comments starting with COMMENT_MARKER on upload")
+    if 'if (comments.length() > 0)' in intervals_src:
+        fail("IntervalsSync.mc must unconditionally send comments marker on every wellness PUT")
+    if '"/wellness?oldest="' not in intervals_src or '"&newest="' not in intervals_src or '"&fields="' not in intervals_src:
+        fail("IntervalsSync.mc missing chunked GET /wellness?oldest=...&newest=...&fields=... query")
+    if "responseCode == -400" not in intervals_src or "!(rawObj instanceof Array)" not in intervals_src:
+        fail("IntervalsSync.mc missing -400 or 200+non-Array list-unsupported detection")
+    if "onRestoreDayResponse" not in intervals_src or "_restorePerDayMode" not in intervals_src:
+        fail("IntervalsSync.mc missing per-day restore fallback implementation")
+    if "HTTP_REQUEST_METHOD_GET" not in intervals_src:
+        fail("IntervalsSync.mc missing HTTP_REQUEST_METHOD_GET for restore")
+    if "comments.find(COMMENT_MARKER) == null" not in intervals_src:
+        fail("IntervalsSync.mc restore parser must reject entries lacking COMMENT_MARKER")
+    if "!hasDate(merged, rec.date)" not in history_src:
+        fail("HistoryStore.mc mergeImportedRecords must never overwrite existing local records for the same date")
+    if "hasDateKey(addedDates, cur.date)" not in history_src or "HrvModels.SRC_RESTORED" not in history_src:
+        fail("HistoryStore.mc mergeImportedRecords must only evaluate newly added SRC_RESTORED records")
+    if "MenuRestoreIntervals" not in menu_src or "restoreHistory" not in menu_src:
+        fail("SettingsMenu.mc missing MenuRestoreIntervals item or restoreHistory trigger")
+    ok("Intervals.icu upload marker & chunked/per-day restore static invariants verified")
 
     ok(f"Static Monkey C hygiene passed across {len(mc_files)} source files")
 
@@ -896,6 +946,333 @@ def ref_baseline_advice(today_ln, today_rhr, prior_lns, prior_rhrs, sick=False, 
     return ref_baseline_evaluate(today_rec, history)["advice"]
 
 
+# --- Reference Intervals.icu Upload Marker, Parse & Merge Mirror ---
+
+REF_TAG_BITS = [
+    (1, "Alcohol"),
+    (4, "Sick"),
+    (2, "Travel"),
+    (8, "Hard Session"),
+    (16, "Late Meal"),
+    (32, "Late Caffeine"),
+    (64, "Injury"),
+    (128, "Cycle"),
+]
+
+
+def ref_format_tags_full(tags):
+    if tags == 0:
+        return ""
+    return ", ".join(label for bit, label in REF_TAG_BITS if (tags & bit) != 0)
+
+
+def ref_parse_tags_from_comments(comments):
+    idx = comments.find("Tags:")
+    if idx < 0:
+        return 0
+    sub = comments[idx + 5 :]
+    mask = 0
+    for bit, label in REF_TAG_BITS:
+        if label in sub:
+            mask |= bit
+    return mask
+
+
+def ref_map_inverse_to_4(val5):
+    if val5 >= 5:
+        return 1
+    if val5 == 4:
+        return 2
+    if val5 == 3:
+        return 3
+    return 4
+
+
+def ref_map_inverse_from_4(val4):
+    if val4 <= 1:
+        return 5
+    if val4 == 2:
+        return 4
+    if val4 == 3:
+        return 3
+    return 2
+
+
+def ref_map_direct_to_4(val5):
+    if val5 <= 1:
+        return 1
+    if val5 == 2:
+        return 2
+    if val5 == 3:
+        return 3
+    return 4
+
+
+def ref_map_direct_from_4(val4):
+    if val4 <= 1:
+        return 1
+    if val4 == 2:
+        return 2
+    if val4 == 3:
+        return 3
+    return 4
+
+
+def ref_build_upload_comments(rec):
+    comments = "TrueHRV"
+    if rec.get("ortho"):
+        comments = (
+            f"TrueHRV Ortho: Sup {rec['rmssd']:.0f}ms/{rec['rhr']:.0f}bpm"
+            f" | Stand {rec['sRmssd']:.0f}ms/{rec['sHr']:.0f}bpm"
+            f" | Peak {int(rec['pHr'])}bpm | dHR +{rec['dHr']:.0f}"
+        )
+    tags_text = ref_format_tags_full(rec.get("tags", 0))
+    if tags_text:
+        comments += " | Tags: " + tags_text
+    return comments
+
+
+def ref_date_to_ts(date_str):
+    if not isinstance(date_str, str) or len(date_str) < 10:
+        return 0
+    if date_str[4] != "-" or date_str[7] != "-":
+        return 0
+    try:
+        y = int(date_str[0:4])
+        m = int(date_str[5:7])
+        d = int(date_str[8:10])
+    except ValueError:
+        return 0
+    if y < 1970 or not (1 <= m <= 12) or not (1 <= d <= 31):
+        return 0
+    import datetime
+    dt = datetime.datetime(y, m, d, 7, 0, 0, tzinfo=datetime.timezone.utc)
+    return int(dt.timestamp())
+
+
+def ref_parse_wellness_entry(d):
+    if not isinstance(d, dict):
+        return None
+    comments = d.get("comments")
+    if not isinstance(comments, str) or "TrueHRV" not in comments:
+        return None
+    date_str = d.get("id") if isinstance(d.get("id"), str) else d.get("date")
+    if not isinstance(date_str, str) or len(date_str) < 10:
+        return None
+    date_str = date_str[:10]
+    ts = ref_date_to_ts(date_str)
+    if ts <= 0:
+        return None
+    hrv = d.get("hrv")
+    if not isinstance(hrv, (int, float)) or float(hrv) <= 0.0:
+        return None
+    hrv_f = float(hrv)
+    ln_rmssd = math.log(hrv_f)
+    sdnn_raw = d.get("hrvSDNN")
+    sdnn = float(sdnn_raw) if isinstance(sdnn_raw, (int, float)) and float(sdnn_raw) > 0.0 else 0.0
+    rhr_raw = d.get("restingHR")
+    rhr = float(rhr_raw) if isinstance(rhr_raw, (int, float)) and float(rhr_raw) > 0.0 else 0.0
+    readiness_raw = d.get("readiness")
+    if isinstance(readiness_raw, (int, float)) and float(readiness_raw) > 0.0:
+        score = float(readiness_raw) / 10.0
+    else:
+        score = (ln_rmssd - 1.5) * 2.0
+    score = max(1.0, min(10.0, score))
+
+    sleep4 = int(round(d["sleepQuality"])) if isinstance(d.get("sleepQuality"), (int, float)) else 0
+    fatigue4 = int(round(d["fatigue"])) if isinstance(d.get("fatigue"), (int, float)) else 0
+    soreness4 = int(round(d["soreness"])) if isinstance(d.get("soreness"), (int, float)) else 0
+    stress4 = int(round(d["stress"])) if isinstance(d.get("stress"), (int, float)) else 0
+
+    return {
+        "date": date_str,
+        "ts": ts,
+        "rmssd": hrv_f,
+        "lnRmssd": ln_rmssd,
+        "score": score,
+        "rhr": rhr,
+        "sdnn": sdnn,
+        "pnn50": 0.0,
+        "artPct": 0.0,
+        "dur": 60,
+        "src": "Intervals",
+        "sleep": ref_map_inverse_from_4(sleep4) if sleep4 > 0 else 0,
+        "fatigue": ref_map_direct_from_4(fatigue4) if fatigue4 > 0 else 0,
+        "soreness": ref_map_direct_from_4(soreness4) if soreness4 > 0 else 0,
+        "stress": ref_map_direct_from_4(stress4) if stress4 > 0 else 0,
+        "cond": 0,
+        "tags": ref_parse_tags_from_comments(comments),
+        "advice": "BUILDING",
+        "synced": True,
+        "ortho": False,
+    }
+
+
+REF_SRC_RESTORED = "Intervals"
+
+
+def ref_merge_imported_records(existing, raw_json_entries, max_records=75, eval_log=None):
+    merged = [dict(r) for r in existing]
+    seen_dates = {r["date"] for r in merged}
+    added_dates = []
+    for item in raw_json_entries:
+        rec = item if (isinstance(item, dict) and "lnRmssd" in item and "src" in item) else ref_parse_wellness_entry(item)
+        if rec is not None and len(rec["date"]) >= 10 and rec["rmssd"] > 0.0 and rec["date"] not in seen_dates:
+            merged.append(rec)
+            seen_dates.add(rec["date"])
+            added_dates.append(rec["date"])
+    added = len(added_dates)
+    if added == 0:
+        return merged, 0
+    added_date_set = set(added_dates)
+    merged.sort(key=lambda r: r["ts"])
+    if len(merged) > max_records:
+        merged = merged[-max_records:]
+    prior_lns = []
+    prior_rhrs = []
+    for cur in merged:
+        if cur.get("src") == REF_SRC_RESTORED and cur["date"] in added_date_set:
+            if eval_log is not None:
+                eval_log.append(cur["date"])
+            cur["advice"] = ref_baseline_advice(
+                cur["lnRmssd"],
+                cur["rhr"],
+                prior_lns,
+                prior_rhrs,
+                sick=(cur.get("tags", 0) & 4) != 0,
+                injured=(cur.get("tags", 0) & 64) != 0,
+                ortho=cur.get("ortho", False),
+                delta_hr=cur.get("dHr", 0.0),
+                fatigue=cur.get("fatigue", 0),
+                sleep=cur.get("sleep", 0),
+            )
+        if cur["rmssd"] > 0.0 and cur.get("artPct", 0.0) <= 10.0:
+            prior_lns.append(cur["lnRmssd"])
+            prior_rhrs.append(cur["rhr"])
+    return merged, added
+
+
+def ref_is_list_unsupported(response_code, data):
+    """Mirrors IntervalsSync.onRestoreResponse list-unsupported detection"""
+    return response_code == -400 or (response_code == 200 and not isinstance(data, list))
+
+
+def ref_format_date_key(ts):
+    import datetime
+    dt = datetime.datetime.fromtimestamp(ts, tz=datetime.timezone.utc)
+    return f"{dt.year:04d}-{dt.month:02d}-{dt.day:02d}"
+
+
+def ref_get_chunk_day_date_str(base_ts, chunk_idx, day_idx, total_chunks=5, chunk_days=15):
+    newest_offset = (total_chunks - 1 - chunk_idx) * chunk_days
+    oldest_offset = newest_offset + chunk_days - 1
+    offset_days = oldest_offset - day_idx
+    if offset_days < 0:
+        return ""
+    day_ts = base_ts - (offset_days * 86400)
+    if day_ts > base_ts:
+        return ""
+    return ref_format_date_key(day_ts)
+
+
+def ref_run_restore(base_ts, existing, list_responder, day_responder, total_chunks=5, chunk_days=15):
+    """Mirrors IntervalsSync.restoreHistory chunked list + per-day fallback state machine"""
+    store = [dict(r) for r in existing]
+    restored_total = 0
+    chunk_idx = 0
+    per_day_mode = False
+    list_calls = []
+    day_calls = []
+    chunk_merges = []
+    progress_events = []
+    eval_log = []
+
+    while chunk_idx < total_chunks:
+        if not per_day_mode:
+            oldest_str = ref_get_chunk_day_date_str(base_ts, chunk_idx, 0, total_chunks, chunk_days)
+            newest_str = ref_get_chunk_day_date_str(base_ts, chunk_idx, chunk_days - 1, total_chunks, chunk_days)
+            list_calls.append((chunk_idx, oldest_str, newest_str))
+            code, data = list_responder(chunk_idx, oldest_str, newest_str)
+            if ref_is_list_unsupported(code, data):
+                per_day_mode = True
+                continue
+            if code != 200:
+                return {
+                    "ok": False,
+                    "restored": restored_total,
+                    "chunk_idx": chunk_idx,
+                    "per_day_mode": per_day_mode,
+                    "list_calls": list_calls,
+                    "day_calls": day_calls,
+                    "chunk_merges": chunk_merges,
+                    "progress_events": progress_events,
+                    "eval_log": eval_log,
+                    "store": store,
+                }
+            chunk_recs = []
+            for item in data:
+                if isinstance(item, dict):
+                    rec = ref_parse_wellness_entry(item)
+                    if rec is not None:
+                        chunk_recs.append(rec)
+            if chunk_recs:
+                store, added = ref_merge_imported_records(store, chunk_recs, eval_log=eval_log)
+                restored_total += added
+                chunk_merges.append((chunk_idx, added))
+        else:
+            existing_dates = {r["date"] for r in store}
+            chunk_recs = []
+            chunk_seen = set()
+            for day_idx in range(chunk_days):
+                date_str = ref_get_chunk_day_date_str(base_ts, chunk_idx, day_idx, total_chunks, chunk_days)
+                if not date_str or date_str in existing_dates or date_str in chunk_seen:
+                    continue
+                day_calls.append((chunk_idx, date_str))
+                code, data = day_responder(date_str)
+                if code == 200:
+                    if isinstance(data, dict):
+                        rec = ref_parse_wellness_entry(data)
+                        if rec is not None:
+                            chunk_recs.append(rec)
+                            chunk_seen.add(rec["date"])
+                elif code == 404:
+                    continue
+                else:
+                    return {
+                        "ok": False,
+                        "restored": restored_total,
+                        "chunk_idx": chunk_idx,
+                        "per_day_mode": per_day_mode,
+                        "list_calls": list_calls,
+                        "day_calls": day_calls,
+                        "chunk_merges": chunk_merges,
+                        "progress_events": progress_events,
+                        "eval_log": eval_log,
+                        "store": store,
+                    }
+            if chunk_recs:
+                store, added = ref_merge_imported_records(store, chunk_recs, eval_log=eval_log)
+                restored_total += added
+                chunk_merges.append((chunk_idx, added))
+
+        chunk_idx += 1
+        if chunk_idx < total_chunks:
+            progress_events.append((False, True, restored_total, chunk_idx, total_chunks))
+
+    return {
+        "ok": True,
+        "restored": restored_total,
+        "chunk_idx": chunk_idx,
+        "per_day_mode": per_day_mode,
+        "list_calls": list_calls,
+        "day_calls": day_calls,
+        "chunk_merges": chunk_merges,
+        "progress_events": progress_events,
+        "eval_log": eval_log,
+        "store": store,
+    }
+
+
 def run_algorithm_tests():
     # 1. ANT+ rollover across 65535 -> 0 + duplicate frame + Page 4 recovery + gap
     t0 = 65000
@@ -1241,6 +1618,237 @@ def run_algorithm_tests():
     assert st_o_red["advice"] == "RED" and st_o_red["reason"] == "ORTHO_STRESS"
 
     ok("Relative score, BUILDING fallback, SWC rangePos edges, 7d CV, and 60d ortho reference verified")
+    # 5. Intervals.icu upload marker + restore parse/merge rules (mixed marked, Garmin unmarked, duplicates)
+    c_plain = ref_build_upload_comments({"ortho": False, "tags": 0})
+    assert c_plain == "TrueHRV", f"Expected 'TrueHRV', got {c_plain!r}"
+    c_tags = ref_build_upload_comments({"ortho": False, "tags": 1 | 8 | 32})
+    assert c_tags == "TrueHRV | Tags: Alcohol, Hard Session, Late Caffeine"
+    assert ref_parse_tags_from_comments(c_tags) == (1 | 8 | 32)
+    c_ortho = ref_build_upload_comments({
+        "ortho": True, "rmssd": 62.0, "rhr": 50.0,
+        "sRmssd": 39.0, "sHr": 68.0, "pHr": 81, "dHr": 18.0, "tags": 2 | 128,
+    })
+    assert c_ortho.startswith("TrueHRV Ortho:") and ref_parse_tags_from_comments(c_ortho) == (2 | 128)
+
+    # Round-trip check for 1..4 subjective mappings
+    for s4 in (1, 2, 3, 4):
+        assert ref_map_inverse_to_4(ref_map_inverse_from_4(s4)) == s4
+        assert ref_map_direct_to_4(ref_map_direct_from_4(s4)) == s4
+
+    local_existing = [
+        {
+            "date": "2026-11-24",
+            "ts": ref_date_to_ts("2026-11-24") + 1800,
+            "rmssd": 65.0,
+            "lnRmssd": math.log(65.0),
+            "score": 7.3,
+            "rhr": 49.0,
+            "sdnn": 55.0,
+            "pnn50": 32.0,
+            "artPct": 1.2,
+            "dur": 60,
+            "src": "ANT+",
+            "sleep": 4,
+            "fatigue": 2,
+            "soreness": 1,
+            "stress": 2,
+            "cond": 4,
+            "tags": 0,
+            "advice": "BUILDING",
+            "synced": False,
+            "ortho": False,
+        }
+    ]
+
+    fake_wellness_json = [
+        # Unmarked Garmin Connect overnight HRV -> MUST be ignored
+        {
+            "id": "2026-11-20",
+            "hrv": 92.0,
+            "hrvSDNN": 80.0,
+            "restingHR": 46,
+            "readiness": 88,
+            "comments": None,
+        },
+        {
+            "id": "2026-11-21",
+            "hrv": 89.0,
+            "restingHR": 47,
+            "comments": "Garmin overnight HRV sync",
+        },
+        # Valid marked day 1 (plain comment)
+        {
+            "id": "2026-11-22",
+            "hrv": 60.0,
+            "hrvSDNN": 51.0,
+            "restingHR": 50,
+            "readiness": 72,
+            "sleepQuality": 1,  # Great -> 5
+            "fatigue": 2,       # Avg -> 2
+            "soreness": 3,      # High -> 3
+            "stress": 4,        # Extreme -> 4
+            "comments": "TrueHRV",
+        },
+        # Valid marked day 2 (with tags + extreme readiness clamping check)
+        {
+            "id": "2026-11-23",
+            "hrv": 62.0,
+            "hrvSDNN": 54.0,
+            "restingHR": 50,
+            "readiness": 120,   # Clamped to 10.0
+            "sleepQuality": 4,  # Poor -> 2
+            "fatigue": 1,       # Low -> 1
+            "comments": "TrueHRV | Tags: Alcohol, Hard Session, Late Caffeine",
+        },
+        # Duplicate of local existing date 2026-11-24 -> MUST NOT overwrite local record
+        {
+            "id": "2026-11-24",
+            "hrv": 41.0,
+            "hrvSDNN": 30.0,
+            "restingHR": 59,
+            "readiness": 45,
+            "comments": "TrueHRV | Tags: Sick",
+        },
+        # Marked entry with hrv == 0 -> MUST be ignored
+        {
+            "id": "2026-11-25",
+            "hrv": 0,
+            "restingHR": 52,
+            "comments": "TrueHRV",
+        },
+        # Valid marked day 4 (Orthostatic comment + Travel tag, brings valid days to 4 -> GREEN)
+        {
+            "id": "2026-11-26",
+            "hrv": 63.0,
+            "restingHR": 49,
+            "readiness": 74,
+            "comments": "TrueHRV Ortho: Sup 63ms/49bpm | Stand 42ms/66bpm | Peak 79bpm | dHR +17 | Tags: Travel",
+        },
+        # Duplicate date inside the same JSON payload -> second copy ignored
+        {
+            "id": "2026-11-26",
+            "hrv": 35.0,
+            "restingHR": 65,
+            "comments": "TrueHRV",
+        },
+    ]
+
+    merged, added_count = ref_merge_imported_records(local_existing, fake_wellness_json)
+    assert added_count == 3, f"Expected 3 newly restored records, got {added_count}"
+    assert [r["date"] for r in merged] == ["2026-11-22", "2026-11-23", "2026-11-24", "2026-11-26"]
+
+    # Check 2026-11-22 field mappings
+    r22 = merged[0]
+    assert abs(r22["rmssd"] - 60.0) < 0.001 and abs(r22["lnRmssd"] - math.log(60.0)) < 0.001
+    assert abs(r22["sdnn"] - 51.0) < 0.001 and abs(r22["rhr"] - 50.0) < 0.001
+    assert abs(r22["score"] - 7.2) < 0.001
+    assert (r22["sleep"], r22["fatigue"], r22["soreness"], r22["stress"]) == (5, 2, 3, 4)
+    assert r22["tags"] == 0 and r22["synced"] is True and r22["src"] == "Intervals" and r22["artPct"] == 0.0
+
+    # Check 2026-11-23 tags, score clamping, and poor sleep inverse
+    r23 = merged[1]
+    assert abs(r23["score"] - 10.0) < 0.001
+    assert r23["sleep"] == 2 and r23["fatigue"] == 1
+    assert r23["tags"] == (1 | 8 | 32)
+
+    # Check 2026-11-24 local record was NEVER overwritten
+    r24 = merged[2]
+    assert abs(r24["rmssd"] - 65.0) < 0.001 and r24["src"] == "ANT+" and r24["synced"] is False
+    assert r24["tags"] == 0
+
+    # Check 2026-11-26 has 4 valid days in chronological order -> leaves BUILDING to GREEN
+    r26 = merged[3]
+    assert r26["tags"] == 2 and r26["advice"] == "GREEN"
+    ok("Intervals.icu restore parser & merge rules (marked vs Garmin unmarked, duplicates, mappings) verified")
+
+    # 6. Only-new records evaluated across multiple chunk merges (O(n) per chunk, no re-evaluation of older chunks)
+    eval_log_c1 = []
+    store_c1, added_c1 = ref_merge_imported_records(
+        local_existing,
+        [
+            {"id": "2026-11-20", "hrv": 58.0, "restingHR": 51, "readiness": 70, "comments": "TrueHRV"},
+            {"id": "2026-11-21", "hrv": 61.0, "restingHR": 50, "readiness": 72, "comments": "TrueHRV"},
+        ],
+        eval_log=eval_log_c1,
+    )
+    assert added_c1 == 2 and eval_log_c1 == ["2026-11-20", "2026-11-21"]
+
+    eval_log_c2 = []
+    store_c2, added_c2 = ref_merge_imported_records(
+        store_c1,
+        [
+            {"id": "2026-11-22", "hrv": 60.0, "restingHR": 50, "readiness": 71, "comments": "TrueHRV"},
+            {"id": "2026-11-23", "hrv": 62.0, "restingHR": 49, "readiness": 73, "comments": "TrueHRV"},
+        ],
+        eval_log=eval_log_c2,
+    )
+    # 2026-11-20 and 2026-11-21 must NOT be re-evaluated in chunk 2, but still form the prefix so 2026-11-23 is day 4 -> GREEN
+    assert added_c2 == 2 and eval_log_c2 == ["2026-11-22", "2026-11-23"]
+    by_date_c2 = {r["date"]: r for r in store_c2}
+    assert by_date_c2["2026-11-20"]["advice"] == "BUILDING"
+    assert by_date_c2["2026-11-23"]["advice"] == "GREEN"
+    ok("HistoryStore.mergeImportedRecords evaluates only newly added records while preserving chronological prefix")
+
+    # 7. Root JSON array unsupported detection (-400, 200+non-array) & per-day fallback
+    assert ref_is_list_unsupported(-400, None) is True
+    assert ref_is_list_unsupported(200, None) is True
+    assert ref_is_list_unsupported(200, "not-an-array") is True
+    assert ref_is_list_unsupported(200, {"id": "2026-11-26", "hrv": 60, "comments": "TrueHRV"}) is True
+    assert ref_is_list_unsupported(200, []) is False
+    assert ref_is_list_unsupported(500, None) is False
+
+    base_ts = ref_date_to_ts("2026-11-26")
+
+    # 7a. 200 with Array containing zero marked days -> normal "0 restored" outcome (no per-day fallback)
+    res_zero = ref_run_restore(
+        base_ts,
+        local_existing,
+        list_responder=lambda idx, o, n: (200, [{"id": o, "hrv": 85.0, "comments": "Garmin overnight"}]),
+        day_responder=lambda d: (500, None),
+    )
+    assert res_zero["ok"] is True and res_zero["restored"] == 0 and res_zero["per_day_mode"] is False
+    assert len(res_zero["list_calls"]) == 5 and len(res_zero["day_calls"]) == 0
+
+    # 7b. -400 on chunk 0 -> switches to per-day mode for chunk 0 and all remaining chunks;
+    #     skips locally existing dates, handles 404 skip, merges per chunk, and evaluates only new records.
+    remote_days = {
+        "2026-09-15": (200, {"id": "2026-09-15", "hrv": 59.0, "restingHR": 51, "readiness": 70, "comments": "TrueHRV"}),
+        "2026-09-20": (200, {"id": "2026-09-20", "hrv": 88.0, "restingHR": 47, "comments": "Garmin unmarked"}),
+        "2026-11-22": (200, {"id": "2026-11-22", "hrv": 60.0, "restingHR": 50, "readiness": 72, "comments": "TrueHRV"}),
+        "2026-11-23": (200, {"id": "2026-11-23", "hrv": 62.0, "restingHR": 50, "readiness": 74, "comments": "TrueHRV"}),
+        "2026-11-24": (200, {"id": "2026-11-24", "hrv": 40.0, "restingHR": 60, "comments": "TrueHRV"}),  # exists locally!
+        "2026-11-26": (200, {"id": "2026-11-26", "hrv": 63.0, "restingHR": 49, "readiness": 75, "comments": "TrueHRV"}),
+    }
+    res_fallback_400 = ref_run_restore(
+        base_ts,
+        local_existing,
+        list_responder=lambda idx, o, n: (-400, None),
+        day_responder=lambda d: remote_days.get(d, (404, None)),
+    )
+    assert res_fallback_400["ok"] is True
+    assert res_fallback_400["per_day_mode"] is True
+    assert len(res_fallback_400["list_calls"]) == 1  # Only chunk 0 tried list endpoint before switching for the run
+    requested_dates = [d for _, d in res_fallback_400["day_calls"]]
+    assert "2026-11-24" not in requested_dates, "Must not issue a day request for locally existing dates"
+    assert all(d <= "2026-11-26" for d in requested_dates), "Must never request future dates"
+    assert len(requested_dates) == 74  # 75 days minus 1 locally existing date (2026-11-24)
+    assert res_fallback_400["restored"] == 4  # 2026-09-15 (chunk 0) + 2026-11-22, 23, 26 (chunk 4)
+    assert res_fallback_400["chunk_merges"] == [(0, 1), (4, 3)]
+    assert res_fallback_400["eval_log"] == ["2026-09-15", "2026-11-22", "2026-11-23", "2026-11-26"]
+    assert len(res_fallback_400["progress_events"]) == 4
+
+    # 7c. 200 + non-Array (e.g. Dictionary or null) never reports fake "0 restored" success: switches to per-day mode
+    #     and if a non-200/non-404 error occurs in a later chunk, stops and reports failure with what was restored so far.
+    res_fallback_non_arr = ref_run_restore(
+        base_ts,
+        local_existing,
+        list_responder=lambda idx, o, n: (200, {"unexpected": "object"}),
+        day_responder=lambda d: (500, None) if d == "2026-11-25" else remote_days.get(d, (404, None)),
+    )
+    assert res_fallback_non_arr["per_day_mode"] is True
+    assert res_fallback_non_arr["ok"] is False
+    assert res_fallback_non_arr["restored"] == 1  # Chunk 0's 2026-09-15 was saved before chunk 4 hit 500
+    ok("Intervals.icu list-unsupported fallback (-400, 200+non-Array), per-day 404 skip, local-date skip, and chunk merge verified")
 
 
 if __name__ == "__main__":

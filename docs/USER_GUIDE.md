@@ -284,8 +284,18 @@ desarrollador. Necesitas el móvil conectado al reloj por Bluetooth.
 
 **Qué se envía (Wellness del día):** HRV (rMSSD), SDNN, FC en reposo,
 readiness, y si respondiste el check-in: sueño, fatiga, agujetas y estrés.
-En el comentario van las etiquetas y, en el test ortostático, un resumen
-supino / de pie / FC máxima / ΔFC.
+El comentario siempre empieza con la marca `TrueHRV` seguida de las
+etiquetas y, en el test ortostático, un resumen supino / de pie / FC máxima /
+ΔFC.
+
+**Restaurar historial desde Intervals.icu:** si cambias de reloj o reinstalas
+la app, abre el menú de TrueHRV en el reloj y pulsa **Restaurar desde
+Intervals**. El reloj descarga los últimos 75 días en bloques de 15 días (o
+día a día automáticamente en relojes que no pueden leer listas JSON, en cuyo
+caso puede tardar unos minutos) e importa **únicamente los días cuyo comentario
+lleva la marca `TrueHRV`** (con `hrv > 0`), sin sobrescribir ningún día que ya
+esté guardado en el reloj. Así nunca se mezclan los valores de HRV nocturna de
+Garmin con tu línea base matutina de TrueHRV.
 
 La clave API es privada. No la compartas ni la publiques.
 
@@ -382,7 +392,13 @@ FIT save, or sync so you can check the strap and repeat the measurement.
 create an API key. In the TrueHRV settings (Garmin Connect) enable Sync to
 Intervals.icu, paste the key and keep Athlete ID at 0 (or enter yours). Your
 phone must be connected to the watch. Unsynced days are sent in batch from
-the "Sync Intervals" menu item.
+the "Sync Intervals.icu" menu item. Every upload writes a `TrueHRV` marker at
+the start of the wellness `comments` field. After a reinstall or on a new
+watch, use **Restore from Intervals** in the watch menu to fetch the last 75
+days (in 15-day chunks, or automatically day-by-day on watches that cannot read
+lists, where restore may take a few minutes): only days marked with `TrueHRV`
+are restored, so Garmin's overnight HRV is never imported into your morning
+baseline and existing local days are never overwritten.
 
 **FIT:** up to 13 fields (0–12) are saved per test as a generic-sport activity.
 Turn it off with "Save FIT Activity".

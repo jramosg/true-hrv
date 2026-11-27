@@ -9,9 +9,9 @@ flowchart LR
     MV -->|"Live RR"| FIT["FitRecorder\n(Fields 0..12)"]
     MV -->|"Result"| QV["QuestionnaireView\n(1-5 Scores + 8 Tags)"]
     QV -->|"DailyRecord"| BE["BaselineEngine\n(7d vs 60d SWC)"]
-    BE -->|"Advice"| HS["HistoryStore\n(90d Storage)"]
+    BE -->|"Advice"| HS["HistoryStore\n(75d Storage)"]
     BE -->|"Summary"| SV["SummaryView\n(3 or 4 Pages)"]
-    HS -->|"PUT /wellness"| IC["IntervalsSync\n(Intervals.icu API)"]
+    HS <-->|"PUT & GET /wellness"| IC["IntervalsSync\n(Intervals.icu API)"]
 ```
 
 ## 2. Measurement & Orthostatic State Machine
