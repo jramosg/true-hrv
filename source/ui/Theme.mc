@@ -240,4 +240,27 @@ module Theme {
             dc.drawLine(px1, py1, px2, py2);
         }
     }
+
+    function formatDeleteConfirm(rec as HrvModels.DailyRecord) as String {
+        var tmpl = WatchUi.loadResource(Rez.Strings.DeleteConfirmOne) as String;
+        return Lang.format(tmpl, [HistoryStore.formatShortDate(rec.date), rec.rmssd.format("%.0f")]);
+    }
+}
+
+class ConfirmActionDelegate extends WatchUi.ConfirmationDelegate {
+    private var _onConfirm as Method?;
+
+    public function initialize(onConfirm as Method) {
+        ConfirmationDelegate.initialize();
+        _onConfirm = onConfirm;
+    }
+
+    public function onResponse(response as WatchUi.Confirm) as Boolean {
+        var cb = _onConfirm;
+        _onConfirm = null;
+        if (response == WatchUi.CONFIRM_YES && cb != null) {
+            cb.invoke();
+        }
+        return true;
+    }
 }

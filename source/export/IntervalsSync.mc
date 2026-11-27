@@ -15,6 +15,7 @@ class IntervalsSync {
     private const WELLNESS_FIELDS = "id,hrv,hrvSDNN,restingHR,readiness,sleepQuality,fatigue,soreness,stress,comments";
 
     private var _pendingDate as String = "";
+    private var _pendingTs as Number = 0;
     private var _callback as Method? = null;
     private var _batchMode as Boolean = false;
     private var _batchCount as Number = 0;
@@ -159,6 +160,7 @@ class IntervalsSync {
         payload.put("comments", comments);
 
         _pendingDate = rec.date;
+        _pendingTs = rec.ts;
         _callback = callback;
         _batchMode = batchMode;
 
@@ -179,19 +181,22 @@ class IntervalsSync {
             _inFlight = false;
             _batchMode = false;
             _pendingDate = "";
+            _pendingTs = 0;
             return false;
         }
     }
 
     public function onWebResponse(responseCode as Number, data as Dictionary or String or Null) as Void {
         var pendingDate = _pendingDate;
+        var pendingTs = _pendingTs;
         _pendingDate = "";
+        _pendingTs = 0;
         _inFlight = false;
 
         var ok = (responseCode == 200 || responseCode == 201 || responseCode == 204);
         var marked = true;
         if (ok && pendingDate.length() > 0) {
-            marked = HistoryStore.markSynced(pendingDate);
+            marked = HistoryStore.markSynced(pendingDate, pendingTs);
         }
 
         _batchCount += 1;

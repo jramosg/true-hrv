@@ -23,13 +23,13 @@ class HomeDelegate extends WatchUi.BehaviorDelegate {
 
     public function onPreviousPage() as Boolean {
         var hv = new HistoryView();
-        WatchUi.switchToView(hv, new HistoryDelegate(hv), WatchUi.SLIDE_DOWN);
+        WatchUi.switchToView(hv, new HistoryDelegate(hv, false, null), WatchUi.SLIDE_DOWN);
         return true;
     }
 
     public function onMenu() as Boolean {
         var menu = SettingsMenu.createMenu();
-        WatchUi.pushView(menu, new SettingsMenuDelegate(), WatchUi.SLIDE_LEFT);
+        WatchUi.pushView(menu, new SettingsMenuDelegate(menu), WatchUi.SLIDE_LEFT);
         return true;
     }
 
