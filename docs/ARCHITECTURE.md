@@ -6,9 +6,10 @@
 flowchart LR
     S["External Strap\n(ANT+ 120 / BLE 0x180D)"] --> SM["SensorManager\n(Auto Lock, No Wrist OHR)"]
     SM -->|"RR (ms) + Gaps"| MV["MeasureView\n(Morning or Orthostatic)"]
-    MV -->|"Live RR"| FIT["FitRecorder\n(Fields 0..12)"]
-    MV -->|"Result"| QV["QuestionnaireView\n(1-5 Scores + 8 Tags)"]
-    QV -->|"DailyRecord"| BE["BaselineEngine\n(7d vs 60d SWC)"]
+    MV -->|"Live RR + Save on End"| FIT["FitRecorder\n(Fields 0..12)"]
+    MV -->|"Provisional Eval"| BE["BaselineEngine\n(7d vs 60d SWC)"]
+    MV -->|"Result + fitSaved"| QV["QuestionnaireView\n(1-5 Scores + 8 Tags)"]
+    QV -->|"Final DailyRecord"| BE
     BE -->|"Advice"| HS["HistoryStore\n(75d Storage)"]
     BE -->|"Summary"| SV["SummaryView\n(3 or 4 Pages)"]
     HS -->|"Tag Insights & 14d Consistency"| IE["InsightsEngine\n(Pure Functions)"]
@@ -25,10 +26,10 @@ stateDiagram-v2
     SEARCHING --> RECORDING: First RR received (warmup = 0)
     WARMUP --> RECORDING: Warmup timer elapsed
     RECORDING --> STAND_UP: Ortho mode & supine complete (add FIT lap)
-    RECORDING --> QUESTIONNAIRE: Morning mode complete
+    RECORDING --> QUESTIONNAIRE: Morning complete (provisional eval & save FIT)
     STAND_UP --> STANDING: 15s stand transition elapsed (Peak HR captured)
-    STANDING --> QUESTIONNAIRE: Standing phase complete
-    QUESTIONNAIRE --> SUMMARY: Save DailyRecord, FIT & sync Intervals.icu
+    STANDING --> QUESTIONNAIRE: Standing complete (provisional eval & save FIT)
+    QUESTIONNAIRE --> SUMMARY: Final eval with tags, save DailyRecord & sync Intervals.icu
 ```
 
 ## 3. Sensor Protocol Details
@@ -49,7 +50,7 @@ stateDiagram-v2
    - Computes 7-day rolling mean of `ln(rMSSD)` (`baseline7d`, tracking sample count in `BaselineStatus.count7`) and 60-day normal range (`mean60d +/- 0.5 * max(sd60d, 0.08)`).
    - Requires at least `MIN_7D_SAMPLES = 3` eligible records in the 7-day window (`status.count7 >= 3`) before 7-day downward trend rules (`RED`/`AMBER` `TREND_DROP`) can trigger; with fewer samples, evaluation falls through to acute drop, elevated RHR, orthostatic, fatigue, and green rules.
    - Evaluates daily readiness (`BUILDING` < 4 eligible days, `GREEN`, `AMBER`, `RED`) incorporating acute drops, 7-day downward trends, elevated RHR (`> mean + 1.5*SD`), Orthostatic `ΔHR`, high fatigue + poor sleep, and today's `TAG_SICK` / `TAG_INJURY` safety overrides (minimum `AMBER`, or `RED` for `TAG_SICK` with low HRV or elevated RHR once `daysCollected >= 4`).
-   - Computes athlete-relative `BaselineStatus.score` once calibrated (`daysCollected >= 4`: `clamp(5.0 + 2.5 * (todayLn - mean60d) / effSd, 1.0, 10.0)`), falling back to the absolute `(lnRmssd - 1.5) * 2` formula while `BUILDING`. `QuestionnaireDelegate.finalizeAndOpenSummary` assigns `status.score` to both `DailyRecord.score` and `HrvMeasurementResult.score` before `HistoryStore.saveRecord` and `FitRecorder.finishAndSave` so the summary ring, glance, history, FIT `hrv_score`, and Intervals.icu `readiness` stay consistent (previously stored records keep their original absolute score).
+   - Computes athlete-relative `BaselineStatus.score` once calibrated (`daysCollected >= 4`: `clamp(5.0 + 2.5 * (todayLn - mean60d) / effSd, 1.0, 10.0)`), falling back to the absolute `(lnRmssd - 1.5) * 2` formula while `BUILDING`. At the end of measurement (after the `QUALITY_POOR` discard gate, before opening `QuestionnaireView`), `MeasureView.finishMeasurement` builds a provisional `DailyRecord` via `HrvModels.DailyRecord.fromResult(result, now)` (tags = 0, no subjective scores), evaluates `BaselineEngine.evaluate`, sets `result.score = status.score`, and immediately closes and saves the FIT activity via `FitRecorder.finishAndSave(result, status.adviceCode)` so the FIT session duration and RR chart exclude check-in time. `QuestionnaireDelegate.finalizeAndOpenSummary` then builds the final `DailyRecord` via `HrvModels.DailyRecord.fromResult`, attaches the subjective check-in scores and tags, re-evaluates `BaselineEngine.evaluate`, assigns `status.score` to both `DailyRecord.score` and `HrvMeasurementResult.score`, saves to `HistoryStore`, and passes `fitSaved` to `SummaryView` (previously stored records keep their original absolute score). Because the FIT file is finalized before check-in, the FIT `readiness` field (field 7) stores the provisional (tag-less) advice, whereas the saved `DailyRecord`, `SummaryView`, glance, and Intervals.icu reflect the final advice including check-in scores and lifestyle tags.
    - Computes display-only interpretation fields on `BaselineStatus`: `rangePos` (`-1` below `swcLow`, `0` within or while `BUILDING`, `+1` above `swcHigh`), 7-day coefficient of variation `cv7` / `cv7Valid` (`100 * SD / mean` of eligible 7-day `ln(rMSSD)` when `count7 >= 4`), and the 60-day baseline-eligible orthostatic `dHr` mean (`orthoDhrMean60d` / `orthoCount60d`, displayed on the Orthostatic summary page when `>= 5`). These do not alter advice codes or thresholds.
    - `SummaryView` presents 3 pages for morning readings (Main with normal-range position label, Session Details, Context showing CV 7d, `rMSSD/RR %`, 7d/60d RHR, and baseline days) and a 4th Orthostatic page when applicable.
 

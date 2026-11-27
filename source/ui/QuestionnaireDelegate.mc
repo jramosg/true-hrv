@@ -5,7 +5,7 @@ import Toybox.WatchUi;
 class QuestionnaireDelegate extends WatchUi.BehaviorDelegate {
     private var _view as QuestionnaireView;
     private var _result as HrvModels.HrvMeasurementResult;
-    private var _fitRecorder as FitRecorder;
+    private var _fitSaved as Boolean;
 
     private var _step as Number = 0;
     private var _values as Array<Number> = [3, 2, 2, 2, 3] as Array<Number>;
@@ -14,12 +14,12 @@ class QuestionnaireDelegate extends WatchUi.BehaviorDelegate {
     public function initialize(
         view as QuestionnaireView,
         result as HrvModels.HrvMeasurementResult,
-        fitRecorder as FitRecorder
+        fitSaved as Boolean
     ) {
         BehaviorDelegate.initialize();
         _view = view;
         _result = result;
-        _fitRecorder = fitRecorder;
+        _fitSaved = fitSaved;
     }
 
     public function onPreviousPage() as Boolean {
@@ -80,18 +80,7 @@ class QuestionnaireDelegate extends WatchUi.BehaviorDelegate {
 
     public function finalizeAndOpenSummary(tagsMask as Number, includeSubjective as Boolean) as Void {
         var now = Time.now();
-        var rec = new HrvModels.DailyRecord();
-        rec.date = HistoryStore.formatDateKey(now);
-        rec.ts = now.value();
-        rec.rmssd = _result.rmssd;
-        rec.lnRmssd = _result.lnRmssd;
-        rec.score = _result.score;
-        rec.rhr = _result.rhr;
-        rec.sdnn = _result.sdnn;
-        rec.pnn50 = _result.pnn50;
-        rec.artPct = _result.artifactPct;
-        rec.dur = _result.durationSec;
-        rec.src = _result.sensorType;
+        var rec = HrvModels.DailyRecord.fromResult(_result, now);
 
         if (includeSubjective) {
             rec.sleep = _values[0];
@@ -102,12 +91,6 @@ class QuestionnaireDelegate extends WatchUi.BehaviorDelegate {
         }
         rec.tags = tagsMask;
 
-        rec.ortho = _result.isOrthostatic;
-        rec.sRmssd = _result.standRmssd;
-        rec.sHr = _result.standHr;
-        rec.pHr = _result.peakStandHr;
-        rec.dHr = _result.orthoDeltaHr;
-
         var history = HistoryStore.loadAll();
         var status = BaselineEngine.evaluate(rec, history);
         rec.score = status.score;
@@ -116,9 +99,8 @@ class QuestionnaireDelegate extends WatchUi.BehaviorDelegate {
         rec.synced = false;
 
         HistoryStore.saveRecord(rec);
-        var fitSaved = _fitRecorder.finishAndSave(_result, status.adviceCode);
 
-        var sView = new SummaryView(_result, rec, status, fitSaved);
+        var sView = new SummaryView(_result, rec, status, _fitSaved);
         var sDelegate = new SummaryDelegate(sView);
         WatchUi.switchToView(sView, sDelegate, WatchUi.SLIDE_LEFT);
     }

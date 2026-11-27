@@ -1,4 +1,5 @@
 import Toybox.Lang;
+import Toybox.Time;
 
 module HrvModels {
     // Test protocols
@@ -179,6 +180,27 @@ module HrvModels {
         public var dHr as Float = 0.0f;
 
         public function initialize() {
+        }
+
+        public static function fromResult(result as HrvMeasurementResult, now as Time.Moment) as DailyRecord {
+            var r = new DailyRecord();
+            r.date = HistoryStore.formatDateKey(now);
+            r.ts = now.value();
+            r.rmssd = result.rmssd;
+            r.lnRmssd = result.lnRmssd;
+            r.score = result.score;
+            r.rhr = result.rhr;
+            r.sdnn = result.sdnn;
+            r.pnn50 = result.pnn50;
+            r.artPct = result.artifactPct;
+            r.dur = result.durationSec;
+            r.src = result.sensorType;
+            r.ortho = result.isOrthostatic;
+            r.sRmssd = result.standRmssd;
+            r.sHr = result.standHr;
+            r.pHr = result.peakStandHr;
+            r.dHr = result.orthoDeltaHr;
+            return r;
         }
 
         public function toCompact() as Array {

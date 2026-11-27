@@ -337,6 +337,8 @@ genérica en Garmin Connect con hasta 13 campos (0 a 12):
 | 11 | peak_hr (solo ortostático) | bpm |
 | 12 | delta_hr (solo ortostático) | bpm |
 
+La actividad FIT se cierra y guarda en cuanto termina la medición (antes del check-in), de modo que el tiempo total y la gráfica de intervalos RR en Garmin Connect reflejen solo la medición y no el tiempo del check-in. Por ello, el campo `readiness` (campo 7) del archivo FIT guarda la evaluación provisional previa a las etiquetas y puntuaciones subjetivas, mientras que el resumen del reloj, el historial y Intervals.icu sí incluyen tu check-in y tus etiquetas.
+
 ## 11. Solución de problemas
 
 | Problema | Causa probable | Solución |
@@ -428,7 +430,12 @@ are restored, so Garmin's overnight HRV is never imported into your morning
 baseline and existing local days are never overwritten.
 
 **FIT:** up to 13 fields (0–12) are saved per test as a generic-sport activity.
-Turn it off with "Save FIT Activity".
+The FIT session is closed and saved immediately when the measurement ends (before
+the check-in) so Garmin Connect's duration and beat-to-beat RR chart exclude
+check-in time. As a result, the FIT `readiness` field (field 7) reflects the
+provisional pre-check-in advice, while the watch summary, history, and
+Intervals.icu include your check-in scores and tags. Turn it off with "Save FIT
+Activity".
 
 **Troubleshooting:** stuck on searching → wet the electrodes, check battery,
 close Polar Beat, try ANT+ or enable Dual Bluetooth. High artifacts → tighten

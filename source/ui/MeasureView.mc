@@ -1,6 +1,7 @@
 import Toybox.Attention;
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.Time;
 import Toybox.Timer;
 import Toybox.WatchUi;
 
@@ -257,8 +258,15 @@ class MeasureView extends WatchUi.View {
             return;
         }
 
+        // Save FIT immediately at measurement end so session duration and RR chart exclude check-in time.
+        // FIT readiness uses provisional (tag-less) advice; history/SummaryView re-evaluate with tags.
+        var provisional = HrvModels.DailyRecord.fromResult(result, Time.now());
+        var status = BaselineEngine.evaluate(provisional, HistoryStore.loadAll());
+        result.score = status.score;
+        var fitSaved = _fitRecorder.finishAndSave(result, status.adviceCode);
+
         var qView = new QuestionnaireView(result);
-        var qDelegate = new QuestionnaireDelegate(qView, result, _fitRecorder);
+        var qDelegate = new QuestionnaireDelegate(qView, result, fitSaved);
         WatchUi.switchToView(qView, qDelegate, WatchUi.SLIDE_LEFT);
     }
 

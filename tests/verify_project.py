@@ -582,7 +582,7 @@ def check_interpretation_features():
             fail(f"BaselineEngine.mc missing expected interpretation symbol: {sym}")
 
     # Verify QuestionnaireDelegate assigns both rec.score and _result.score from status.score
-    # AFTER BaselineEngine.evaluate and BEFORE HistoryStore.saveRecord and _fitRecorder.finishAndSave
+    # AFTER BaselineEngine.evaluate and BEFORE HistoryStore.saveRecord (and no longer touches FitRecorder)
     qdel_src = open(os.path.join(ROOT, "source/ui/QuestionnaireDelegate.mc"), "r", encoding="utf-8").read()
     fn_match = re.search(r"\bfunction\s+finalizeAndOpenSummary\s*\(", qdel_src)
     if not fn_match:
@@ -597,19 +597,18 @@ def check_interpretation_features():
     rec_score_idx = fn_body.find("rec.score = status.score;")
     res_score_idx = fn_body.find("_result.score = status.score;")
     save_idx = fn_body.find("HistoryStore.saveRecord(rec)")
-    fit_idx = fn_body.find("_fitRecorder.finishAndSave(")
 
-    if -1 in (eval_idx, rec_score_idx, res_score_idx, save_idx, fit_idx):
+    if -1 in (eval_idx, rec_score_idx, res_score_idx, save_idx):
         fail(
             "QuestionnaireDelegate.finalizeAndOpenSummary missing expected call/assignment: "
             f"eval={eval_idx}, rec.score={rec_score_idx}, _result.score={res_score_idx}, "
-            f"save={save_idx}, fit={fit_idx}"
+            f"save={save_idx}"
         )
     else:
-        if not (eval_idx < rec_score_idx < save_idx and rec_score_idx < fit_idx):
-            fail("rec.score = status.score must occur after evaluate and before saveRecord and finishAndSave")
-        if not (eval_idx < res_score_idx < save_idx and res_score_idx < fit_idx):
-            fail("_result.score = status.score must occur after evaluate and before saveRecord and finishAndSave")
+        if not (eval_idx < rec_score_idx < save_idx):
+            fail("rec.score = status.score must occur after evaluate and before saveRecord")
+        if not (eval_idx < res_score_idx < save_idx):
+            fail("_result.score = status.score must occur after evaluate and before saveRecord")
 
     summary_src = open(os.path.join(ROOT, "source/ui/SummaryView.mc"), "r", encoding="utf-8").read()
     for sym in (
@@ -623,6 +622,111 @@ def check_interpretation_features():
             fail(f"SummaryView.mc missing expected symbol: {sym}")
 
     ok("Interpretation static checks (BaselineStatus, QuestionnaireDelegate ordering, SummaryView) passed")
+
+
+def check_fit_save_at_measurement_end():
+    models_src = open(os.path.join(ROOT, "source/models/HrvModels.mc"), "r", encoding="utf-8").read()
+    from_res_match = re.search(
+        r"public\s+static\s+function\s+fromResult\s*\(\s*result\s+as\s+HrvMeasurementResult\s*,\s*now\s+as\s+Time\.Moment\s*\)\s+as\s+DailyRecord",
+        models_src,
+    )
+    if not from_res_match:
+        fail("HrvModels.DailyRecord missing static fromResult(result as HrvMeasurementResult, now as Time.Moment) as DailyRecord")
+    else:
+        from_res_body = extract_brace_block(models_src, from_res_match.start())
+        if not from_res_body:
+            fail("Could not parse DailyRecord.fromResult() body in HrvModels.mc")
+        else:
+            for req in (
+                "HistoryStore.formatDateKey(now)",
+                "now.value()",
+                "result.rmssd",
+                "result.lnRmssd",
+                "result.score",
+                "result.rhr",
+                "result.sdnn",
+                "result.pnn50",
+                "result.artifactPct",
+                "result.durationSec",
+                "result.sensorType",
+                "result.isOrthostatic",
+                "result.standRmssd",
+                "result.standHr",
+                "result.peakStandHr",
+                "result.orthoDeltaHr",
+            ):
+                if req not in from_res_body:
+                    fail(f"DailyRecord.fromResult() missing field mapping: {req}")
+
+    measure_src = open(os.path.join(ROOT, "source/ui/MeasureView.mc"), "r", encoding="utf-8").read()
+    fn_match = re.search(r"\bfunction\s+finishMeasurement\s*\(", measure_src)
+    if not fn_match:
+        fail("MeasureView.mc missing finishMeasurement()")
+        return
+    fn_body = extract_brace_block(measure_src, fn_match.start())
+    if not fn_body:
+        fail("Could not parse finishMeasurement() body in MeasureView.mc")
+        return
+
+    poor_match = re.search(r"if\s*\(\s*result\.quality\s*==\s*HrvModels\.QUALITY_POOR\s*\)", fn_body)
+    if not poor_match:
+        fail("finishMeasurement() missing QUALITY_POOR gate")
+        return
+    poor_branch = extract_brace_block(fn_body, poor_match.start())
+    if not poor_branch:
+        fail("Could not parse QUALITY_POOR branch in finishMeasurement()")
+        return
+    poor_end = fn_body.find(poor_branch, poor_match.start()) + len(poor_branch)
+    post_poor = fn_body[poor_end:]
+
+    from_idx = post_poor.find("HrvModels.DailyRecord.fromResult(")
+    eval_idx = post_poor.find("BaselineEngine.evaluate(")
+    load_idx = post_poor.find("HistoryStore.loadAll()")
+    score_idx = post_poor.find("result.score = status.score;")
+    fit_idx = post_poor.find("_fitRecorder.finishAndSave(")
+    qview_idx = post_poor.find("new QuestionnaireView(")
+    qdel_idx = post_poor.find("new QuestionnaireDelegate(")
+
+    if -1 in (from_idx, eval_idx, load_idx, score_idx, fit_idx, qview_idx, qdel_idx):
+        fail(
+            "MeasureView.finishMeasurement() post-poor path missing expected calls: "
+            f"fromResult={from_idx}, evaluate={eval_idx}, loadAll={load_idx}, "
+            f"score={score_idx}, finishAndSave={fit_idx}, qView={qview_idx}, qDelegate={qdel_idx}"
+        )
+    elif not (from_idx < eval_idx < score_idx < fit_idx < qview_idx < qdel_idx):
+        fail(
+            "MeasureView.finishMeasurement() must run fromResult -> BaselineEngine.evaluate -> "
+            "result.score = status.score -> _fitRecorder.finishAndSave -> QuestionnaireView/Delegate"
+        )
+    if "new QuestionnaireDelegate(qView, result, fitSaved)" not in post_poor:
+        fail("MeasureView.finishMeasurement() must pass fitSaved (Boolean) to QuestionnaireDelegate")
+
+    qview_src = open(os.path.join(ROOT, "source/ui/QuestionnaireView.mc"), "r", encoding="utf-8").read()
+    qdel_src = open(os.path.join(ROOT, "source/ui/QuestionnaireDelegate.mc"), "r", encoding="utf-8").read()
+    for forbidden in ("FitRecorder", "_fitRecorder", "finishAndSave"):
+        if forbidden in qview_src:
+            fail(f"QuestionnaireView.mc must not reference {forbidden}")
+        if forbidden in qdel_src:
+            fail(f"QuestionnaireDelegate.mc must not reference {forbidden}")
+    if "fitSaved as Boolean" not in qdel_src:
+        fail("QuestionnaireDelegate.initialize must accept fitSaved as Boolean")
+    if "HrvModels.DailyRecord.fromResult(" not in qdel_src:
+        fail("QuestionnaireDelegate.finalizeAndOpenSummary must use HrvModels.DailyRecord.fromResult()")
+    if "new SummaryView(_result, rec, status, _fitSaved)" not in qdel_src:
+        fail("QuestionnaireDelegate.finalizeAndOpenSummary must pass _fitSaved to SummaryView")
+
+    fit_src = open(os.path.join(ROOT, "source/export/FitRecorder.mc"), "r", encoding="utf-8").read()
+    fin_match = re.search(r"\bfunction\s+finishAndSave\s*\(", fit_src)
+    fin_body = extract_brace_block(fit_src, fin_match.start()) if fin_match else None
+    if not fin_body:
+        fail("FitRecorder.mc missing finishAndSave()")
+    else:
+        stop_idx = fin_body.find("s.stop();")
+        save_idx = fin_body.find("s.save();")
+        if stop_idx == -1 or save_idx == -1 or not (stop_idx < save_idx):
+            fail("FitRecorder.finishAndSave() must call s.stop() before s.save()")
+
+    ok("FIT save at measurement end (MeasureView, DailyRecord.fromResult, QuestionnaireDelegate) checks passed")
 
 
 # --- Reference Algorithm Tests (mirroring Monkey C logic 1:1) ---
@@ -882,6 +986,36 @@ def clamp_float(val, min_val, max_val):
     if val > max_val:
         return max_val
     return val
+
+
+def ref_daily_record_from_result(result, date_key, ts):
+    """Mirrors HrvModels.DailyRecord.fromResult 1:1."""
+    return {
+        "date": date_key,
+        "ts": ts,
+        "rmssd": result["rmssd"],
+        "lnRmssd": result["lnRmssd"],
+        "score": result["score"],
+        "rhr": result["rhr"],
+        "sdnn": result["sdnn"],
+        "pnn50": result["pnn50"],
+        "artPct": result["artifactPct"],
+        "dur": result["durationSec"],
+        "src": result["sensorType"],
+        "sleep": 0,
+        "fatigue": 0,
+        "soreness": 0,
+        "stress": 0,
+        "cond": 0,
+        "tags": 0,
+        "advice": 0,
+        "synced": False,
+        "ortho": result["isOrthostatic"],
+        "sRmssd": result["standRmssd"],
+        "sHr": result["standHr"],
+        "pHr": result["peakStandHr"],
+        "dHr": result["orthoDeltaHr"],
+    }
 
 
 def make_daily_record(
@@ -2327,12 +2461,70 @@ def run_algorithm_tests():
     assert cons_leap["days14"] == 6 and cons_leap["days7"] == 5 and cons_leap["isLowConsistency"] is False
     ok("Consistency 14d/7d count (gaps, duplicates, window edges, leap/month/year boundaries) verified")
 
+    # 7. DailyRecord.fromResult field mapping (morning + orthostatic) and provisional vs tagged advice
+    morning_res = {
+        "rmssd": 54.6,
+        "lnRmssd": math.log(54.6),
+        "score": 5.0,
+        "rhr": 52.0,
+        "sdnn": 61.2,
+        "pnn50": 32.5,
+        "artifactPct": 1.8,
+        "durationSec": 60,
+        "sensorType": "ANT+",
+        "isOrthostatic": False,
+        "standRmssd": 0.0,
+        "standHr": 0.0,
+        "peakStandHr": 0,
+        "orthoDeltaHr": 0.0,
+    }
+    rec_m = ref_daily_record_from_result(morning_res, "2026-04-10", 1_775_800_000)
+    assert rec_m["date"] == "2026-04-10" and rec_m["ts"] == 1_775_800_000
+    assert rec_m["rmssd"] == 54.6 and abs(rec_m["lnRmssd"] - math.log(54.6)) < 1e-9
+    assert rec_m["score"] == 5.0 and rec_m["rhr"] == 52.0
+    assert rec_m["sdnn"] == 61.2 and rec_m["pnn50"] == 32.5
+    assert rec_m["artPct"] == 1.8 and rec_m["dur"] == 60 and rec_m["src"] == "ANT+"
+    assert rec_m["sleep"] == 0 and rec_m["fatigue"] == 0 and rec_m["soreness"] == 0
+    assert rec_m["stress"] == 0 and rec_m["cond"] == 0 and rec_m["tags"] == 0
+    assert rec_m["advice"] == 0 and rec_m["synced"] is False
+    assert rec_m["ortho"] is False and rec_m["sRmssd"] == 0.0 and rec_m["sHr"] == 0.0
+    assert rec_m["pHr"] == 0 and rec_m["dHr"] == 0.0
+
+    ortho_res = dict(
+        morning_res,
+        durationSec=120,
+        sensorType="BLE",
+        isOrthostatic=True,
+        standRmssd=28.4,
+        standHr=71.0,
+        peakStandHr=89,
+        orthoDeltaHr=19.0,
+    )
+    rec_o = ref_daily_record_from_result(ortho_res, "2026-04-11", 1_775_886_400)
+    assert rec_o["dur"] == 120 and rec_o["src"] == "BLE"
+    assert rec_o["ortho"] is True and rec_o["sRmssd"] == 28.4 and rec_o["sHr"] == 71.0
+    assert rec_o["pHr"] == 89 and rec_o["dHr"] == 19.0
+
+    # Provisional (FIT at measurement end, tags=0) vs final (check-in with TAG_SICK) on calibrated history
+    cal_hist = [
+        make_daily_record(f"2026-04-{d:02d}", 1_775_800_000 - (7 - d) * SEC_PER_DAY, math.log(54.6), rhr=52.0)
+        for d in range(1, 7)
+    ]
+    prov_status = ref_baseline_evaluate(rec_m, cal_hist)
+    tagged_rec = dict(rec_m, tags=TAG_SICK)
+    final_status = ref_baseline_evaluate(tagged_rec, cal_hist)
+    assert prov_status["advice"] == "GREEN"
+    assert final_status["advice"] == "AMBER"
+    assert abs(prov_status["score"] - final_status["score"]) < 1e-9
+    ok("DailyRecord.fromResult field mapping (morning & orthostatic) and provisional vs tagged evaluation verified")
+
 
 if __name__ == "__main__":
     en_ids = check_xml_and_resources() or {}
     check_monkeyc_hygiene(en_ids)
     check_poor_signal_gate()
     check_interpretation_features()
+    check_fit_save_at_measurement_end()
     check_insights_and_consistency()
     run_algorithm_tests()
 
