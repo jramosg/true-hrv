@@ -6,6 +6,7 @@ import Toybox.WatchUi;
 class HistoryView extends WatchUi.View {
     private const VISIBLE_ROWS = 4;
     private var _records as Array<HrvModels.DailyRecord> = [] as Array<HrvModels.DailyRecord>;
+    private var _loaded as Boolean = false;
     private var _offset as Number = 0;
     private var _selectedIdx as Number = 0;
     private var _rowStartY as Number = 0;
@@ -19,25 +20,41 @@ class HistoryView extends WatchUi.View {
 
     public function initialize() {
         View.initialize();
-        _headerStr = WatchUi.loadResource(Rez.Strings.HistoryHeaderShort) as String;
+        _headerStr = WatchUi.loadResource(Rez.Strings.HistoryTitle) as String;
         _emptyStr = WatchUi.loadResource(Rez.Strings.HistoryEmpty) as String;
         var isTouch = System.getDeviceSettings().isTouchScreen;
         _hintStr = WatchUi.loadResource(isTouch ? Rez.Strings.HistoryDeleteHintTouch : Rez.Strings.HistoryDeleteHint) as String;
-        reloadData();
     }
 
+    // The history is loaded once, on the first show. Returning from a
+    // confirmation dialog must not load it again: the delete functions below
+    // keep _records up to date.
     public function onShow() as Void {
-        reloadData();
-    }
-
-    public function onDataChanged() as Void {
-        reloadData();
-        WatchUi.requestUpdate();
+        if (!_loaded) {
+            reloadData();
+        }
     }
 
     private function reloadData() as Void {
+        // Drop the old array before loadAll() builds the new one.
+        _records = [] as Array<HrvModels.DailyRecord>;
         _records = HistoryStore.loadAll();
+        _loaded = true;
         syncSelection();
+    }
+
+    // Deletes the day `d` from the loaded history and saves it.
+    public function deleteDate(d as String) as Void {
+        HistoryStore.deleteRecordFrom(_records, d);
+        syncSelection();
+        WatchUi.requestUpdate();
+    }
+
+    public function deleteAll() as Void {
+        HistoryStore.clearAll();
+        _records = [] as Array<HrvModels.DailyRecord>;
+        syncSelection();
+        WatchUi.requestUpdate();
     }
 
     public function moveDown() as Boolean {
@@ -161,17 +178,21 @@ class HistoryView extends WatchUi.View {
             return;
         }
 
-        var leftX = (w * 0.14f).toNumber();
-        var rightX = (w * 0.86f).toNumber();
+        // The 454 px AMOLED watches get the widest rows (the text is larger there).
+        var wide = (minDim >= 400);
+        var leftX = (w * (wide ? 0.10f : 0.12f)).toNumber();
+        var rightX = (w * (wide ? 0.90f : 0.88f)).toNumber();
         _rowStartY = (h * 0.28f).toNumber();
         _rowStep = (h * 0.135f).toNumber();
         var fontH = dc.getFontHeight(Graphics.FONT_XTINY);
-        var dotR = (fontH >= 24) ? 5 : 4;
+        var dotR = minDim / 60;
         var haloR = dotR + 3;
         var padY = (fontH >= 24) ? 4 : 2;
-        var textGap = haloR + 6;
+        var textGap = 16;
+        // Same on every screen: 0.06 on the 454 px watches put the corners of
+        // the first row's box outside the circle.
         var boxX = (w * 0.09f).toNumber();
-        var boxW = (w * 0.82f).toNumber();
+        var boxW = w - (2 * boxX);
         var boxH = fontH + (padY * 2);
         var availW = rightX - (leftX + textGap) - 6;
         var y = _rowStartY;
@@ -201,9 +222,9 @@ class HistoryView extends WatchUi.View {
 
             var leftTxt = HistoryStore.formatShortDate(rec.date);
             if (rec.ortho) { leftTxt += " O"; }
-            if (rec.tags != 0) { leftTxt += " #"; }
+            if (rec.tags != 0) { leftTxt += rec.ortho ? "#" : " #"; }
 
-            var rightTxt = rec.rmssd.format("%.0f") + "ms  " + rec.rhr.format("%.0f") + "bpm";
+            var rightTxt = rec.rmssd.format("%.0f") + "ms " + rec.rhr.format("%.0f") + "bpm";
             if (rec.synced) { rightTxt += " *"; }
 
             var leftW = dc.getTextWidthInPixels(leftTxt, Graphics.FONT_XTINY);

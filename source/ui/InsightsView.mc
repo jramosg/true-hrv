@@ -71,8 +71,10 @@ class InsightsView extends WatchUi.View {
             WatchUi.loadResource(Rez.Strings.InsightsSubtitle) as String,
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
-        var leftX = (w * 0.13f).toNumber();
-        var rightX = (w * 0.87f).toNumber();
+        // Wider rows on the 454 px AMOLED watches so a tag label never meets its value.
+        var wide = (minDim >= 400);
+        var leftX = (w * (wide ? 0.10f : 0.13f)).toNumber();
+        var rightX = (w * (wide ? 0.90f : 0.87f)).toNumber();
         var y = (h * 0.35f).toNumber();
         var rowStep = (h * 0.125f).toNumber();
         var hasLowSample = false;

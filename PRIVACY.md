@@ -124,9 +124,14 @@ to access, correct or erase. You control your data directly:
 
 - **Access / portability:** your readings are in the app, in Garmin Connect
   (FIT) and, if enabled, in Intervals.icu.
-- **Erasure:** uninstall TrueHRV (removes all local app data); delete
-  activities in Garmin Connect; delete wellness entries in Intervals.icu;
-  clear the API key in the app settings.
+- **Erasure:** delete one reading or all readings from the watch (History
+  screen: START or tap deletes the selected reading, MENU deletes all, always
+  after a confirmation), or uninstall TrueHRV (removes all local app data);
+  delete activities in Garmin Connect; delete wellness entries in
+  Intervals.icu; clear the API key in the app settings. Deleting on the watch
+  removes the reading from the watch only: the Garmin Connect activity and the
+  Intervals.icu entry stay, and "Restore from Intervals" can bring an uploaded
+  day back.
 - **Withdraw consent:** every optional feature (FIT saving, Intervals.icu
   sync, check-in and tags) is opt-in or skippable and can be turned off
   anytime.
@@ -287,9 +292,14 @@ que acceder, que rectificar o suprimir. Controlas tus datos directamente:
 
 - **Acceso / portabilidad:** tus mediciones están en la app, en Garmin Connect
   (FIT) y, si lo activas, en Intervals.icu.
-- **Supresión:** desinstala TrueHRV (borra todos los datos locales de la app);
-  elimina las actividades en Garmin Connect; elimina las entradas de bienestar
-  en Intervals.icu; borra la clave API en los ajustes de la app.
+- **Supresión:** elimina una lectura o todas desde el reloj (pantalla
+  Historial: START o tocar elimina la lectura seleccionada, MENU las elimina
+  todas, siempre tras una confirmación), o desinstala TrueHRV (borra todos los
+  datos locales de la app); elimina las actividades en Garmin Connect; elimina
+  las entradas de bienestar en Intervals.icu; borra la clave API en los ajustes
+  de la app. Eliminar en el reloj solo borra la lectura del reloj: la actividad
+  de Garmin Connect y la entrada de Intervals.icu permanecen, y «Restaurar desde
+  Intervals» puede recuperar un día ya subido.
 - **Retirar el consentimiento:** todas las funciones opcionales (guardado FIT,
   sincronización con Intervals.icu, cuestionario y etiquetas) son voluntarias o
   se pueden omitir y desactivar en cualquier momento.

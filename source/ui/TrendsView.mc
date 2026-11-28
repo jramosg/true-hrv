@@ -20,13 +20,19 @@ class TrendsView extends WatchUi.View {
         dc.clear();
         Theme.drawSubtleBorder(dc, cx, cy, minDim);
 
-        dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.15f).toNumber(), Graphics.FONT_SMALL, WatchUi.loadResource(Rez.Strings.TrendsTitle) as String,
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-
         var all = HistoryStore.loadAll();
         var recent = HistoryStore.recentOf(all, 14);
         var status = BaselineEngine.computeLatestStatus(all);
+
+        // The title counts the plotted points: 7 on 128 KB-class watches, up to 14 elsewhere.
+        var shown = recent.size();
+        if (shown < 2) {
+            shown = (HistoryStore.maxRecords() < 14) ? HistoryStore.maxRecords() : 14;
+        }
+        dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx, (h * 0.15f).toNumber(), Graphics.FONT_SMALL,
+            Lang.format(WatchUi.loadResource(Rez.Strings.TrendsTitle) as String, [shown]),
+            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         if (recent.size() < 2 || status == null) {
             dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
@@ -107,10 +113,10 @@ class TrendsView extends WatchUi.View {
 
         // Footer
         var footer = (WatchUi.loadResource(Rez.Strings.TrendsBase7d) as String) + ": " + status.baseline7d.format("%.2f") +
-            "  •  " + (WatchUi.loadResource(Rez.Strings.TrendsRange) as String) + ": " +
+            " • " + (WatchUi.loadResource(Rez.Strings.TrendsRange) as String) + ": " +
             status.swcLow.format("%.2f") + "-" + status.swcHigh.format("%.2f");
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.81f).toNumber(), Graphics.FONT_XTINY, footer,
+        dc.drawText(cx, (h * 0.79f).toNumber(), Graphics.FONT_XTINY, footer,
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 

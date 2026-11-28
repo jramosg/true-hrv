@@ -1,0 +1,29 @@
+# Manual resolution of the 24 tags that remap_tags.py could not renumber
+# (document revision 47a548d, tags verified at b2a4991 / e58b725, code at 47a548d).
+# Format: doc line (at 47a548d) | old tag | new tag | what was checked
+# "kept" = the cited lines were read in the new code and still support the claim.
+
+ 7 | manifest.xml:3-116 | kept | only the version attribute (line 9) changed, nothing cited depends on it
+ 35 | HistoryStore.mc:12-15 | HistoryStore.mc:54-57 | formatDateKey; formatShortDate was inserted below it
+703 | QuestionnaireDelegate.mc:81-105 | kept | line 101 is now saveRecordInto(history, rec); sentence rewritten (one load, saveRecordInto)
+813 | HomeView.mc:76-83 | HomeView.mc:77-87 | consistency block grew (shortWin / days7); sentence rewritten
+865 | HistoryStore.mc:8-10 | HistoryStore.mc:8-9 | the two keys; line 10 is no longer a key
+867 | HistoryStore.mc:10,162-167,192,243-254 | rewritten | persistence paragraph rewritten (maxRecords, saveAll, sortByTimestamp)
+867 | HistoryStore.mc:179-194 | HistoryStore.mc:233-253 | saveRecord no longer exists; saveRecordInto replaces it
+871 | TrueHrvApp.mc:18 | kept | line 18 is now HistoryStore.prepareAtStart(); sentence rewritten
+877 | MeasureView.mc:243-253 | MeasureView.mc:244-255 | SensorManager.dispose() added at line 246
+877 | QuestionnaireDelegate.mc:5-23,81-106 | kept | no FitRecorder in the delegate; unchanged claim
+909 | IntervalsSync.mc:118-177 | IntervalsSync.mc:119-179 | _pendingTs added at 18 and 163
+921 | IntervalsSync.mc:9,149-159 | IntervalsSync.mc:9,150-160 | comments block shifted by the _pendingTs field
+927 | IntervalsSync.mc:9,149-159,435-442 | IntervalsSync.mc:9,150-160,443-450 | same shift; 435-442 was renumbered automatically
+937 | HistoryStore.mc:93-101 | HistoryStore.mc:145-154 | sort + trim with maxRecords(); sentence rewritten
+949 | TrueHrvApp.mc:10-25 | kept | (:glance) isolation unchanged; sentence mentions prepareAtStart
+962 | QuestionnaireDelegate.mc:82-101 | kept | evaluation order unchanged
+975 | HistoryStore.mc:89-101,114 | HistoryStore.mc:141-154,167 | added count, trimming, return added; cap is maxRecords()
+1005 | QuestionnaireDelegate.mc:94-101 | kept | row text now says saveRecordInto
+1008 | HomeView.mc:76-83 | HomeView.mc:77-87 | see doc line 813
+1009 | HistoryStore.mc:8-52,137-194,243-254 | rewritten | row split into storage / cap+trim / single history / delete rows
+1010 | QuestionnaireDelegate.mc:5-23,81-106 | kept | see doc line 877
+1011 | IntervalsSync.mc:9,14,77-213,556-578 | IntervalsSync.mc:9,14,78-221,564-586 | canConnect .. onWebResponse
+1012 | HistoryStore.mc:72-115 | HistoryStore.mc:124-168 | mergeImportedRecords
+1013 | TrueHrvApp.mc:10-25 | kept | see doc line 949

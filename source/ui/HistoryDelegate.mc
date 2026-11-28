@@ -1,28 +1,25 @@
 import Toybox.Lang;
+import Toybox.System;
 import Toybox.WatchUi;
 
 class HistoryDelegate extends WatchUi.BehaviorDelegate {
     private var _view as HistoryView;
-    private var _pushed as Boolean;
-    private var _onChanged as Method?;
     private var _pendingDate as String? = null;
 
-    public function initialize(view as HistoryView, pushed as Boolean, onChanged as Method?) {
+    public function initialize(view as HistoryView) {
         BehaviorDelegate.initialize();
         _view = view;
-        _pushed = pushed;
-        _onChanged = onChanged;
     }
 
     public function onNextPage() as Boolean {
-        if (!_view.moveDown() && !_pushed) {
+        if (!_view.moveDown()) {
             WatchUi.switchToView(new HomeView(), new HomeDelegate(), WatchUi.SLIDE_UP);
         }
         return true;
     }
 
     public function onPreviousPage() as Boolean {
-        if (!_view.moveUp() && !_pushed) {
+        if (!_view.moveUp()) {
             WatchUi.switchToView(new TrendsView(), new TrendsDelegate(), WatchUi.SLIDE_DOWN);
         }
         return true;
@@ -41,43 +38,25 @@ class HistoryDelegate extends WatchUi.BehaviorDelegate {
         return true;
     }
 
+    // MENU: delete every reading, after a confirmation.
     public function onMenu() as Boolean {
         var count = _view.getRecordCount();
-        if (count == 0) {
-            return true;
+        if (count > 0) {
+            WatchUi.pushView(
+                new WatchUi.Confirmation(Theme.formatDeleteAllConfirm(count)),
+                new ConfirmActionDelegate(method(:executeDeleteAll)),
+                WatchUi.SLIDE_LEFT
+            );
         }
-        var rec = _view.getSelectedRecord();
-        var menu = new WatchUi.Menu2({ :title => WatchUi.loadResource(Rez.Strings.HistoryMenuTitle) as String });
-        if (rec != null) {
-            var sub = HistoryStore.formatShortDate(rec.date) + " • " + rec.rmssd.format("%.0f") + "ms";
-            menu.addItem(new WatchUi.MenuItem(
-                WatchUi.loadResource(Rez.Strings.DeleteReading) as String,
-                sub,
-                :delete_one,
-                null
-            ));
-        }
-        menu.addItem(new WatchUi.MenuItem(
-            WatchUi.loadResource(Rez.Strings.DeleteAllReadings) as String,
-            SettingsMenu.readingsCountLabel(count),
-            :delete_all,
-            null
-        ));
-        WatchUi.pushView(menu, new HistoryActionsMenuDelegate(self), WatchUi.SLIDE_LEFT);
         return true;
     }
 
     public function onBack() as Boolean {
-        if (_pushed) {
-            _onChanged = null;
-            WatchUi.popView(WatchUi.SLIDE_RIGHT);
-        } else {
-            WatchUi.switchToView(new HomeView(), new HomeDelegate(), WatchUi.SLIDE_UP);
-        }
+        WatchUi.switchToView(new HomeView(), new HomeDelegate(), WatchUi.SLIDE_UP);
         return true;
     }
 
-    public function promptDeleteSelected() as Void {
+    private function promptDeleteSelected() as Void {
         var rec = _view.getSelectedRecord();
         if (rec == null) {
             return;
@@ -90,64 +69,40 @@ class HistoryDelegate extends WatchUi.BehaviorDelegate {
         );
     }
 
-    public function switchToConfirmDeleteSelected() as Void {
-        var rec = _view.getSelectedRecord();
-        if (rec == null) {
-            return;
-        }
-        _pendingDate = rec.date;
-        WatchUi.switchToView(
-            new WatchUi.Confirmation(Theme.formatDeleteConfirm(rec)),
-            new ConfirmActionDelegate(method(:executeDeleteOne)),
-            WatchUi.SLIDE_IMMEDIATE
-        );
-    }
-
-    public function switchToConfirmDeleteAll() as Void {
-        var msgAll = WatchUi.loadResource(Rez.Strings.DeleteConfirmAll) as String;
-        WatchUi.switchToView(
-            new WatchUi.Confirmation(msgAll),
-            new ConfirmActionDelegate(method(:executeDeleteAll)),
-            WatchUi.SLIDE_IMMEDIATE
-        );
-    }
-
     public function executeDeleteOne() as Void {
-        var d = _pendingDate;
-        if (d != null) {
-            HistoryStore.deleteRecord(d);
+        if (_pendingDate != null) {
+            _view.deleteDate(_pendingDate);
         }
         _pendingDate = null;
-        _view.onDataChanged();
-        if (_onChanged != null) {
-            (_onChanged as Method).invoke();
-        }
     }
 
     public function executeDeleteAll() as Void {
         _pendingDate = null;
-        HistoryStore.clearAll();
-        _view.onDataChanged();
-        if (_onChanged != null) {
-            (_onChanged as Method).invoke();
-        }
+        _view.deleteAll();
     }
 }
 
-class HistoryActionsMenuDelegate extends WatchUi.Menu2InputDelegate {
-    private var _parent as HistoryDelegate;
+class ConfirmActionDelegate extends WatchUi.ConfirmationDelegate {
+    // START both opens the dialog and confirms it, so a "Yes" that arrives
+    // within this time of the dialog opening is a double press, not a decision.
+    private const MIN_DECISION_MS = 700;
 
-    public function initialize(parent as HistoryDelegate) {
-        Menu2InputDelegate.initialize();
-        _parent = parent;
+    private var _onConfirm as Method?;
+    private var _openedAt as Number;
+
+    public function initialize(onConfirm as Method) {
+        ConfirmationDelegate.initialize();
+        _onConfirm = onConfirm;
+        _openedAt = System.getTimer();
     }
 
-    public function onSelect(item as WatchUi.MenuItem) as Void {
-        var id = item.getId();
-        if (id == :delete_one) {
-            _parent.switchToConfirmDeleteSelected();
-        } else if (id == :delete_all) {
-            _parent.switchToConfirmDeleteAll();
+    public function onResponse(response as WatchUi.Confirm) as Boolean {
+        var cb = _onConfirm;
+        _onConfirm = null;
+        if (response == WatchUi.CONFIRM_YES && cb != null &&
+            (System.getTimer() - _openedAt) >= MIN_DECISION_MS) {
+            cb.invoke();
         }
+        return true;
     }
 }

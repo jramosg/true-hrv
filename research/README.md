@@ -10,6 +10,7 @@ This directory packages the offline validation, simulation, calibration, and FIT
 | [`simulator-harness/`](simulator-harness/README.md) | Connect IQ simulator test app (`monkeyc -t` / `monkeydo -t`) that executes the real `source/hrv/HrvCalculator.mc` (plus legacy and pre-gate snapshots) on `fenix7pro` and `fr245` and checks bit-exact agreement with the float32 port. | `simulator-harness/results/compare_report.txt`, `simulator-harness/sequences.json` |
 | [`engine-calibration/`](engine-calibration/README.md) | Stationary-athlete ($H_0$) false-alarm rate calibration and sensitivity/latency trade-off study for `BaselineEngine` readiness rules, importing the 1:1 Python mirror from `tests/verify_project.py`. | `engine-calibration/results/` (`h0_output.txt`, `tradeoff_output.txt`) |
 | [`real-data/`](real-data/README.md) | Pure-stdlib FIT binary decoder (with Connect IQ developer fields) and analyzer for inspecting session duration, 1 Hz `rr_interval` streams, and post-measurement RR freeze behavior on watch-recorded FIT files. | `real-data/fit/` (committed on `main`; see privacy notice in [`real-data/README.md`](real-data/README.md)) |
+| [`methods-trace/`](methods-trace/check_trace_tags.py) | Checker for the `file:line` trace tags of `docs/METHODS.md` (`check_trace_tags.py`: every tag must name an existing file and lines inside it; prints the tag count per file and writes a table of tag, claim context and first cited code line for human review) and the one-shot tag renumbering script used when the source moved (`remap_tags.py`: `difflib` line mapping cross-checked with `git diff`). It proves that a cited line exists, not that it supports the claim; that is what the table is for. | `methods-trace/results/tag_table.txt`, `methods-trace/results/remap_report.txt` |
 
 ---
 
@@ -74,4 +75,10 @@ CIQ_SDK="/path/to/connectiq-sdk" CIQ_KEY="/tmp/ciq_throwaway.der" make -C resear
 
 # Clean temporary outputs in research/out/ and simulator build artifacts
 make -C research clean
+```
+
+Check the `docs/METHODS.md` trace tags after any change under `source/` (standard library only, no Makefile target, exit status 1 when a tag points outside its file):
+
+```bash
+python3 -B research/methods-trace/check_trace_tags.py
 ```

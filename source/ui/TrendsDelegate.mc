@@ -23,7 +23,7 @@ class TrendsDelegate extends WatchUi.BehaviorDelegate {
 
     public function onNextPage() as Boolean {
         var hv = new HistoryView();
-        WatchUi.switchToView(hv, new HistoryDelegate(hv, false, null), WatchUi.SLIDE_UP);
+        WatchUi.switchToView(hv, new HistoryDelegate(hv), WatchUi.SLIDE_UP);
         return true;
     }
 
@@ -33,6 +33,10 @@ class TrendsDelegate extends WatchUi.BehaviorDelegate {
     }
 
     private function openInsights() as Void {
+        // Watches that keep fewer records than Insights needs can never fill it.
+        if (HistoryStore.maxRecords() < (InsightsEngine.MIN_TAGGED + InsightsEngine.MIN_UNTAGGED)) {
+            return;
+        }
         var iv = new InsightsView();
         WatchUi.pushView(iv, new InsightsDelegate(iv), WatchUi.SLIDE_LEFT);
     }

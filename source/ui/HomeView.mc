@@ -36,8 +36,10 @@ class HomeView extends WatchUi.View {
             ? (WatchUi.loadResource(Rez.Strings.ProtoOrthoShort) as String)
             : (WatchUi.loadResource(Rez.Strings.ProtoMorningShort) as String);
 
+        // The 454 px AMOLED watches only have room for the protocol label here.
         dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.15f).toNumber(), Graphics.FONT_XTINY, "TrueHRV • " + protoLabel,
+        dc.drawText(cx, (h * 0.15f).toNumber(), Graphics.FONT_XTINY,
+            (minDim >= 400) ? protoLabel : ("TrueHRV • " + protoLabel),
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         if (latest == null || status == null) {
@@ -72,20 +74,22 @@ class HomeView extends WatchUi.View {
             // 7d baseline vs 60d normal range bar
             drawBaselineBar(dc, w, h, minDim, status);
 
-            // 14-day consistency indicator (amber when < 5 of last 7 days)
+            // 14-day consistency indicator (amber when < 5 of last 7 days).
+            // Watches that keep fewer than 14 records show the last 7 days.
             var todayKey = HistoryStore.formatDateKey(Time.now());
             var consistency = InsightsEngine.computeConsistency(history, todayKey);
-            var consTxt = consistency.days14.toString() + "/" +
-                InsightsEngine.CONSISTENCY_WINDOW_DAYS.toString() + " " +
+            var shortWin = (HistoryStore.maxRecords() < InsightsEngine.CONSISTENCY_WINDOW_DAYS);
+            var consTxt = (shortWin ? consistency.days7 : consistency.days14).toString() + "/" +
+                (shortWin ? InsightsEngine.CONSISTENCY_RECENT_DAYS : InsightsEngine.CONSISTENCY_WINDOW_DAYS).toString() + " " +
                 (WatchUi.loadResource(Rez.Strings.HomeDaysLabel) as String);
             dc.setColor(consistency.isLowConsistency ? Theme.AMBER : Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, (h * 0.785f).toNumber(), Graphics.FONT_XTINY, consTxt,
+            dc.drawText(cx, (h * ((minDim >= 400) ? 0.775f : 0.785f)).toNumber(), Graphics.FONT_XTINY, consTxt,
                 Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         }
 
         // Bottom Start Cue
         dc.setColor(Theme.GREEN, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.865f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.HomeStartCue) as String,
+        dc.drawText(cx, (h * ((minDim >= 400) ? 0.85f : 0.865f)).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.HomeStartCue) as String,
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 

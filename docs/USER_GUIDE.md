@@ -98,7 +98,7 @@ Lo mejor es medir **cada día en las mismas condiciones**.
    las etiquetas que apliquen. BACK omite el check-in.
 6. Revisa el resumen (3 páginas, o 4 en test ortostático): pantalla principal
    con rMSSD, puntuación 1–10, posición respecto a tu rango normal, calidad y
-   recomendación; **Detalles Sesión** (ln(rMSSD), baseline 7d, rango 60d, SDNN,
+   recomendación; **Detalles** (ln(rMSSD), baseline 7d, rango 60d, SDNN,
    pNN50); y **Contexto** (CV 7d, rMSSD/RR en %, FC en reposo 7d vs 60d ± DE y
    días de baseline).
 
@@ -110,7 +110,7 @@ Usa esa opción siempre o nunca, no a veces.
 | Calidad | Criterio |
 |---|---|
 | Buena | menos del 5% de artefactos |
-| Aceptable | 5% a 10% de artefactos |
+| Regular | 5% a 10% de artefactos |
 | Pobre | más del 10% de artefactos, o menos de 20 latidos válidos |
 
 Las lecturas con más del 10% de artefactos, o marcadas como **Enfermo** o
@@ -195,9 +195,10 @@ del cálculo de tu línea base de 7 y 60 días para no distorsionar tu rango nor
 
 **Tus etiquetas (Tag Insights) y consistencia:**
 
-- **Tus etiquetas:** desde la pantalla **Tendencia 14d** (pulsa `DOWN` desde la
-  pantalla principal), pulsa **SELECT (START)** o toca la pantalla para abrir
-  **Tus etiquetas**; pulsa **BACK** para volver a Tendencia 14d (y `UP`/`DOWN`
+- **Tus etiquetas:** desde la pantalla **Tendencia** (pulsa `DOWN` desde la
+  pantalla principal; su título cuenta los días dibujados, hasta `14d`), pulsa
+  **SELECT (START)** o toca la pantalla para abrir
+  **Tus etiquetas**; pulsa **BACK** para volver a Tendencia (y `UP`/`DOWN`
   para desplazarte si hay más de 4 etiquetas). Muestra el **cambio típico** de
   rMSSD en los días con cada etiqueta (excepto Enfermo y Lesión) frente a tus
   días válidos sin esa etiqueta, ordenadas por magnitud (p. ej.
@@ -207,7 +208,8 @@ del cálculo de tu línea base de 7 y 60 días para no distorsionar tu rango nor
   Estos porcentajes describen **asociaciones observadas en tus propios datos**,
   no relaciones de causa y efecto.
 - **Indicador de consistencia (14 días):** la pantalla principal muestra cuántos
-  días naturales has medido en los últimos 14 días (p. ej. `11/14 días`), y se
+  días naturales has medido en los últimos 14 días (p. ej. `11/14 días`; en los
+  relojes que guardan 7 días, los últimos 7: `6/7 días`), y se
   colorea en **ámbar** si has registrado menos de 5 de los últimos 7 días.
 
 ## 7. Interpretar Verde / Ámbar / Rojo
@@ -287,9 +289,28 @@ Express) y algunos desde el menú del reloj.
 
 **Relojes con poca memoria.** En el Forerunner 245, fēnix 6 / 6S y Enduro
 (la clase de 128 KB) TrueHRV guarda solo los **últimos 7 días**; en el resto
-de relojes se guardan 75. Con 7 días Insights no tiene datos suficientes y
-muestra su pantalla vacía, y el rango normal se calcula con esos 7 días. Si ya
+de relojes se guardan 75. Con 7 días Insights no tiene datos suficientes, así
+que en esos relojes no se abre (**SELECT** en Tendencia no hace nada), y el
+rango normal se calcula con esos 7 días. Si ya
 tenías más días guardados, al abrir la app se conservan los 7 más recientes.
+
+### Historial: eliminar lecturas
+
+En la pantalla **Historial** (`UP` desde la pantalla principal, o `DOWN` desde
+**Tendencia 14d**) la lectura seleccionada aparece resaltada.
+
+- **START** o un toque sobre la lectura seleccionada (o sobre la línea de ayuda)
+  elimina esa lectura; un toque en otra fila la selecciona primero. **MENU**
+  elimina todas. Siempre pide confirmación y no se borra nada si respondes que
+  no o pulsas BACK.
+- Eliminar solo la quita **del reloj**: la actividad FIT en Garmin Connect y la
+  entrada de Intervals.icu permanecen.
+- **Restaurar desde Intervals** vuelve a traer los días que ya se habían
+  subido, aunque los hayas eliminado del reloj.
+- Eliminar días cambia tu línea base, el rango normal de 60 días y la línea de
+  constancia de 14 días; con menos de 4 días válidos la línea base vuelve a
+  **CALIBRANDO**. El consejo y la puntuación de la última lectura que queda se
+  recalculan.
 
 ## 9. Intervals.icu
 
@@ -306,7 +327,7 @@ desarrollador. Necesitas el móvil conectado al reloj por Bluetooth.
    - Pega la **API Key**.
    - Deja **Athlete ID = 0** o escribe el tuyo.
 4. Guarda. Tras la siguiente medición, el resumen mostrará
-   "Intervals: OK". Si el envío falla, quedará "Pend." y podrás reintentar
+   "Sync: OK". Si el envío falla, quedará "Pend." y podrás reintentar
    con **Sincronizar Intervals** en el menú del reloj. Se envían por lotes
    todos los días pendientes.
 
@@ -361,7 +382,7 @@ La actividad FIT se cierra y guarda en cuanto termina la medición (antes del ch
 | Señal pobre o muchos artefactos | Contacto malo, movimiento, hablar, piel seca | Humedece, ajusta la banda, quédate quieto y pulsa Repite la medición. Prueba filtro Estricto |
 | Conecta a otra banda cercana | Modo Auto elige el primer sensor | Usa Olvidar sensor, aleja otras bandas y elige ANT+ o BLE |
 | Sigue en CALIBRANDO | Menos de 4 días válidos | Mide a diario. Las mediciones con señal pobre (>10% de artefactos o <20 latidos válidos) se descartan y las lecturas con etiqueta Enfermo/Lesión no cuentan |
-| Intervals: Pend. | Sin móvil conectado, API key mal o sin internet | Conecta el móvil, revisa la clave y usa Sincronizar Intervals |
+| Sync: Pend. | Sin móvil conectado, API key mal o sin internet | Conecta el móvil, revisa la clave y usa Sincronizar Intervals |
 | Números distintos a otra app | Otro algoritmo, duración o filtro | Compara solo con tus propias lecturas de TrueHRV, mismas condiciones |
 | No veo la actividad en Garmin Connect | FIT desactivado o falta sincronizar el reloj | Activa "Guardar actividad FIT" y sincroniza el reloj |
 
@@ -394,10 +415,12 @@ show "No RR Intervals!".
 **Morning protocol:** measure on waking, supine, same conditions daily.
 Duration 60 s (default), 90 s, 120 s or 180 s. Answer the check-in and add any of
 the 8 tags. You need 4 valid days before advice appears. The Home screen also
-shows your 14-day measurement consistency (e.g. `11/14 days`), highlighted in
-amber when you have fewer than 5 readings in the last 7 days.
+shows your 14-day measurement consistency (e.g. `11/14 days`; `6/7 days` on the
+watches that keep 7 days), highlighted in amber when you have fewer than 5
+readings in the last 7 days.
 
-**Tag Insights:** on the **14d HRV Trend** screen (`DOWN` from Home), press
+**Tag Insights:** on the **HRV Trend** screen (`DOWN` from Home; its title counts
+the plotted days, up to `14d`), press
 **SELECT (START)** or tap the screen to open **Tag Insights** (`BACK` returns to
 Trends; `UP`/`DOWN` scrolls if more than 4 tags qualify). For each lifestyle tag
 except Sick and Injury, TrueHRV shows the typical rMSSD percentage difference on
@@ -443,10 +466,22 @@ lists, where restore may take a few minutes): only days marked with `TrueHRV`
 are restored, so Garmin's overnight HRV is never imported into your morning
 baseline and existing local days are never overwritten.
 
+**History and deleting readings:** the History screen (`UP` from Home, or
+`DOWN` from Trends) highlights the selected reading. `START` or a tap on the
+selected row (or on the hint line) deletes that reading (a tap on another row
+selects it first) and `MENU` deletes all readings, always after a
+confirmation (nothing is deleted if you answer no or press `BACK`). This
+removes them **from the watch only**: the FIT activity in Garmin Connect and
+the Intervals.icu entry stay, and **Restore from Intervals** brings uploaded
+days back. Deleting days changes the baseline, the 60-day normal range and
+the consistency line, and with fewer than 4 valid days the baseline returns
+to BUILDING.
+
 **Low-memory watches:** on the Forerunner 245, fēnix 6 / 6S and Enduro (the
 128 KB class) TrueHRV keeps only the **last 7 days** of readings; all other
-watches keep 75. With 7 days Insights does not have enough data and shows its
-empty screen, and the normal range is built from those 7 days. If more days
+watches keep 75. With 7 days Insights does not have enough data, so it does not
+open on these watches (**SELECT** on the Trend screen does nothing), and the
+normal range is built from those 7 days. If more days
 were already stored, the 7 most recent are kept when the app starts.
 
 **FIT:** up to 13 fields (0–12) are saved per test as a generic-sport activity.

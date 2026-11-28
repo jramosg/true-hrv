@@ -310,7 +310,7 @@ class MeasureView extends WatchUi.View {
 
             drawLiveHrRr(dc, cx, h);
             dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, (h * 0.80f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.MeasureHoldStill) as String,
+            dc.drawText(cx, (h * ((minDim >= 400) ? 0.76f : 0.80f)).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.MeasureHoldStill) as String,
                 Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
             return;
         }
@@ -378,9 +378,10 @@ class MeasureView extends WatchUi.View {
             rmssdTxt, Theme.SURFACE, Theme.BORDER, Theme.CYAN, Graphics.FONT_XTINY
         );
 
+        var footY = (h * ((minDim >= 400) ? 0.80f : 0.83f)).toNumber();
         if (_cancelArmed) {
             dc.setColor(Theme.RED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, (h * 0.83f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.MeasureCancelConfirm) as String,
+            dc.drawText(cx, footY, Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.MeasureCancelConfirm) as String,
                 Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         } else {
             var statsTxt = activeCalc.getValidBeats().toString() + " " +
@@ -388,7 +389,7 @@ class MeasureView extends WatchUi.View {
                 activeCalc.getArtifactCount().toString() + " " +
                 (WatchUi.loadResource(Rez.Strings.MeasureArtifacts) as String);
             dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, (h * 0.83f).toNumber(), Graphics.FONT_XTINY, statsTxt,
+            dc.drawText(cx, footY, Graphics.FONT_XTINY, statsTxt,
                 Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         }
     }

@@ -364,19 +364,6 @@ def check_monkeyc_hygiene(en_ids):
         fail("SettingsMenu.mc missing MenuRestoreIntervals item or restoreHistory trigger")
     ok("Intervals.icu upload marker & chunked/per-day restore static invariants verified")
 
-    # Check HistoryStore deletion APIs and confirmation guard in callers
-    for fn_name in ("function deleteRecord(", "function clearAll("):
-        if fn_name not in history_src:
-            fail(f"HistoryStore.mc missing required helper {fn_name}")
-    for path in sorted(mc_files):
-        rel = os.path.relpath(path, ROOT)
-        if rel == "source/storage/HistoryStore.mc":
-            continue
-        src = open(path, "r", encoding="utf-8").read()
-        if "HistoryStore.deleteRecord(" in src or "HistoryStore.clearAll(" in src:
-            if "WatchUi.Confirmation" not in src:
-                fail(f"{rel} calls destructive HistoryStore delete/clear without WatchUi.Confirmation")
-
     ok(f"Static Monkey C hygiene passed across {len(mc_files)} source files")
 
 
@@ -875,6 +862,185 @@ def check_low_memory_history_cap():
         if read(rel).count("HistoryStore.loadAll()") > 2:
             fail(f"{rel} loads the history more than once per action")
     ok("Low-memory history cap static invariants (maxRecords, raw trim, single load per action) verified")
+
+
+def check_low_memory_ui_behaviour():
+    """Static invariants of the UI rules that depend on the record cap (128 KB-class watches)."""
+    read = lambda rel: open(os.path.join(ROOT, rel), "r", encoding="utf-8").read()
+    trends_del = read("source/ui/TrendsDelegate.mc")
+    trends = read("source/ui/TrendsView.mc")
+    home = read("source/ui/HomeView.mc")
+    en_map = {el.attrib["id"]: (el.text or "") for el in ET.parse(os.path.join(ROOT, "resources/strings/strings.xml")).getroot().findall(".//string")}
+    es_map = {el.attrib["id"]: (el.text or "") for el in ET.parse(os.path.join(ROOT, "resources-spa/strings/strings.xml")).getroot().findall(".//string")}
+
+    # Insights can never fill on watches that keep fewer records than it needs: TrendsDelegate must not open it.
+    guard = "HistoryStore.maxRecords() < (InsightsEngine.MIN_TAGGED + InsightsEngine.MIN_UNTAGGED)"
+    opener = mc_function_body(trends_del, "openInsights") or ""
+    if guard not in opener or "return;" not in opener or not (0 <= opener.find(guard) < opener.find("new InsightsView()")):
+        fail("TrendsDelegate.openInsights must return before creating InsightsView when maxRecords() < MIN_TAGGED + MIN_UNTAGGED")
+    for fn in ("onSelect", "onTap"):
+        if "openInsights()" not in (mc_function_body(trends_del, fn) or ""):
+            fail(f"TrendsDelegate.{fn} must still route through openInsights() (navigation unchanged)")
+    for fn, target in (("onPreviousPage", "new HomeView()"), ("onNextPage", "new HistoryView()"), ("onBack", "new HomeView()")):
+        if target not in (mc_function_body(trends_del, fn) or ""):
+            fail(f"TrendsDelegate.{fn} navigation changed (expected {target})")
+
+    # Home consistency line: last 7 days out of 7 when fewer than 14 records are kept; amber rule untouched.
+    h_upd = mc_function_body(home, "onUpdate") or ""
+    for sym in (
+        "HistoryStore.maxRecords() < InsightsEngine.CONSISTENCY_WINDOW_DAYS",
+        "consistency.days7",
+        "consistency.days14",
+        "InsightsEngine.CONSISTENCY_RECENT_DAYS",
+        "InsightsEngine.CONSISTENCY_WINDOW_DAYS",
+        "consistency.isLowConsistency ? Theme.AMBER : Theme.MUTED",
+    ):
+        if sym not in h_upd:
+            fail(f"HomeView.onUpdate consistency line missing: {sym}")
+
+    # Trends title counts the plotted points through a translated placeholder string.
+    t_upd = mc_function_body(trends, "onUpdate") or ""
+    if "Lang.format(" not in t_upd or "Rez.Strings.TrendsTitle" not in t_upd or "[shown]" not in t_upd or "var shown = recent.size();" not in t_upd:
+        fail("TrendsView.onUpdate must build its title from the plotted points with Lang.format(TrendsTitle, [shown])")
+    for name, m in (("EN", en_map), ("ES", es_map)):
+        if m.get("TrendsTitle", "").count("$1$") != 1:
+            fail(f"{name} TrendsTitle must contain exactly one $1$ placeholder (got {m.get('TrendsTitle')!r})")
+    ok("Low-memory UI rules (Insights not opened, 7/7 consistency, plotted-point Trends title) static checks passed")
+
+
+def check_delete_readings():
+    """Static invariants of the History delete feature (function bodies, not
+    a Python copy of the logic)."""
+    read = lambda rel: open(os.path.join(ROOT, rel), "r", encoding="utf-8").read()
+
+    def strip_mc(src):
+        return re.sub(
+            r'"(?:\\.|[^"\\])*"|//[^\n]*|/\*.*?\*/',
+            lambda m: '""' if m.group(0).startswith('"') else "",
+            src,
+            flags=re.S,
+        )
+
+    def body(src, name):
+        return strip_mc(mc_function_body(src, name) or "")
+
+    hist = read("source/storage/HistoryStore.mc")
+    view = read("source/ui/HistoryView.mc")
+    deleg = read("source/ui/HistoryDelegate.mc")
+
+    # (a) deleteRecordFrom works on the caller's array and fixes the new latest.
+    dfrom = body(hist, "deleteRecordFrom")
+    if not dfrom:
+        fail("HistoryStore.deleteRecordFrom() missing")
+    else:
+        if "loadAll(" in dfrom:
+            fail("HistoryStore.deleteRecordFrom must not call loadAll (it works on the caller's history)")
+        for req in (".advice =", ".score =", "saveAll(", "clearAll()"):
+            if req not in dfrom:
+                fail(f"HistoryStore.deleteRecordFrom missing {req}")
+    if "function deleteRecord(" in hist:
+        fail("HistoryStore.deleteRecord (loads its own history) must not come back; use deleteRecordFrom")
+
+    # (b) clearAll removes both stored keys.
+    clear = body(hist, "clearAll")
+    for req in ("Storage.deleteValue(STORAGE_KEY)", "Storage.deleteValue(GLANCE_KEY)"):
+        if req not in clear:
+            fail(f"HistoryStore.clearAll missing {req}")
+
+    # markSynced only marks the uploaded record, not a later re-measurement.
+    if "all[i].ts == ts" not in body(hist, "markSynced"):
+        fail("HistoryStore.markSynced must match the uploaded record's ts")
+
+    # (c) HistoryView draws from memory; the history is loaded once.
+    on_update = body(view, "onUpdate")
+    if not on_update:
+        fail("HistoryView.onUpdate() missing")
+    elif "HistoryStore." in on_update.replace("HistoryStore.formatShortDate(", ""):
+        fail("HistoryView.onUpdate must not use HistoryStore (only the pure formatShortDate is allowed)")
+    if "reloadData(" in body(view, "initialize") or "loadAll(" in body(view, "initialize"):
+        fail("HistoryView.initialize must not load the history (onShow does, once)")
+    if "if (!_loaded)" not in body(view, "onShow") or "reloadData()" not in body(view, "onShow"):
+        fail("HistoryView.onShow must call reloadData() only while !_loaded")
+    # (d) the old array is dropped before the new one is built.
+    reload_body = body(view, "reloadData")
+    i_clear = reload_body.find("_records = []")
+    i_load = reload_body.find("loadAll(")
+    if not (0 <= i_clear < i_load):
+        fail("HistoryView.reloadData must reset _records = [] before HistoryStore.loadAll()")
+    if "onDataChanged" in view or "onDataChanged" in deleg:
+        fail("HistoryView.onDataChanged must not come back (it reloaded the history while the old one was alive)")
+
+    # (e) every delete runs inside an execute* callback behind a pushed
+    # Confirmation, and nothing calls an execute* function directly.
+    guarded = ("deleteDate", "deleteAll", "clearAll", "deleteRecordFrom")
+    confirm_uses = 0
+    for dirpath, _, filenames in os.walk(os.path.join(ROOT, "source")):
+        for fn in sorted(filenames):
+            if not fn.endswith(".mc"):
+                continue
+            rel = os.path.relpath(os.path.join(dirpath, fn), ROOT)
+            if rel == "source/storage/HistoryStore.mc":
+                continue
+            src = strip_mc(open(os.path.join(dirpath, fn), "r", encoding="utf-8").read())
+            funcs = []
+            for m in re.finditer(r"\bfunction\s+(\w+)\s*\(", src):
+                blk = extract_brace_block(src, m.start())
+                if blk is not None:
+                    start = src.find(blk, m.start())
+                    funcs.append((m.group(1), start, start + len(blk)))
+            for m in re.finditer(r"\b(" + "|".join(guarded) + r")\s*\(", src):
+                if src[: m.start()].rstrip().endswith("function"):
+                    continue
+                owner = [n for n, st, en in funcs if st <= m.start() < en]
+                name = owner[-1] if owner else ""
+                wrapper = rel == "source/ui/HistoryView.mc" and name in ("deleteDate", "deleteAll")
+                if not (name.startswith("execute") or wrapper):
+                    fail(f"{rel}: {m.group(1)}( is called from '{name or 'class level'}', not from an execute* callback")
+            uses = list(re.finditer(r"new ConfirmActionDelegate\(\s*method\(:execute\w+\)\s*\)", src))
+            confirm_uses += len(uses)
+            for m in uses:
+                before = src[max(0, m.start() - 300) : m.start()]
+                if "pushView(" not in before or "new WatchUi.Confirmation(" not in before:
+                    fail(f"{rel}: ConfirmActionDelegate must be pushed together with a WatchUi.Confirmation")
+            rest = re.sub(r"\bfunction\s+execute\w+", "", src)
+            rest = re.sub(r"new ConfirmActionDelegate\(\s*method\(:execute\w+\)\s*\)", "", rest)
+            if re.search(r"\bexecute[A-Z]\w*", rest):
+                fail(f"{rel}: execute* functions may only be reached through ConfirmActionDelegate")
+    if confirm_uses != 2:
+        fail(f"Expected 2 confirmed delete actions (one reading, all readings), found {confirm_uses}")
+
+    # (f) ConfirmActionDelegate lives in HistoryDelegate.mc and acts only on YES.
+    owners = []
+    for dirpath, _, filenames in os.walk(os.path.join(ROOT, "source")):
+        for fn in filenames:
+            if fn.endswith(".mc") and "class ConfirmActionDelegate" in read(os.path.relpath(os.path.join(dirpath, fn), ROOT)):
+                owners.append(fn)
+    if owners != ["HistoryDelegate.mc"]:
+        fail(f"class ConfirmActionDelegate must be defined only in HistoryDelegate.mc, found {owners}")
+    resp = body(deleg, "onResponse")
+    if "CONFIRM_YES" not in resp or "_onConfirm = null" not in resp \
+            or not (0 <= resp.find("_onConfirm = null") < resp.find(".invoke(")):
+        fail("ConfirmActionDelegate.onResponse must clear _onConfirm and invoke it only on CONFIRM_YES")
+    # a Yes right after the dialog opened is the double press of START that opened it, not a decision
+    if "System.getTimer() - _openedAt" not in resp or "MIN_DECISION_MS" not in resp:
+        fail("ConfirmActionDelegate.onResponse must ignore a Yes that arrives within MIN_DECISION_MS of the dialog opening")
+    if "_openedAt = System.getTimer()" not in read("source/ui/HistoryDelegate.mc"):
+        fail("ConfirmActionDelegate.initialize must record when the dialog opened")
+
+    # (g) the Intervals.icu upload never deletes remote data.
+    if "HTTP_REQUEST_METHOD_DELETE" in read("source/export/IntervalsSync.mc"):
+        fail("IntervalsSync.mc must never send HTTP DELETE (deleting a reading is local only)")
+
+    # (h) both confirmations say the reading leaves the watch only.
+    for rel, word in (("resources/strings/strings.xml", "watch"), ("resources-spa/strings/strings.xml", "reloj")):
+        strings = {el.attrib["id"]: (el.text or "") for el in ET.parse(os.path.join(ROOT, rel)).getroot().findall(".//string")}
+        keys = [k for k in strings if k.startswith("DeleteConfirm")]
+        if len(keys) != 2:
+            fail(f"{rel}: expected DeleteConfirmOne and DeleteConfirmAll, found {keys}")
+        for k in keys:
+            if word not in strings[k]:
+                fail(f"{rel}: {k} must say the reading is deleted from the {word}: {strings[k]!r}")
+    ok("History delete invariants (single load, confirmed execute* callbacks, local-only wording) verified")
 
 
 def ref_ant_parse_stream(packets):
@@ -1960,6 +2126,66 @@ def run_low_memory_cap_tests():
     ok("mergeImportedRecords trimming uses maxRecords() (small: newest N only; large: unchanged)")
 
 
+def ref_consistency_label(days14, days7, max_records, window=14, recent=7):
+    """Mirror of the HomeView consistency text: (count, window) shown as 'count/window days'."""
+    short_win = max_records < window
+    return (days7 if short_win else days14), (recent if short_win else window)
+
+
+def ref_trends_title_count(n_history, max_records):
+    """Mirror of TrendsView title count: recentOf(all, 14) plotted points, or the most the device can plot when none/one."""
+    n_recent = min(n_history, 14)
+    return n_recent if n_recent >= 2 else (max_records if max_records < 14 else 14)
+
+
+def ref_insights_openable(max_records, min_tagged, min_untagged):
+    """Mirror of TrendsDelegate.openInsights guard."""
+    return not (max_records < (min_tagged + min_untagged))
+
+
+def run_low_memory_ui_tests():
+    eng = open(os.path.join(ROOT, "source/hrv/InsightsEngine.mc"), "r", encoding="utf-8").read()
+    min_tagged = int(re.search(r"const MIN_TAGGED = (\d+);", eng).group(1))
+    min_untagged = int(re.search(r"const MIN_UNTAGGED = (\d+);", eng).group(1))
+    hist = open(os.path.join(ROOT, "source/storage/HistoryStore.mc"), "r", encoding="utf-8").read()
+    low_cap = int(re.search(r"const LOW_MEMORY_MAX_RECORDS = (\d+);", hist).group(1))
+    caps = {"128 KB class": ref_max_records(126784, low_cap=low_cap), "fenix7pro": ref_max_records(781880, low_cap=low_cap)}
+
+    # Insights: the 7-record watches can never reach 13 records, every other watch can
+    assert not ref_insights_openable(caps["128 KB class"], min_tagged, min_untagged)
+    assert ref_insights_openable(caps["fenix7pro"], min_tagged, min_untagged)
+    assert ref_insights_openable(min_tagged + min_untagged, min_tagged, min_untagged)
+    assert not ref_insights_openable(min_tagged + min_untagged - 1, min_tagged, min_untagged)
+
+    # Consistency label: x/7 on the small watches (never above 7), x/14 elsewhere; amber rule unchanged
+    today = "2026-03-12"
+    for cap in (caps["128 KB class"], caps["fenix7pro"]):
+        history = [make_daily_record(f"2026-03-{d:02d}", ref_date_to_ts(f"2026-03-{d:02d}"), 4.0) for d in range(12 - min(cap, 14) + 1, 13)]
+        history = history[-cap:]
+        cons = ref_compute_consistency(history, today)
+        shown, window = ref_consistency_label(cons["days14"], cons["days7"], cap)
+        if cap < 14:
+            assert window == 7 and shown == cons["days7"] and shown <= 7, (cap, shown, window)
+        else:
+            assert window == 14 and shown == cons["days14"]
+        assert cons["isLowConsistency"] == (cons["days7"] < 5)
+    assert ref_consistency_label(7, 7, 7) == (7, 7) and ref_consistency_label(11, 4, 75) == (11, 14)
+    cons4 = ref_compute_consistency([make_daily_record(f"2026-03-{d:02d}", 0, 4.0) for d in (6, 8, 10, 12)], today)
+    assert ref_consistency_label(cons4["days14"], cons4["days7"], low_cap) == (4, 7) and cons4["isLowConsistency"] is True
+
+    # Trends title: the number of plotted points (7 on the small watches once full, up to 14 elsewhere)
+    assert ref_trends_title_count(7, caps["128 KB class"]) == 7
+    assert ref_trends_title_count(14, caps["fenix7pro"]) == 14 and ref_trends_title_count(30, caps["fenix7pro"]) == 14
+    assert ref_trends_title_count(5, caps["fenix7pro"]) == 5
+    assert ref_trends_title_count(0, caps["128 KB class"]) == low_cap and ref_trends_title_count(1, caps["fenix7pro"]) == 14
+    en_root = ET.parse(os.path.join(ROOT, "resources/strings/strings.xml")).getroot()
+    es_root = ET.parse(os.path.join(ROOT, "resources-spa/strings/strings.xml")).getroot()
+    en_t = {el.attrib["id"]: (el.text or "") for el in en_root.findall(".//string")}["TrendsTitle"]
+    es_t = {el.attrib["id"]: (el.text or "") for el in es_root.findall(".//string")}["TrendsTitle"]
+    assert en_t.replace("$1$", "7") == "7d HRV Trend" and es_t.replace("$1$", "7") == "Tendencia 7d"
+    ok("Insights guard, 7/7 consistency label and plotted-point Trends title mirrors verified (cap 7 and 75)")
+
+
 def run_algorithm_tests():
     # 1. ANT+ rollover across 65535 -> 0 + duplicate frame + Page 4 recovery + gap
     t0 = 65000
@@ -2820,51 +3046,6 @@ def run_algorithm_tests():
     assert abs(prov_status["score"] - final_status["score"]) < 1e-9
     ok("DailyRecord.fromResult field mapping (morning & orthostatic) and provisional vs tagged evaluation verified")
 
-    # HistoryStore deleteRecord, clearAll & timestamp-safe markSynced behavior
-    del_records = [
-        {"date": "2026-11-20", "ts": 100, "lnRmssd": 4.10, "rhr": 50.0, "rmssd": 60.3, "artPct": 0.0, "tags": 0, "ortho": False, "dHr": 0.0, "fatigue": 0, "sleep": 0, "synced": True},
-        {"date": "2026-11-21", "ts": 200, "lnRmssd": 4.12, "rhr": 50.0, "rmssd": 61.6, "artPct": 0.0, "tags": 0, "ortho": False, "dHr": 0.0, "fatigue": 0, "sleep": 0, "synced": True},
-        {"date": "2026-11-22", "ts": 300, "lnRmssd": 4.08, "rhr": 50.0, "rmssd": 59.1, "artPct": 0.0, "tags": 0, "ortho": False, "dHr": 0.0, "fatigue": 0, "sleep": 0, "synced": True},
-        {"date": "2026-11-23", "ts": 400, "lnRmssd": 4.11, "rhr": 50.0, "rmssd": 60.9, "artPct": 0.0, "tags": 0, "ortho": False, "dHr": 0.0, "fatigue": 0, "sleep": 0, "synced": True},
-        {"date": "2026-11-24", "ts": 500, "lnRmssd": 3.80, "rhr": 58.0, "rmssd": 44.7, "artPct": 0.0, "tags": 0, "ortho": False, "dHr": 0.0, "fatigue": 0, "sleep": 0, "synced": False},
-        {"date": "2026-11-25", "ts": 600, "lnRmssd": 4.10, "rhr": 50.0, "rmssd": 60.3, "artPct": 0.0, "tags": 0, "ortho": False, "dHr": 0.0, "fatigue": 0, "sleep": 0, "synced": False},
-    ]
-
-    def ref_delete_record(store, date_str):
-        kept = [r for r in store if r["date"] != date_str]
-        if len(kept) == len(store):
-            return False, store
-        return True, kept
-
-    def ref_mark_synced(store, date_str, ts):
-        for r in store:
-            if r["date"] == date_str and (ts <= 0 or r["ts"] == ts):
-                r["synced"] = True
-
-    deleted, del_records = ref_delete_record(del_records, "2026-11-99")
-    assert deleted is False and len(del_records) == 6
-    deleted, del_records = ref_delete_record(del_records, "2026-11-24")
-    assert deleted is True and len(del_records) == 5
-    assert all(r["date"] != "2026-11-24" for r in del_records)
-    advice_after = ref_baseline_evaluate(del_records[-1], del_records[:-1])["advice"]
-    assert advice_after == "GREEN", f"Expected GREEN after deleting outlier, got {advice_after}"
-
-    deleted, del_records = ref_delete_record(del_records, "2026-11-25")
-    assert deleted is True and del_records[-1]["date"] == "2026-11-23"
-    advice_new_latest = ref_baseline_evaluate(del_records[-1], del_records[:-1])["advice"]
-    assert advice_new_latest == "GREEN"
-
-    del_records.append({"date": "2026-11-25", "ts": 650, "lnRmssd": 4.10, "rhr": 50.0, "rmssd": 60.3, "artPct": 0.0, "tags": 0, "ortho": False, "dHr": 0.0, "fatigue": 0, "sleep": 0, "synced": False})
-    ref_mark_synced(del_records, "2026-11-25", 600)
-    assert del_records[-1]["synced"] is False
-    ref_mark_synced(del_records, "2026-11-25", 650)
-    assert del_records[-1]["synced"] is True
-
-    single = [del_records[-1]]
-    deleted, single = ref_delete_record(single, "2026-11-25")
-    assert deleted is True and len(single) == 0
-    ok("HistoryStore deleteRecord, baseline recalculation, markSynced ts-guard, and clearAll verified")
-
 
 if __name__ == "__main__":
     en_ids = check_xml_and_resources() or {}
@@ -2874,7 +3055,10 @@ if __name__ == "__main__":
     check_fit_save_at_measurement_end()
     check_insights_and_consistency()
     check_low_memory_history_cap()
+    check_low_memory_ui_behaviour()
+    check_delete_readings()
     run_low_memory_cap_tests()
+    run_low_memory_ui_tests()
     run_algorithm_tests()
 
     if ERRORS:

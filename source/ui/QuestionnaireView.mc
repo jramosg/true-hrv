@@ -32,7 +32,7 @@ class QuestionnaireView extends WatchUi.View {
         Theme.drawSubtleBorder(dc, cx, cy, minDim);
 
         var header = (WatchUi.loadResource(Rez.Strings.QuestTitle) as String) +
-            " (" + (_step + 1).toString() + "/5) • " + _result.rmssd.format("%.0f") + "ms";
+            " " + (_step + 1).toString() + "/5 • " + _result.rmssd.format("%.0f") + "ms";
         dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx, (h * 0.15f).toNumber(), Graphics.FONT_XTINY, header,
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);

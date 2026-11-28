@@ -60,10 +60,10 @@
         <string id="AdviceGreenTitle">PROCEED</string>
         <string id="AdviceAmberTitle">REDUCE</string>
         <string id="AdviceRedTitle">REST</string>
-        <string id="AdviceBuildingDesc">Need 4+ days to build baseline</string>
-        <string id="AdviceGreenDesc">Train as planned today</string>
-        <string id="AdviceAmberDesc">Opt for low intensity today</string>
-        <string id="AdviceRedDesc">Prioritize rest and recovery</string>
+        <string id="AdviceBuildingDesc">Need 4+ days of data</string>
+        <string id="AdviceGreenDesc">Train as planned</string>
+        <string id="AdviceAmberDesc">Keep it easy today</string>
+        <string id="AdviceRedDesc">Prioritize recovery</string>
 
         <!-- Signal Quality -->
         <string id="QualityGood">Good</string>
@@ -76,16 +76,16 @@
         <string id="ProtoOrthoShort">ORTHO</string>
         <string id="HomeStartCue">START: Measure</string>
         <string id="HomeNoData">No readings yet</string>
-        <string id="HomeNoDataSub">Pair chest strap &amp; press START</string>
+        <string id="HomeNoDataSub">Pair strap &amp; press START</string>
         <string id="HomeBaselineLabel">7d Base</string>
         <string id="HomeNormalRange">Normal</string>
         <string id="HomeDaysLabel">days</string>
 
         <!-- Measure -->
         <string id="MeasureSearching">Searching Strap</string>
-        <string id="MeasureSearchingHint">Wear Polar H10 / HRM (No wrist OHR)</string>
+        <string id="MeasureSearchingHint">Use H10/HRM chest strap</string>
         <string id="MeasureWarmup">Stabilizing</string>
-        <string id="MeasureHoldStill">Breathe normally, hold still</string>
+        <string id="MeasureHoldStill">Breathe easy, hold still</string>
         <string id="MeasureRecording">Measuring HRV</string>
         <string id="MeasureSupine">Supine Phase</string>
         <string id="MeasureStandUp">STAND UP NOW</string>
@@ -94,8 +94,8 @@
         <string id="MeasureInhale">Inhale</string>
         <string id="MeasureExhale">Exhale</string>
         <string id="MeasureErrNoRrTitle">No RR Intervals!</string>
-        <string id="MeasureErrNoRrDesc">Sensor sends BPM only (e.g. COROS)</string>
-        <string id="MeasureCancelConfirm">Press BACK again to cancel</string>
+        <string id="MeasureErrNoRrDesc">Only BPM (e.g. COROS)</string>
+        <string id="MeasureCancelConfirm">BACK again: cancel</string>
         <string id="MeasureBeats">beats</string>
         <string id="MeasureArtifacts">art</string>
 
@@ -116,7 +116,7 @@
         <string id="QuestStress">Life Stress</string>
         <string id="QuestCondition">Physical Readiness</string>
         <string id="QuestTagsTitle">Lifestyle Tags</string>
-        <string id="QuestHint">UP/DN change • SELECT next</string>
+        <string id="QuestHint">UP/DN set • SELECT next</string>
         <string id="QuestSkip">BACK skip</string>
         <string id="ScaleVeryLow">Very Low</string>
         <string id="ScaleLow">Low</string>
@@ -140,7 +140,7 @@
 
         <!-- Summary -->
         <string id="SummaryTitle">Morning Summary</string>
-        <string id="SummaryDetailsTitle">Session Details</string>
+        <string id="SummaryDetailsTitle">Details</string>
         <string id="SummaryLnRmssd">ln(rMSSD)</string>
         <string id="SummaryBaseline7d">7d Baseline</string>
         <string id="SummaryNormal60d">60d Range</string>
@@ -151,10 +151,10 @@
         <string id="SummarySensor">Sensor</string>
         <string id="SummaryFitSaved">FIT: Saved</string>
         <string id="SummaryFitOff">FIT: Off</string>
-        <string id="SummarySynced">Intervals: Synced</string>
-        <string id="SummaryNotSynced">Intervals: Off</string>
-        <string id="SummarySyncPending">Intervals: Pending</string>
-        <string id="SummaryOrthoTitle">Orthostatic Test</string>
+        <string id="SummarySynced">Sync: OK</string>
+        <string id="SummaryNotSynced">Sync: Off</string>
+        <string id="SummarySyncPending">Sync: Pending</string>
+        <string id="SummaryOrthoTitle">Orthostatic</string>
         <string id="SummarySupine">Supine</string>
         <string id="SummaryStanding">Standing</string>
         <string id="SummaryPeakHr">Peak HR</string>
@@ -173,33 +173,26 @@
         <string id="SummaryOrthoVsAvg">vs your avg</string>
 
         <!-- Trends, Insights & History -->
-        <string id="TrendsTitle">14d HRV Trend</string>
+        <string id="TrendsTitle">$1$d HRV Trend</string>
         <string id="TrendsNoData">Record 2+ days for trends</string>
         <string id="TrendsBase7d">7d</string>
         <string id="TrendsRange">Norm</string>
         <string id="InsightsTitle">Tag Insights</string>
-        <string id="InsightsSubtitle">Typical change when tagged</string>
+        <string id="InsightsSubtitle">Typical change if tagged</string>
         <string id="InsightsLowSample">* low sample (&lt;6d)</string>
-        <string id="InsightsAssocNote">Association in your data</string>
+        <string id="InsightsAssocNote">Associations only</string>
         <string id="InsightsEmpty1">Tag your mornings</string>
         <string id="InsightsEmpty2">to see what moves your HRV</string>
-        <string id="InsightsEmptyHint">3+ tagged &amp; 10+ untagged days</string>
+        <string id="InsightsEmptyHint">3+ tagged, 10+ untagged days</string>
         <string id="InsightsTagHard">Hard Session</string>
         <string id="InsightsTagCaff">Late Caff.</string>
         <string id="InsightsTagCycle">Cycle</string>
-        <string id="HistoryTitle">Recent Readings</string>
-        <string id="HistoryHeaderShort">History</string>
+        <string id="HistoryTitle">History</string>
         <string id="HistoryEmpty">No history recorded yet</string>
         <string id="HistoryDeleteHint">START: Delete</string>
         <string id="HistoryDeleteHintTouch">Tap: Delete</string>
-        <string id="HistoryMenuTitle">History Options</string>
-        <string id="DeleteReading">Delete Reading</string>
-        <string id="DeleteAllReadings">Delete All</string>
-        <string id="DeleteConfirmOne">Delete $1$ ($2$ms)?</string>
-        <string id="DeleteConfirmAll">Delete all readings?</string>
-        <string id="DeleteLocalOnly">Local history only</string>
-        <string id="ReadingDeleted">Reading Deleted</string>
-        <string id="PressBackContinue">BACK to return</string>
+        <string id="DeleteConfirmOne">Delete $1$ ($2$ ms) from watch?</string>
+        <string id="DeleteConfirmAll">Delete all $1$ readings from watch?</string>
 
         <!-- Menu -->
         <string id="MenuTitle">TrueHRV Settings</string>
@@ -214,11 +207,6 @@
         <string id="MenuSyncNow">Sync Intervals.icu</string>
         <string id="MenuRestoreIntervals">Restore from Intervals</string>
         <string id="MenuForgetSensor">Forget Paired Sensor</string>
-        <string id="MenuDeleteReadings">Delete Readings</string>
-        <string id="MenuSelectReading">Select Reading</string>
-        <string id="MenuReadingSingular">reading</string>
-        <string id="MenuReadingsCount">readings</string>
-        <string id="MenuNoReadings">No readings</string>
         <string id="MenuOn">On</string>
         <string id="MenuOff">Off</string>
         <string id="MenuSyncOk">Synced!</string>
