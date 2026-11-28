@@ -23,7 +23,7 @@ Para evitar depender de una única técnica —y en particular del sesgo de circ
 
 | Capa | Artefacto / mecanismo | Qué demuestra | Qué **no** demuestra |
 |---|---|---|---|
-| **1. Higiene estática y recursos** | `tests/verify_project.py` (`48` comprobaciones `[ OK ]` sobre `32` ficheros `.mc`, XML y *assets*) | Paridad EN/ES (`189` claves por idioma), validez de `12` propiedades, correspondencia exacta de campos FIT `0..12`, aislamiento de `(:glance)`, ausencia de `Toybox.Sensor` (sin *fallback* óptico) e invariantes estructurales de flujo. | Corrección matemática detallada en tiempo de ejecución, comportamiento en hardware real ni rendimiento de CPU/memoria. |
+| **1. Higiene estática y recursos** | `tests/verify_project.py` (`57` comprobaciones `[ OK ]` sobre `32` ficheros `.mc`, XML y *assets*) | Paridad EN/ES (`193` claves por idioma), validez de `12` propiedades, correspondencia exacta de campos FIT `0..12`, aislamiento de `(:glance)`, ausencia de `Toybox.Sensor` (sin *fallback* óptico), invariantes estructurales de flujo e invariantes del tope de historial por memoria, de la carga única del historial y del borrado confirmado de lecturas. | Corrección matemática detallada en tiempo de ejecución, comportamiento en hardware real ni rendimiento de CPU/memoria. |
 | **2. Espejos Python y pruebas unitarias** | `tests/verify_project.py` (`RefHrvCalc`, `ref_baseline_evaluate`, decodificadores `ANT+`/`BLE 0x2A37`, `IntervalsSync`, `HistoryStore`, `InsightsEngine`, `DailyRecord`) y estudio del autor `tests/hrv_filter_study.py` | Comportamiento exacto de los modelos numéricos en casos deterministas, reglas de negocio y barrido paramétrico inicial de respiración guiada a `6` resp/min. | Fidelidad del espejo Python respecto al `.mc` real, efectos de `float32` o ausencia de sesgo de diseño del propio generador. |
 | **3. Matriz de compilación multi-dispositivo** | `scripts/build.sh` y compilación `-l 2` / `-l 3` con `-w` en `8` objetivos representativos más `-O0`/`-O2z`/`-O3p` | Compatibilidad sintáctica, tipado estricto y política de cero advertencias de código nuevas en familias diversas, incluida la de memoria reducida `fr245`. | Ausencia de desbordamiento de pila/*heap* o disparo de *watchdog* en ejecución física. |
 | **4. Reimplementación independiente (`float32`)** | Traducción línea a línea de `HrvCalculator.mc` (`mc_port.py`, `mc_port_patched.py`, `test_patched.py`) por un segundo modelo sin acceso al generador del autor ni a `RefHrvCalc` | Independencia respecto al espejo del autor, reproducción explícita de redondeo IEEE-754 `float32` y del ordenamiento literal `sortFloatPrefix`. | Validez fisiológica de los datos sintéticos ni peculiaridades de la máquina virtual Monkey C. |
@@ -44,11 +44,11 @@ La matriz de compilación ejecutada sobre el código integrado (`-w`, modo *rele
 
 ### 2.2 Cobertura de `tests/verify_project.py`
 
-La ejecución de `python3 -B tests/verify_project.py` supera `48` comprobaciones (`ALL CHECKS PASSED`), agrupadas en:
+La ejecución de `python3 -B tests/verify_project.py` supera `57` comprobaciones (`ALL CHECKS PASSED`), agrupadas en:
 
-- **Recursos, localización y *assets* (`22` comprobaciones):** paridad exacta de `189` claves EN/ES, integridad de `@Strings` y `@Properties` (`12` propiedades), correspondencia exacta de campos FIT `0..12` entre `fitcontributions.xml` y `FitRecorder.mc`, iconos PNG (`40×40` y `60×60` en `4` resoluciones AMOLED), imágenes de tienda/documentación (`13` ficheros) y presencia de documentación/política de privacidad.
-- **Invariantes estáticos y paridad funcional sobre `32` ficheros `.mc` (`11` comprobaciones):** ausencia de `Toybox.Sensor`, aislamiento de `(:glance)`, puerta `QUALITY_POOR` y descarte FIT, guardado FIT al finalizar medición, orden de evaluación en `QuestionnaireDelegate`, claves EN/ES de `PoorSignal` (`7`), `Interpretation` (`11`) e `Insights`/consistencia (`11`), e invariantes de marcador/restauración de Intervals.icu.
-- **Pruebas unitarias sobre espejos Python (`15` comprobaciones):** `ANT+` (desbordamiento de `16` bits, recuperación de Página `4`, huecos y enmascarado `& 0xFF`), `BLE 0x2A37` multi-RR y detección de sensores sin RR, `HrvCalculator` (`rMSSD = 43.36 ms`, `pNN50`, re-semillado tras `4` rechazos, preservación RSA a `6` resp/min, rechazo de pausa compensatoria, guarda de rampa y reinicio tras hueco), `BaselineEngine` (estados, exclusiones `Sick`/`Injury`/`>10%`, mínimo `count7 >= 3`, puntuación relativa, bordes de `rangePos`, `cv7`, media ortostática `60d`), `IntervalsSync`/`HistoryStore` (parseo, *fallback* `-400`/`200` no-`Array`, `404`, fusión incremental), `InsightsEngine` (efecto %, exclusiones, consistencia `14d`/`7d` en fronteras de mes/año/bisiesto) y `DailyRecord.fromResult`.
+- **Recursos, localización y *assets* (`23` comprobaciones):** paridad exacta de `193` claves EN/ES, integridad de `@Strings` y `@Properties` (`12` propiedades), correspondencia exacta de campos FIT `0..12` entre `fitcontributions.xml` y `FitRecorder.mc`, iconos PNG (`40×40` y `60×60` en `4` resoluciones AMOLED), imágenes de tienda/documentación (`13` ficheros), presencia de documentación/política de privacidad y coherencia de la versión `1.1.0` entre manifiesto, textos de tienda, privacidad, documentación, web y `CHANGELOG`.
+- **Invariantes estáticos y paridad funcional sobre `32` ficheros `.mc` (`14` comprobaciones):** ausencia de `Toybox.Sensor`, aislamiento de `(:glance)`, puerta `QUALITY_POOR` y descarte FIT, guardado FIT al finalizar medición, orden de evaluación en `QuestionnaireDelegate`, claves EN/ES de `PoorSignal` (`7`), `Interpretation` (`11`) e `Insights`/consistencia (`11`), invariantes de marcador/restauración de Intervals.icu y, para la versión `1.1.0`, tres comprobaciones sobre el cuerpo de las funciones: tope de historial por memoria (`maxRecords`, recorte del arreglo crudo, una sola carga por acción), reglas de interfaz que dependen del tope (Insights no se abre, constancia `7/7`, título de tendencias con los puntos dibujados) y borrado de lecturas (una sola carga, ejecución solo tras confirmación, ausencia de `DELETE`, guarda `MIN_DECISION_MS` contra la doble pulsación de START).
+- **Pruebas unitarias sobre espejos Python (`20` comprobaciones):** `ANT+` (desbordamiento de `16` bits, recuperación de Página `4`, huecos y enmascarado `& 0xFF`), `BLE 0x2A37` multi-RR y detección de sensores sin RR, `HrvCalculator` (`rMSSD = 43.36 ms`, `pNN50`, re-semillado tras `4` rechazos, preservación RSA a `6` resp/min, rechazo de pausa compensatoria, guarda de rampa y reinicio tras hueco), `BaselineEngine` (estados, confirmación a dos días, exclusiones `Sick`/`Injury`/`>10%`, mínimo `count7 >= 3`, puntuación relativa, bordes de `rangePos`, `cv7`, media ortostática `60d`), `IntervalsSync`/`HistoryStore` (parseo, *fallback* `-400`/`200` no-`Array`, `404`, fusión incremental, `maxRecords`/`trimStoredToCap`, `saveRecordInto` y recorte de la fusión con `maxRecords()`), `InsightsEngine` (efecto %, exclusiones, consistencia `14d`/`7d` en fronteras de mes/año/bisiesto y reglas de interfaz de la clase de 128 KB) y `DailyRecord.fromResult`.
 
 ---
 
@@ -276,7 +276,7 @@ En las secuencias de alta RSA (`paced_clean`, `paced_artifacts`, `highrsa_ectopi
 | `fr245` `legacy` (`375` válidos) | `65,400` | `65,696` | `67,648` | `68,128` | `+296 B` | `+2,728 B` |
 | `fr245` `new` (`376` válidos) | `67,112` | `67,552` | `69,536` | `70,016` | `+440 B` | `+2,904 B` |
 
-El coste adicional del filtro rediseñado en *heap* es reducido (`+144 B` al instanciar por `_sortScratch` y campos adicionales, `+176 B` en delta neto de sesión, y `+1,352 B` / `+1,888 B` en huella total del arnés). El valor `totalMem = 8,383,928 B` reportado por el simulador corresponde al entorno de tests, no al límite físico real de un Forerunner 245.
+El coste adicional del filtro rediseñado en *heap* es reducido (`+144 B` al instanciar por `_sortScratch` y campos adicionales, `+176 B` en delta neto de sesión, y `+1,352 B` / `+1,888 B` en huella total del arnés). El valor `totalMem = 8,383,928 B` reportado por el simulador corresponde al entorno de tests, no al límite físico real de un Forerunner 245 (en la aplicación completa el simulador informa `126784` B para el `fr245`, §5.3; tampoco se ha contrastado con el reloj).
 
 - **Límites honestos del filtro:** (1) solo excluye latidos y rompe pares, sin interpolación; (2) ráfagas de `>= 4` latidos disparan el re-semillado y aceptan el 4.º latido (detección por evento de apenas `4.8–7.2%` en `bursts>=4`); (3) en bigeminia sostenida (`K_bigeminy`), la detección por evento completo es `0.0%`, aunque `100/100` ensayos quedan descartados como `QUALITY_POOR`; (4) en HRV muy baja (`4–9 ms`), un único artefacto no capturado provoca grandes sesgos relativos (`mean |bias| = 44.2%` a `20%`); y (5) **no existe validación aún sobre RR brutos reales frente a ECG/Kubios**.
 
@@ -343,7 +343,7 @@ La diferencia en $H_0$ del motor implementado entre `34.5%` no-verde / `10.9%` `
 
 ---
 
-## 5. Verificación de integraciones
+## 5. Verificación de integraciones, memoria e interfaz
 
 ### 5.1 Sincronización y restauración con Intervals.icu (`IntervalsSync`, `HistoryStore`)
 
@@ -375,6 +375,89 @@ Esta inspección en hardware real reveló tres hallazgos críticos que no aparec
 
 **Corrección adoptada y estado:** el commit integrado (`3a2ae37`) finaliza y guarda el archivo FIT en `MeasureView.finishMeasurement` justo al terminar la medición (tras el filtro `QUALITY_POOR` y antes de abrir `QuestionnaireView`), almacenando en el campo FIT `7` (`readiness`) la evaluación provisional sin etiquetas mientras el historial local, `SummaryView` e Intervals.icu guardan la evaluación final con cuestionario y etiquetas. **La confirmación en dispositivo real de esta corrección está pendiente.**
 
+
+### 5.3 Memoria en relojes de la clase de 128 KB (simulador, `fr245`)
+
+Esta subsección y las tres siguientes (§5.4–§5.6) documentan la verificación de la versión `1.1.0` en relojes de memoria reducida. **Alcance:** toda la evidencia procede del simulador de Connect IQ (sobre todo con un `fr245`), de un único autor y de historiales sintéticos sembrados en el almacenamiento. **No se probó en ningún reloj físico ni en pantallas táctiles.** Las cifras describen el simulador, no garantizan el comportamiento del reloj.
+
+**Hallazgo previo a la corrección.** La versión publicada `1.0.2` y `main` antes de la corrección ya agotaban la memoria (*Out Of Memory*) en el `fr245` cuando había `23` registros guardados (con `22` sobrevivía); el fallo ya existía y no lo introdujo la versión `1.1.0`. Al pulsar START la app usaba unos `80.3 KB` y quedaban unos `46.4 KB` libres. `HistoryStore.loadAll()` materializa el arreglo completo de `Storage` y después un `DailyRecord` por elemento (con dos `String`), con un coste transitorio de unos `580–640 B` por registro en el pico (objetos más el arreglo crudo), y el flujo del cuestionario cargaba el historial dos veces a la vez.
+
+**Clases de memoria de aplicación** (`System.getSystemStats().totalMemory`, sondas en el simulador). Solo la primera fila queda por debajo de `LOW_MEMORY_BYTES = 262144`:
+
+| Dispositivos (simulador) | `totalMemory` (B) | `maxRecords()` resultante |
+|---|---:|---:|
+| `fr245`, `fenix6`, `fenix6s`, `enduro` | `126784` | `7` |
+| `fr255` | `519872` | `75` |
+| `fenix7pro`, `instinct3amoled45mm`, `venu3`, `vivoactive5` | `781880` | `75` |
+| `fenix6pro`, `fr245m` | `1306040` | `75` |
+
+**Diseño de la medición y selección del tope.** El tope de la clase de 128 KB se eligió midiendo la memoria libre mínima en la ruta más pesada (la ortostática; la matutina se midió también), con la compilación de depuración y el *driver* de pruebas conectado, y exigiendo al menos `6 KB` libres. El *driver* y las sondas consumen memoria propia, de modo que es el caso más desfavorable (véase `docs/ARCHITECTURE.md` §5). Memoria libre mínima por tope de historial probado:
+
+| Tope (registros) | Libre mínimo, ruta matutina (B) | Libre mínimo, ruta ortostática (B) | ¿≥ 6 KB en la ortostática? |
+|---:|---:|---:|---|
+| `6` | `8040` | `6832` | sí |
+| **`7` (elegido)** | `7536` | `6320` | sí |
+| `8` | `6904` | `5696` | no |
+| `9` | `6328` | `5120` | no |
+| `10` | `5728` | `4520` | no |
+
+`7` es el mayor tope probado que cumple el criterio. El recorte de los datos antiguos se hace con `HistoryStore.prepareAtStart()` desde `TrueHrvApp.getInitialView()` y no desde `onStart()`, porque `onStart()` también se ejecuta en el proceso del *glance*, donde `HistoryStore` no existe; la clave y el formato de almacenamiento no cambian, así que no hay migración.
+
+**Matriz de verificación, tal como se midió** (simulador; `fr245` salvo indicación):
+
+| Comprobación | Compilación | Resultado |
+|---|---|---|
+| Registros guardados que soporta la versión `1.0.2` | publicada | `22` sobreviven; con `23`, *Out Of Memory* |
+| Memoria libre mínima con el tope `7`, ruta ortostática / matutina | depuración + *driver* | `6320 B` / `7536 B` (criterio ≥ 6 KB) |
+| Sesión de estrés de `4` arranques | depuración instrumentada | antes de la corrección de fugas: *Out Of Memory*; después: completa, con libre mínimo `12160 B` (`0` registros), `10592 B` (`2`) y `9008 B` (`7`) |
+| Libre mínimo con `7` registros, antes → después de la corrección de fugas (§5.4) | publicación | `12136 B` → `22984 B` |
+| Memoria en uso al arrancar tras el ajuste de interfaz (§5.5) | depuración / publicación | `96392 B` → `96888 B` / `82592 B` → `83112 B` |
+| Libre mínimo en la ruta más pesada con el borrado de lecturas (§5.6), matutina / ortostática | publicación (`fr245`) | `19856 B` / `18584 B` |
+| Ídem | publicación (`enduro`) | `19824 B` / `18552 B` |
+| Ídem, con *driver* | depuración (`fr245`) | `5304 B` / `4032 B` (criterio ≥ `2000 B`) |
+
+**Consecuencias funcionales en esta clase de relojes** (por diseño, no son defectos): la ventana de referencia de `60` días se construye con como máximo `7` días y es más ruidosa (`docs/METHODS.md` §4.2); la pantalla de *Insights*, que necesita `13` registros, no puede llenarse y no se abre; la línea de constancia de la pantalla de inicio muestra los días de los últimos `7` sobre `7`; y el título de tendencias indica el número de puntos dibujados. **No se ha cuantificado** cómo cambia la tasa de falsas alarmas del motor de preparación con `7` días de referencia: la calibración bajo $H_0$ de §4 se ejecutó con hasta `75` registros.
+
+**Caso conocido sin resolver.** Una compilación de **depuración** (no la de publicación) con `75` registros guardados por una versión anterior sigue agotando la memoria dentro de `trimStoredToCap` en esta clase de relojes; la compilación de publicación no falla, y la versión `1.0.2` no pudo almacenar más de `22` registros en ellos.
+
+### 5.4 Fuga de memoria por intento de medición
+
+**Hallazgo.** Cada intento de medición dejaba memoria en uso hasta cerrar la app. `MeasureView` y `SensorManager` se referencian mutuamente y el recuento de referencias de Monkey C no libera un ciclo, de modo que permanecían vivos la vista, ambas `HrvCalculator`, el `FitRecorder` y los receptores; un segundo ciclo unía `SummaryView` con `IntervalsSync` a través del *callback* de subida. Una sesión de estrés de `4` arranques en el `fr245` (depuración instrumentada) agotaba la memoria.
+
+**Método de prueba.** La causa se demostró por experimento de anulación de referencias: se rompió cada referencia por separado y se volvió a medir en el simulador la memoria retenida por intento; la retención desaparece al romper cada ciclo. Memoria retenida por intento:
+
+| Intento | Antes (B) | Después (B) |
+|---|---:|---:|
+| Cancelar mientras busca sensor | `1832` (el primero: `2496`) | `0` |
+| Cancelar mientras graba | `3128` | `0` |
+| Señal pobre y «Repetir» | `3256` | `0` |
+| Medición matutina completada | `3352` (la primera: `4064`) | `0` |
+| Subida a Intervals.icu (adicional) | `+1936` | `0` |
+
+**Corrección.** `SensorManager.dispose()` detiene las radios y suelta su delegado; `MeasureView` lo llama al terminar o cancelar la medición y no en `onHide`, para que la recuperación del estado de búsqueda tras el diálogo del sistema siga igual. `IntervalsSync` pone `_callback = null` tras copiarlo y antes de invocarlo. Queda un residuo único de `888 B` (el delegado de `BluetoothLowEnergy`, hasta el siguiente arranque). El resultado de la sesión de estrés y del libre mínimo en publicación figura en la matriz de §5.3.
+
+**Límites.** Es una medición de simulador. No se ejerció la ruta en la que `Communications.makeWebRequest` lanza una excepción: en ella `startUpload` devuelve `false` sin soltar el *callback* (`source/export/IntervalsSync.mc`, bloque `catch` de `startUpload`).
+
+### 5.5 Pasada de QA visual en tres tamaños de pantalla
+
+**Alcance.** `331` capturas del simulador sobre `fr245` (`240 px`), `fenix7pro` (`260 px`) y `venu3` (`454 px`), en inglés y en español. Se renderizaron las clases de vista reales con almacenamiento sintético y se recorrieron los flujos de la app; los flujos completos se condujeron en inglés y el español se capturó con las cadenas de `resources-spa` en las vistas reales. Un detector sobre las capturas no halló ninguna pantalla blanca de fallo `IQ!`.
+
+**Antes y después.** Antes del ajuste, `31` textos incumplían un margen de `4 px` frente a la cuerda del círculo, con `7` defectos de gravedad alta (la mayoría en `venu3`): textos recortados por el bisel o tocando el anillo. Tras acortar cadenas (EN/ES) y ajustar fracciones de maquetación, `28` de esos `31` textos cumplen el margen. En pantallas de `400 px` o más la cabecera de inicio muestra solo el protocolo, las filas de historial y ortostático usan todo el ancho, la línea de sincronización ocupa dos líneas y los puntos de página son mayores. El coste en memoria en el `fr245` es de unos `0.5 KB` al arrancar (`96392 B` → `96888 B` en depuración; `82592 B` → `83112 B` en publicación).
+
+**Defectos que se dejaron.** Las filas del historial con ortostático, etiquetas, sincronizado y valores de tres cifras en ambos números pueden seguir tocándose en el `venu3`, y la insignia del sensor de la pantalla de medición toca el anillo allí; ambos se dejaron como estaban.
+
+**No cubierto.** Otros tamaños de pantalla (`360`, `390`, `416 px`, `fr255`, etc.), los estados de la pantalla de medición en español (estabilización, guía respiratoria, error sin RR, aviso de cancelar), el *glance*, y el renderizado y suavizado en el reloj real. Faltan las capturas de `instinct3amoled45mm`. Las fixtures son sintéticas y algo más duras que los datos reales (p. ej. valores de tres cifras).
+
+### 5.6 Revisión y verificación del borrado de lecturas
+
+**Función.** El borrado solo existe en la pantalla de historial: START (o un toque sobre la fila seleccionada) borra una lectura y MENU las borra todas, cada vez tras una confirmación del sistema cuyo texto indica «del reloj» (`docs/METHODS.md` §6.1 y §6.3). Solo elimina la copia del reloj: la entrada de Intervals.icu y la actividad FIT de Garmin Connect permanecen, y «Restaurar desde Intervals» devuelve un día ya subido porque solo omite las fechas presentes localmente. `markSynced(date, ts)` marca únicamente el registro exacto subido.
+
+**Revisión independiente.** Veredicto: **cambios requeridos**. Bloqueante: la función consumía el margen de memoria medido para la clase de 128 KB (código y datos añadidos al arrancar), y la ruta de borrado llegaba a mantener varias copias del historial a la vez. Hallazgos mayores: el historial se cargaba dos veces al abrir la vista, y un día subido y borrado reaparece con la restauración (comportamiento que debía documentarse). Menores: tras borrar solo se recalculaba el consejo y no la puntuación del último registro, y las pruebas copiaban la lógica en Python en lugar de comprobar el código real. Se corrigió: el borrado se limitó a la pantalla de historial, `deleteRecordFrom` trabaja sobre el historial ya cargado y recalcula consejo y puntuación del último registro, `HistoryView` carga una sola vez, y las pruebas comprueban el cuerpo de las funciones.
+
+**Criterio de tamaño y criterios medidos.** El código y los datos añadidos por la función en la compilación de publicación del `fr245` son `+3411 B` respecto a `main` sin ella. **La puerta estática de `3000 B` propuesta en la revisión no se cumplió.** Sí se cumplieron los criterios medidos: memoria libre mínima en la ruta más pesada de `19856 B` (matutina) y `18584 B` (ortostática) en publicación en el `fr245` (`19824 B` / `18552 B` en el `enduro`), y de `5304 B` / `4032 B` en depuración con el *driver* frente a un criterio de `2000 B`. El uso de memoria al arrancar en publicación pasó de `83112 B` a `86584 B`. El margen en la ruta ortostática con *driver* es menor que en la selección del tope (`6320 B`, §5.3); son campañas de medida distintas y no estrictamente comparables.
+
+**Hallazgo de la doble pulsación de START.** En los relojes con botones el diálogo de confirmación del sistema no tiene opción resaltada y START significa «Sí», pero START es también lo que abre el diálogo: dos pulsaciones de START separadas por unos `0.3–0.5 s` borraban la lectura sin que el usuario decidiera. `ConfirmActionDelegate` registra el instante de creación e ignora un «Sí» recibido antes de `MIN_DECISION_MS = 700` ms. Verificado en el simulador del `fr245` con clics reales: START a `0.3 s` y a `0.5 s` se ignora, un START deliberado a `1.5–2 s` borra, y BACK cancela. Una comprobación estática de `tests/verify_project.py` mantiene la guarda (`tests/verify_project.py:1024-1026`). El umbral de `700 ms` es una heurística: una segunda pulsación más lenta se interpreta como decisión, y no se probó en relojes físicos.
+
 ---
 
 ## 6. Proceso de desarrollo asistido por IA con verificación independiente
@@ -394,6 +477,9 @@ El desarrollo combinó implementación asistida por modelos de lenguaje con sepa
 | `HistoryStore.mergeImportedRecords` re-evaluaba todos los registros restaurados en cada bloque ($O(\mathrm{chunks} \times n^2)$, riesgo de *watchdog*) | Revisión de código y análisis de complejidad | Reducción a evaluar únicamente las fechas nuevas (`addedDates`) preservando el prefijo cronológico |
 | Refactorización efectuada por el propio supervisor introdujo advertencias de tipos del compilador y rompió una prueba estática | Compilador (`-l 2 -w`) y `tests/verify_project.py` | Reversión inmediata de la refactorización; demuestra aplicación simétrica de los controles automáticos |
 | Afirmación errónea del propio supervisor de que los RR brutos «se guardaban en el FIT» | Auditoría de `MeasureView.mc`, `FitRecorder.mc` y decodificación de FIT reales | Corrección documental y constatación de que el FIT solo contiene latidos aceptados a cadencia de registro (~`1 Hz`) |
+| *Out Of Memory* del `fr245` con `23` registros guardados, ya presente en la versión publicada `1.0.2` (§5.3) | Ejecución en simulador con el historial sembrado | Tope `maxRecords()` (`7` en la clase de 128 KB), recorte del arreglo crudo al arrancar y carga única del historial por acción |
+| Fuga de memoria por intento de medición: ciclos `MeasureView` ↔ `SensorManager` y `SummaryView` ↔ `IntervalsSync` (§5.4) | Medición de memoria por intento y experimento de anulación de referencias en simulador | `SensorManager.dispose()` y `_callback = null` tras copiarlo |
+| Borrado de lecturas: consumía el margen de memoria de la clase de 128 KB, cargaba el historial varias veces y un START repetido borraba sin decisión (§5.6) | Revisión independiente del *diff* y pruebas con clics reales en simulador | Borrado solo en el historial, `deleteRecordFrom` sobre el historial ya cargado y guarda `MIN_DECISION_MS = 700` |
 
 ### Qué **no** detectó el proceso antes de disponer de datos reales
 
@@ -404,8 +490,8 @@ Ninguna de las seis capas automatizadas (estática, espejos, compilación, puert
 ## 7. Amenazas a la validez
 
 - **Validez de constructo:** la `rMSSD` sobre series sintéticas valida el comportamiento del filtro, no la relación entre la señal medida y la actividad vagal real. Además, TrueHRV excluye latidos artefactuales sin interpolar, frente a referencias de laboratorio que suelen interpolar la serie RR. Por último, recalcular `rMSSD` desde el campo `rr_interval` del FIT no constituye una validación independiente de RR brutos al estar prefiltrado y muestreado a ~`1 Hz`.
-- **Validez interna:** los espejos Python de `BaselineEngine`, `IntervalsSync`, `HistoryStore` e `InsightsEngine` en `tests/verify_project.py` no han sido contrastados aún con reimplementación independiente ni ejecución bit a bit en simulador (a diferencia de `HrvCalculator`). En aritmética `float32`, `20` de `51,480` ejecuciones *fuzz* divergieron frente a `float64` (`max rel diff = 3.63%`) por cruces exactos de frontera. Asimismo, el simulador Connect IQ no reproduce tiempos reales de CPU, no aplica el *watchdog* de ejecución (confirmado con `c_busy_2e7`) y expone un `totalMem` artificial de `8,383,928 B` en modo pruebas.
-- **Validez externa:** los generadores sintéticos no capturan toda la diversidad de artefactos reales (deslizamiento de banda, contacto seco, ruido electromagnético, arritmias complejas o respiración irregular). El piloto real corresponde a un único atleta ($n = 1$, `4` mañanas) en un único reloj y firmware (`fenix 7 Pro Solar`, `26.09`), no extrapolable a otros usuarios ni a las `94` familias de dispositivos de `manifest.xml`. La calibración de `BaselineEngine` asume un proceso AR(1) gaussiano estacionario que simplifica la fisiología longitudinal real.
+- **Validez interna:** los espejos Python de `BaselineEngine`, `IntervalsSync`, `HistoryStore` e `InsightsEngine` en `tests/verify_project.py` no han sido contrastados aún con reimplementación independiente ni ejecución bit a bit en simulador (a diferencia de `HrvCalculator`). En aritmética `float32`, `20` de `51,480` ejecuciones *fuzz* divergieron frente a `float64` (`max rel diff = 3.63%`) por cruces exactos de frontera. Asimismo, el simulador Connect IQ no reproduce tiempos reales de CPU, no aplica el *watchdog* de ejecución (confirmado con `c_busy_2e7`) y expone un `totalMem` artificial de `8,383,928 B` en modo pruebas. Las cifras de memoria, fuga y recorte de §5.3–§5.6 son del simulador, de un único autor y de historiales sintéticos; los arneses que las produjeron no están empaquetados en `research/` (§9), de modo que solo las comprobaciones estáticas y los espejos de `tests/verify_project.py` son reproducibles desde el repositorio.
+- **Validez externa:** los generadores sintéticos no capturan toda la diversidad de artefactos reales (deslizamiento de banda, contacto seco, ruido electromagnético, arritmias complejas o respiración irregular). El piloto real corresponde a un único atleta ($n = 1$, `4` mañanas) en un único reloj y firmware (`fenix 7 Pro Solar`, `26.09`), no extrapolable a otros usuarios ni a las `94` familias de dispositivos de `manifest.xml`. La verificación de memoria de la clase de 128 KB se hizo sobre un modelo de esa clase en el simulador (el `fr245`, y el `enduro` para el borrado), no sobre relojes reales, y la revisión visual cubrió tres tamaños de pantalla. La calibración de `BaselineEngine` asume un proceso AR(1) gaussiano estacionario que simplifica la fisiología longitudinal real.
 - **Validez de conclusión:** los recuentos de regresiones dependen de los umbrales operativos definidos (`MATERIAL`, `leak10`) y de `100–200` ensayos por escenario (estables en promedios, como confirma la réplica `salt`, pero sensibles en máximos extremos). En `InsightsEngine`, evaluar `6` etiquetas desde `nTagged >= 3` conlleva alto riesgo de varianza muestral, confusión y falsos descubrimientos por multiplicidad.
 
 ---
@@ -415,7 +501,7 @@ Ninguna de las seis capas automatizadas (estática, espejos, compilación, puert
 Las pruebas integradas en el repositorio se ejecutan desde la raíz del proyecto sin generar ficheros `.pyc`:
 
 ```bash
-# 1. Verificación estática, paridad EN/ES, assets y pruebas unitarias (48 comprobaciones)
+# 1. Verificación estática, paridad EN/ES, assets y pruebas unitarias (57 comprobaciones)
 python3 -B tests/verify_project.py
 
 # 2. Estudio empírico del filtro del autor (26 escenarios x 20 ensayos, Legacy vs Final)
@@ -435,11 +521,16 @@ Los artefactos experimentales complementarios —estudio adversarial independien
 
 | Elemento pendiente | Estado actual | Qué se requiere para cerrarlo |
 |---|---|---|
-| **Guardado FIT al finalizar medición (`commit 3a2ae37`)** | Implementado y verificado estáticamente (`tests/verify_project.py`); **sin probar en reloj real** | Grabar nuevas sesiones matutinas y ortostáticas en reloj físico y verificar que `total_elapsed_time` coincide con la medición (~`60/120 s`), sin cola de RR repetidos. |
+| **Guardado FIT al finalizar medición (`commit 3a2ae37`)** | Implementado y verificado estáticamente (`tests/verify_project.py`); **la confirmación en dispositivo real está pendiente** (sin probar en reloj real) | Grabar nuevas sesiones matutinas y ortostáticas en reloj físico y verificar que `total_elapsed_time` coincide con la medición (~`60/120 s`), sin cola de RR repetidos. |
 | **Perfil deportivo FIT (`SPORT_GENERIC` → `sport=10` *training*)** | Observado en `fenix 7 Pro` fw `26.09`; sin resolver | Comprobar el comportamiento en otros modelos/firmwares y evaluar alternativas de `sport`/`subSport` que eviten la etiqueta *Strength Training* en Garmin Connect. |
 | **Validación del filtro sobre RR brutos reales** | No iniciada (el FIT actual no guarda RR brutos) | Captura simultánea con referencia ECG/Kubios o registro de RR brutos + banderas de rechazo (ver `docs/RESEARCH.md`, RQ1 y §4.3). |
 | **Protocolo ortostático en dispositivo real** | Verificado solo en pruebas unitarias y código | Ejecución real en muñeca (supino → `15 s` transición → bipedestación), comprobando `addLap()`, `peakStandHr`, `orthoDeltaHr` y campos FIT `9..12`. |
-| **CPU, *watchdog* y *heap* en hardware de baja memoria (`fr245`)** | Solo medido en simulador (que no impone *watchdog* ni memoria real) | Pruebas de carga en un `fr245` (o equivalente `API 3.2`) físico durante sesiones de `180 s`, test ortostático y restauración completa de `75` días. |
+| **CPU, *watchdog* y *heap* en hardware de baja memoria (`fr245`)** | Solo medido en simulador (que no impone *watchdog* ni memoria real); no consta una medida de memoria de la restauración de `75` días en la clase de 128 KB | Pruebas de carga en un `fr245` (o equivalente `API 3.2`) físico durante sesiones de `180 s`, test ortostático y restauración completa de `75` días. |
 | **Restauración real de Intervals.icu (incluido *fallback* `-400`)** | Verificada solo en pruebas unitarias/estáticas | Prueba de extremo a extremo contra la API real de Intervals.icu desde reloj físico (modo bloque de `15` días y degradación día a día). |
+| **Memoria de la clase de 128 KB: tope de `7` registros, fuga por medición y borrado de lecturas (§5.3–§5.6)** | Medida **solo en el simulador** (`fr245`; `enduro` para el borrado), por un único autor y con historiales sintéticos. **Nada se probó en un reloj físico ni en pantallas táctiles.** | Repetir la matriz de §5.3 en relojes reales de la clase (`fr245`, `fenix6`/`fenix6s`, `enduro`) y repetir con la interacción táctil del historial en un reloj táctil real. |
+| **Efecto del tope de `7` registros sobre las falsas alarmas** | No cuantificado: la calibración bajo $H_0$ (§4) usó hasta `75` registros | Repetir `research/engine-calibration/` con una referencia de `7` días. |
+| **Caso de depuración en `trimStoredToCap`** | Conocido y sin resolver: la compilación de depuración con `75` registros guardados por una versión anterior agota la memoria en la clase de 128 KB (la de publicación no) | Decidir si se acepta el caso (la compilación de publicación no se ve afectada) o se reduce el coste de memoria del recorte. |
+| **Capturas de `instinct3amoled45mm`** | Faltan: la pasada de QA visual (§5.5) cubrió `fr245`, `fenix7pro` y `venu3`, no este dispositivo | Capturar y revisar las pantallas del `instinct3amoled45mm` en el simulador (y, idealmente, en reloj). |
+| **Arneses de memoria, interfaz y fuga** | Los arneses (sondas de memoria, *driver*, arnés de capturas, scripts de la prueba de anulación de referencias) están en el área de trabajo del autor y **todavía no están empaquetados bajo `research/`**; las cifras de §5.3–§5.6 no son reproducibles desde el repositorio salvo por `tests/verify_project.py` | Empaquetar los arneses y sus salidas de referencia bajo `research/` con su `README`, como los de `research/simulator-harness/`. |
 | **Validación empírica del motor de preparación (`BaselineEngine`, confirmación a 2 días)** | Opción B (confirmación a `2` días) implementada el `2026-11-27` como decisión de diseño justificada por simulación (`35.7% → 27.5%` no-verde y `18.2% → 9.3%` `RED` sin `RHR`; `41.8% → 34.5%` y `19.7% → 10.9%` con `RHR`); **sin validar en datos reales** | Estudio longitudinal real con carga de entrenamiento y recuperación percibida para validar las reglas actuales y resolver los parámetros abiertos (`TREND_DROP` `0.5` vs `1.0 SD`, regla `ELEVATED_RHR` y opción de media `7d`; ver `docs/RESEARCH.md`, RQ4–RQ5). |
 | **Validación en campo de `InsightsEngine` y `PoorSignalView`** | Verificados en pruebas estáticas y unitarias | Evaluación en uso prolongado (`>= 30–60` días) y auditoría estadística de falsos descubrimientos (ver `docs/RESEARCH.md`, RQ6). |
