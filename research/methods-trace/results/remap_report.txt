@@ -1,0 +1,254 @@
+tags counted (without main: ones): 393 (main: 22)
+  unchanged numbers : 282
+  renumbered auto   : 87
+  to review manually: 24
+
+  manifest.xml                                3 tags  (changed since b2a4991)
+  resources/fitcontributions/fitcontributions.xml   14 tags
+  resources/settings/properties.xml           6 tags
+  resources/settings/settings.xml             7 tags
+  source/TrueHrvApp.mc                        3 tags  (changed since b2a4991)
+  source/export/FitRecorder.mc               20 tags
+  source/export/IntervalsSync.mc             26 tags  (changed since b2a4991)
+  source/hrv/BaselineEngine.mc               55 tags
+  source/hrv/HrvCalculator.mc                74 tags
+  source/hrv/InsightsEngine.mc               22 tags
+  source/models/HrvModels.mc                 18 tags
+  source/sensors/AntHrmReceiver.mc           25 tags
+  source/sensors/BleHrmReceiver.mc           18 tags
+  source/sensors/SensorManager.mc            10 tags  (changed since b2a4991)
+  source/storage/AppConfig.mc                 3 tags
+  source/storage/HistoryStore.mc             18 tags  (changed since b2a4991)
+  source/ui/GlanceView.mc                     2 tags
+  source/ui/HomeView.mc                       2 tags  (changed since b2a4991)
+  source/ui/InsightsView.mc                   1 tags  (changed since b2a4991)
+  source/ui/MeasureView.mc                   37 tags  (changed since b2a4991)
+  source/ui/PoorSignalDelegate.mc             2 tags
+  source/ui/PoorSignalView.mc                 2 tags
+  source/ui/QuestionnaireDelegate.mc          7 tags  (changed since b2a4991)
+  source/ui/SettingsMenu.mc                   4 tags
+  source/ui/SummaryView.mc                    6 tags  (changed since b2a4991)
+  source/ui/Theme.mc                          2 tags  (changed since b2a4991)
+  source/ui/TrendsView.mc                     2 tags  (changed since b2a4991)
+  tests/verify_project.py                     4 tags  (changed since b2a4991)
+
+REVIEW LIST (tag part, doc line, reason, old code):
+
+METHODS.md:7  manifest.xml:3-116  part 3-116  [modified/deleted old line 9]
+  claim: ...loj (*watch-app*) escrita en Monkey C para la plataforma Garmin Connect IQ (`minApiLevel="3.2.0"`, 94 modelos de reloj declarados en el manifiesto) `[manifest.xml:3-116]`. Su finalidad es servir como especifi
+  old     3: <iq:application id="a7f3c912-8b4e-4d1a-9e2f-6c1b8a4e3d70"
+  old     4: type="watch-app"
+  old     5: name="@Strings.AppName"
+  old     6: entry="TrueHrvApp"
+  ...
+  old   116: </iq:products>
+
+METHODS.md:35  source/storage/HistoryStore.mc:12-15  part 12-15  [range changed length or was split (12-15 -> 54-67)]
+  claim: ...8]`, `[QuestionnaireDelegate.mc:82-83]` | | `date` | Clave de fecha civil local | `"YYYY-MM-DD"` | Derivada con `Gregorian.info(..., FORMAT_SHORT)` `[HistoryStore.mc:12-15]` | | `Float` / `Double` | Coma flotant
+  old    12: function formatDateKey(moment as Time.Moment) as String {
+  old    13: var info = Gregorian.info(moment, Time.FORMAT_SHORT);
+  old    14: return (info.year as Number).format("%04d") + "-" + (info.month as Number).format("%02d") + "-" + (info.day as
+  old    15: }
+  new hull: 54-67
+
+METHODS.md:703  source/ui/QuestionnaireDelegate.mc:81-105  part 81-105  [modified/deleted old line 101]
+  claim: ...= status.score` y `rec.advice = status.adviceCode`, y persiste el registro mediante `HistoryStore.saveRecord(rec)` sin volver a tocar `FitRecorder` `[QuestionnaireDelegate.mc:81-105]`. En consecuencia, `SummaryView`, `Hom
+  old    81: public function finalizeAndOpenSummary(tagsMask as Number, includeSubjective as Boolean) as Void {
+  old    82: var now = Time.now();
+  old    83: var rec = HrvModels.DailyRecord.fromResult(_result, now);
+  old    84: 
+  ...
+  old   105: WatchUi.switchToView(sView, sDelegate, WatchUi.SLIDE_LEFT);
+
+METHODS.md:813  source/ui/HomeView.mc:76-83  part 76-83  [modified/deleted old lines 78-82]
+  claim: ...` (`CONSISTENCY_AMBER_MIN = 5`) `[InsightsEngine.mc:130-141]`. `HomeView` muestra `days14/14` en color ámbar cuando `isLowConsistency` es verdadero `[HomeView.mc:76-83]`.  #### Conversión de fecha civil a nú
+  old    76: var todayKey = HistoryStore.formatDateKey(Time.now());
+  old    77: var consistency = InsightsEngine.computeConsistency(history, todayKey);
+  old    78: var consTxt = consistency.days14.toString() + "/" +
+  old    79: InsightsEngine.CONSISTENCY_WINDOW_DAYS.toString() + " " +
+  ...
+  old    83: Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+
+METHODS.md:865  source/storage/HistoryStore.mc:8-10  part 8-10  [range changed length or was split (8-10 -> 8-11)]
+  claim: ...6.1 Almacenamiento local (`HistoryStore.mc` y `HrvModels.mc`)  `HistoryStore` persiste el historial en `Toybox.Application.Storage` bajo dos claves `[HistoryStore.mc:8-10]`:  - **`"hrv_history_v1"` (`STORAGE_KE
+  old     8: const STORAGE_KEY = "hrv_history_v1";
+  old     9: const GLANCE_KEY = "hrv_glance_v1";
+  old    10: const MAX_RECORDS = 75;
+  new hull: 8-11
+
+METHODS.md:867  source/storage/HistoryStore.mc:10,162-167,192,243-254  part 162-167  [modified/deleted old lines 162-163]
+  claim: ...arca temporal `ts` (ordenación burbuja `sortByTimestamp`) y truncado a un máximo de `MAX_RECORDS = 75` registros (conservando los 75 más recientes) `[HistoryStore.mc:10,162-167,192,243-254]`. En `saveRecord`, si ya existe una en
+  old   162: if (records.size() > MAX_RECORDS) {
+  old   163: startIdx = records.size() - MAX_RECORDS;
+  old   164: }
+  old   165: for (var i = startIdx; i < records.size(); i++) {
+  old   166: raw.add(records[i].toCompact() as Storage.ValueType);
+  old   167: }
+
+METHODS.md:867  source/storage/HistoryStore.mc:179-194  part 179-194  [modified/deleted old lines 179-180]
+  claim: ...10,162-167,192,243-254]`. En `saveRecord`, si ya existe una entrada con el mismo `date`, se sustituye in-place (máximo un registro por día natural) `[HistoryStore.mc:179-194]`. - **Serialización posicional compact
+  old   179: function saveRecord(rec as HrvModels.DailyRecord) as Boolean {
+  old   180: var all = loadAll();
+  old   181: var replaced = false;
+  old   182: for (var i = 0; i < all.size(); i++) {
+  ...
+  old   194: }
+
+METHODS.md:871  source/TrueHrvApp.mc:18  part 18  [modified/deleted old line 18]
+  claim: ...icamente en cada `saveAll()` con el último registro y sembrado al abrir la app mediante `ensureGlanceSeeded()` `[HistoryStore.mc:137-157,170-172]`, `[TrueHrvApp.mc:18]`.  ### 6.2 Campos de desarrollador FIT
+  old    18: HistoryStore.ensureGlanceSeeded();
+
+METHODS.md:877  source/ui/MeasureView.mc:243-253  part 243-253  [range changed length or was split (243-253 -> 244-255)]
+  claim: ...uir la fase activa en `MeasureView.finishMeasurement()`, se detiene el hardware, se invoca `_fitRecorder.stopRecording()` y se calcula el resultado `[MeasureView.mc:243-253]`. Si la señal es `QUALITY_POOR` (o si 
+  old   243: _completed = true;
+  old   244: stopHardware(false);
+  old   245: _fitRecorder.stopRecording();
+  old   246: vibrateDouble();
+  ...
+  old   253: }
+  new hull: 244-255
+
+METHODS.md:877  source/ui/QuestionnaireDelegate.mc:5-23,81-106  part 81-106  [modified/deleted old line 101]
+  claim: ...o `fitSaved` `[MeasureView.mc:263-270]`, `[FitRecorder.mc:141-174]`. `QuestionnaireDelegate` ya no tiene referencia ni interactúa con `FitRecorder` `[QuestionnaireDelegate.mc:5-23,81-106]`. En consecuencia, el campo FIT `readi
+  old    81: public function finalizeAndOpenSummary(tagsMask as Number, includeSubjective as Boolean) as Void {
+  old    82: var now = Time.now();
+  old    83: var rec = HrvModels.DailyRecord.fromResult(_result, now);
+  old    84: 
+  ...
+  old   106: }
+
+METHODS.md:909  source/export/IntervalsSync.mc:118-177  part 118-177  [modified/deleted old line 153]
+  claim: ...]`.  #### Subida de registros (*upload*)  Cada envío ejecuta `PUT https://intervals.icu/api/v1/athlete/{athleteId}/wellness/{date}` con cuerpo JSON `[IntervalsSync.mc:118-177]`:  | Campo JSON | Valor enviado | Tran
+  old   118: var athleteId = sanitizeAthleteId(AppConfig.getIntervalsAthleteId());
+  old   119: var url = "https://intervals.icu/api/v1/athlete/" + athleteId + "/wellness/" + rec.date;
+  old   120: var b64 = buildBasicAuth(AppConfig.getIntervalsApiKey());
+  old   121: 
+  ...
+  old   177: return true;
+
+METHODS.md:921  source/export/IntervalsSync.mc:9,149-159  part 149-159  [modified/deleted old line 153]
+  claim: ...c.mc:145-147]` | | `comments` | Empieza siempre por `"TrueHRV"` | Añade resumen ortostático si `rec.ortho` y `" \| Tags: ..."` si `rec.tags != 0` | `[IntervalsSync.mc:9,149-159]` |  El campo `cond` (*Physical Readine
+  old   149: var comments = COMMENT_MARKER;
+  old   150: if (rec.ortho) {
+  old   151: comments = COMMENT_MARKER + " Ortho: Sup " + rec.rmssd.format("%.0f") + "ms/" + rec.rhr.format("%.0f") +
+  old   152: "bpm | Stand " + rec.sRmssd.format("%.0f") + "ms/" + rec.sHr.format("%.0f") +
+  ...
+  old   159: payload.put("comments", comments);
+
+METHODS.md:927  source/export/IntervalsSync.mc:9,149-159,435-442  part 149-159  [modified/deleted old line 153]
+  claim: ...HRV"` al inicio de `comments`, y el algoritmo de restauración descarta cualquier entrada cuyo campo `comments` no contenga la subcadena `"TrueHRV"` `[IntervalsSync.mc:9,149-159,435-442]`. Como contrapartida: (i) días subidos
+  old   149: var comments = COMMENT_MARKER;
+  old   150: if (rec.ortho) {
+  old   151: comments = COMMENT_MARKER + " Ortho: Sup " + rec.rmssd.format("%.0f") + "ms/" + rec.rhr.format("%.0f") +
+  old   152: "bpm | Stand " + rec.sRmssd.format("%.0f") + "ms/" + rec.sHr.format("%.0f") +
+  ...
+  old   159: payload.put("comments", comments);
+
+METHODS.md:937  source/storage/HistoryStore.mc:93-101  part 93-101  [modified/deleted old lines 94-96]
+  claim: ...cha ya presente localmente (`!hasDate(merged, rec.date)`) `[HistoryStore.mc:84-87]`.    - Ordena por `ts` ascendente y recorta a `MAX_RECORDS = 75` `[HistoryStore.mc:93-101]`.    - Recorre `merged` manteniendo un
+  old    93: sortByTimestamp(merged);
+  old    94: if (merged.size() > MAX_RECORDS) {
+  old    95: var trimmed = [] as Array<HrvModels.DailyRecord>;
+  old    96: var startIdx = merged.size() - MAX_RECORDS;
+  ...
+  old   101: }
+
+METHODS.md:949  source/TrueHrvApp.mc:10-25  part 10-25  [modified/deleted old line 18]
+  claim: ...imer plano. `ensureTrialStarted()` y `ensureGlanceSeeded()` se invocan en `getInitialView()` y nunca en `onStart()`. | `[GlanceView.mc:6-7,27-35]`, `[TrueHrvApp.mc:10-25]`, `[verify_project.py:251-256]` | | **
+  old    10: public function onStart(state as Dictionary?) as Void {
+  old    11: }
+  old    12: 
+  old    13: public function onStop(state as Dictionary?) as Void {
+  ...
+  old    25: }
+
+METHODS.md:962  source/ui/QuestionnaireDelegate.mc:82-101  part 82-101  [modified/deleted old line 101]
+  claim: ...d.size() == 3` y `TAG_SICK`/`TAG_INJURY`, también cambia `score` de relativo a absoluto), mientras que el archivo FIT conserva el valor provisional `[QuestionnaireDelegate.mc:82-101]`. 3. **Pérdida de pares sin interpolac
+  old    82: var now = Time.now();
+  old    83: var rec = HrvModels.DailyRecord.fromResult(_result, now);
+  old    84: 
+  old    85: if (includeSubjective) {
+  ...
+  old   101: HistoryStore.saveRecord(rec);
+
+METHODS.md:975  source/storage/HistoryStore.mc:89-101,114  part 89-101  [modified/deleted old lines 94-96]
+  claim: ...DST histórico `[HistoryStore.mc:47-48]`, y puede sobrecontar `added` si registros restaurados antiguos son recortados al superar `MAX_RECORDS = 75` `[HistoryStore.mc:89-101,114]`.  ---  ## 9. Tabla de trazabilidad  |
+  old    89: var added = addedDates.size();
+  old    90: if (added == 0) {
+  old    91: return 0;
+  old    92: }
+  ...
+  old   101: }
+
+METHODS.md:1005  source/ui/QuestionnaireDelegate.mc:94-101  part 94-101  [modified/deleted old line 101]
+  claim: ...ión final previa a `saveRecord` | `source/hrv/BaselineEngine.mc:151-166`, `source/hrv/HrvCalculator.mc:209-215`, `source/ui/MeasureView.mc:263-266`, `source/ui/QuestionnaireDelegate.mc:94-101` | | Indicadores informativos: `rangePo
+  old    94: var history = HistoryStore.loadAll();
+  old    95: var status = BaselineEngine.evaluate(rec, history);
+  old    96: rec.score = status.score;
+  old    97: _result.score = status.score;
+  ...
+  old   101: HistoryStore.saveRecord(rec);
+
+METHODS.md:1008  source/ui/HomeView.mc:76-83  part 76-83  [modified/deleted old lines 78-82]
+  claim: ...Consistency` (máscara 14 bits, umbral `<5` de 7 días) y `parseDateToDayNumber` (algoritmo de Hinnant) | `source/hrv/InsightsEngine.mc:9-11,111-200`, `source/ui/HomeView.mc:76-83` | | Almacenamiento `HistoryStore`: `MA
+  old    76: var todayKey = HistoryStore.formatDateKey(Time.now());
+  old    77: var consistency = InsightsEngine.computeConsistency(history, todayKey);
+  old    78: var consTxt = consistency.days14.toString() + "/" +
+  old    79: InsightsEngine.CONSISTENCY_WINDOW_DAYS.toString() + " " +
+  ...
+  old    83: Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+
+METHODS.md:1009  source/storage/HistoryStore.mc:8-52,137-194,243-254  part 8-52  [range changed length or was split (8-52 -> 8-104)]
+  claim: ...namiento `HistoryStore`: `MAX_RECORDS=75`, arreglo posicional de 24 campos (`toCompact`), `hrv_glance_v1`, `sortByTimestamp`, `dateKeyToTimestamp` | `source/storage/HistoryStore.mc:8-52,137-194,243-254`, `source/models/HrvModels.mc:206-275` 
+  old     8: const STORAGE_KEY = "hrv_history_v1";
+  old     9: const GLANCE_KEY = "hrv_glance_v1";
+  old    10: const MAX_RECORDS = 75;
+  old    11: 
+  ...
+  old    52: }
+  new hull: 8-104
+
+METHODS.md:1009  source/storage/HistoryStore.mc:8-52,137-194,243-254  part 137-194  [modified/deleted old lines 162-180]
+  claim: ...namiento `HistoryStore`: `MAX_RECORDS=75`, arreglo posicional de 24 campos (`toCompact`), `hrv_glance_v1`, `sortByTimestamp`, `dateKeyToTimestamp` | `source/storage/HistoryStore.mc:8-52,137-194,243-254`, `source/models/HrvModels.mc:206-275` 
+  old   137: function writeGlanceSummary(rec as HrvModels.DailyRecord) as Void {
+  old   138: try {
+  old   139: var glance = {
+  old   140: "rmssd" => rec.rmssd,
+  ...
+  old   194: }
+
+METHODS.md:1010  source/ui/QuestionnaireDelegate.mc:5-23,81-106  part 81-106  [modified/deleted old line 101]
+  claim: ...ource/export/FitRecorder.mc:29-189`, `resources/fitcontributions/fitcontributions.xml:3-15`, `source/ui/MeasureView.mc:146-148,157-159,245,263-269`, `source/ui/QuestionnaireDelegate.mc:5-23,81-106` | | Subida Intervals.icu (`PUT /wellne
+  old    81: public function finalizeAndOpenSummary(tagsMask as Number, includeSubjective as Boolean) as Void {
+  old    82: var now = Time.now();
+  old    83: var rec = HrvModels.DailyRecord.fromResult(_result, now);
+  old    84: 
+  ...
+  old   106: }
+
+METHODS.md:1011  source/export/IntervalsSync.mc:9,14,77-213,556-578  part 77-213  [modified/deleted old lines 153-194]
+  claim: ...:5-23,81-106` | | Subida Intervals.icu (`PUT /wellness/{date}`, Basic Auth, mapeos subjetivos 1–5 a 1–4, marcador `TrueHRV`, lotes `MAX_BATCH=15`) | `source/export/IntervalsSync.mc:9,14,77-213,556-578` | | Restauración Intervals.icu (75 día
+  old    77: private function canConnect() as Boolean {
+  old    78: if (!AppConfig.isIntervalsEnabled()) {
+  old    79: return false;
+  old    80: }
+  ...
+  old   213: }
+
+METHODS.md:1012  source/storage/HistoryStore.mc:72-115  part 72-115  [modified/deleted old lines 94-96]
+  claim: ...mapeo inverso, fusión sin sobrescribir y reevaluación solo de nuevos `SRC_RESTORED`) | `source/export/IntervalsSync.mc:10-15,59-75,215-542,565-586`, `source/storage/HistoryStore.mc:72-115` | | Aislamiento `(:glance)` en `Glance
+  old    72: function mergeImportedRecords(imported as Array<HrvModels.DailyRecord>) as Number {
+  old    73: if (imported.size() == 0) {
+  old    74: return 0;
+  old    75: }
+  ...
+  old   115: }
+
+METHODS.md:1013  source/TrueHrvApp.mc:10-25  part 10-25  [modified/deleted old line 18]
+  claim: ...86`, `source/storage/HistoryStore.mc:72-115` | | Aislamiento `(:glance)` en `GlanceView.mc` y `TrueHrvApp.mc` | `source/ui/GlanceView.mc:6-7,27-35`, `source/TrueHrvApp.mc:10-25`, `tests/verify_project.py:251-256` | |
+  old    10: public function onStart(state as Dictionary?) as Void {
+  old    11: }
+  old    12: 
+  old    13: public function onStop(state as Dictionary?) as Void {
+  ...
+  old    25: }
