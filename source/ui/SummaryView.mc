@@ -33,6 +33,7 @@ class SummaryView extends WatchUi.View {
     public function onShow() as Void {
         if (!_syncStarted) {
             _syncStarted = true;
+            Cloud.go(Cloud.OP_FLUSH, null, null);
             if (AppConfig.isIntervalsEnabled() && AppConfig.getIntervalsApiKey().length() > 0) {
                 _syncState = 1;
                 if (!_sync.syncRecord(_record, method(:onSyncResult))) {

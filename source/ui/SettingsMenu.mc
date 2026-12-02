@@ -67,6 +67,7 @@ module SettingsMenu {
             :restore_intervals,
             null
         ));
+        Cloud.go(Cloud.OP_MENU_ADD, menu, null);
         menu.addItem(new WatchUi.MenuItem(
             WatchUi.loadResource(Rez.Strings.MenuForgetSensor) as String,
             null,
@@ -159,6 +160,8 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
             } else {
                 item.setSubLabel(WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String);
             }
+        } else if (id == :cloud) {
+            Cloud.go(Cloud.OP_MENU_SELECT, item, null);
         } else if (id == :forget_sensor) {
             AppConfig.clearPreferredSensors();
             item.setSubLabel(WatchUi.loadResource(Rez.Strings.MenuSensorCleared) as String);

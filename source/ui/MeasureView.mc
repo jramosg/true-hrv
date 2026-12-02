@@ -106,6 +106,7 @@ class MeasureView extends WatchUi.View {
         _sensorMgr.stop();
         if (discardFit) {
             _fitRecorder.discard();
+            Cloud.go(Cloud.OP_DISCARD, null, null);
         }
     }
 
@@ -117,6 +118,7 @@ class MeasureView extends WatchUi.View {
 
         if (status == _sensorMgr.STATUS_ERROR_NO_RR) {
             _fitRecorder.discard();
+            Cloud.go(Cloud.OP_DISCARD, null, null);
             _state = STATE_ERROR_NO_RR;
             vibratePulse(80, 250);
         } else if (status == _sensorMgr.STATUS_CONNECTED && _state == STATE_SEARCHING) {
@@ -124,6 +126,7 @@ class MeasureView extends WatchUi.View {
             enterWarmupOrRecording();
         } else if (status == _sensorMgr.STATUS_SEARCHING && (_state == STATE_WARMUP || _state == STATE_RECORDING) && _liveRr <= 0.0f) {
             _fitRecorder.discard();
+            Cloud.go(Cloud.OP_DISCARD, null, null);
             _supineCalc.reset();
             _state = STATE_SEARCHING;
             _phaseElapsed = 0;
@@ -144,18 +147,24 @@ class MeasureView extends WatchUi.View {
             vibratePulse(60, 120);
             enterWarmupOrRecording();
         } else if (_state == STATE_RECORDING) {
-            if (_supineCalc.addBeat(rrMs)) {
+            var kept = _supineCalc.addBeat(rrMs);
+            Cloud.go(Cloud.OP_BEAT, rrMs, kept);
+            if (kept) {
                 _fitRecorder.recordBeat(rrMs);
             }
         } else if (_state == STATE_STAND_UP) {
             if (hrBpm > _peakStandHr) {
                 _peakStandHr = hrBpm;
             }
+            // Beats while standing up are not judged by the filter.
+            Cloud.go(Cloud.OP_BEAT, rrMs, true);
         } else if (_state == STATE_STANDING) {
             if (_phaseElapsed <= 30 && hrBpm > _peakStandHr) {
                 _peakStandHr = hrBpm;
             }
-            if (_standCalc.addBeat(rrMs)) {
+            var standKept = _standCalc.addBeat(rrMs);
+            Cloud.go(Cloud.OP_BEAT, rrMs, standKept);
+            if (standKept) {
                 _fitRecorder.recordBeat(rrMs);
             }
         }
@@ -165,8 +174,10 @@ class MeasureView extends WatchUi.View {
     public function onSensorBeatGap() as Void {
         if (_state == STATE_RECORDING) {
             _supineCalc.addGap();
+            Cloud.go(Cloud.OP_GAP, null, null);
         } else if (_state == STATE_STANDING) {
             _standCalc.addGap();
+            Cloud.go(Cloud.OP_GAP, null, null);
         }
     }
 
@@ -183,6 +194,7 @@ class MeasureView extends WatchUi.View {
         _state = STATE_RECORDING;
         _phaseElapsed = 0;
         _supineCalc.reset();
+        Cloud.go(Cloud.OP_BEGIN, null, null);
         _fitRecorder.start(_isOrtho);
         vibratePulse(70, 150);
     }
@@ -215,6 +227,7 @@ class MeasureView extends WatchUi.View {
                     _phaseElapsed = 0;
                     _peakStandHr = _liveHr;
                     _fitRecorder.markLap();
+                    Cloud.go(Cloud.OP_PHASE, null, null);
                     vibrateDouble();
                 } else {
                     finishMeasurement();
@@ -227,6 +240,7 @@ class MeasureView extends WatchUi.View {
                 _state = STATE_STANDING;
                 _phaseElapsed = 0;
                 _standCalc.reset();
+                Cloud.go(Cloud.OP_PHASE, null, null);
                 vibratePulse(70, 160);
             }
         } else if (_state == STATE_STANDING) {
@@ -256,6 +270,7 @@ class MeasureView extends WatchUi.View {
 
         if (result.quality == HrvModels.QUALITY_POOR) {
             _fitRecorder.discard();
+            Cloud.go(Cloud.OP_DISCARD, null, null);
             WatchUi.switchToView(new PoorSignalView(result), new PoorSignalDelegate(), WatchUi.SLIDE_LEFT);
             return;
         }
@@ -265,6 +280,7 @@ class MeasureView extends WatchUi.View {
         var provisional = HrvModels.DailyRecord.fromResult(result, Time.now());
         var status = BaselineEngine.evaluate(provisional, HistoryStore.loadAll());
         result.score = status.score;
+        Cloud.go(Cloud.OP_FINISH, null, null);
         var fitSaved = _fitRecorder.finishAndSave(result, status.adviceCode);
 
         var qView = new QuestionnaireView(result);

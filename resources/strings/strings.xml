@@ -54,6 +54,7 @@
         <string id="SetIntervalsAthleteId">Intervals.icu Athlete ID (0=self)</string>
         <string id="SetIntervalsApiKey">Intervals.icu API Key</string>
         <string id="SetLicenseKey">Pro License Key (Optional)</string>
+        <string id="SetCloudApiBase">TrueHRV Cloud server URL (optional)</string>
 
         <!-- Advice -->
         <string id="AdviceBuildingTitle">BUILDING</string>
@@ -207,6 +208,14 @@
         <string id="MenuSyncNow">Sync Intervals.icu</string>
         <string id="MenuRestoreIntervals">Restore from Intervals</string>
         <string id="MenuForgetSensor">Forget Paired Sensor</string>
+        <string id="MenuCloud">TrueHRV Cloud</string>
+        <string id="CloudNoServer">Set URL in app settings</string>
+        <string id="CloudLinked">Linked - select to unlink</string>
+        <string id="CloudNotLinked">Not linked - select</string>
+        <string id="CloudLinkTitle">Link TrueHRV Cloud</string>
+        <string id="CloudLinkWaiting">Enter the code there</string>
+        <string id="CloudLinkDone">Linked!</string>
+        <string id="CloudLinkError">Could not link. Try again.</string>
         <string id="MenuOn">On</string>
         <string id="MenuOff">Off</string>
         <string id="MenuSyncOk">Synced!</string>

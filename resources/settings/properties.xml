@@ -12,5 +12,6 @@
         <property id="intervalsAthleteId" type="string">0</property>
         <property id="intervalsApiKey" type="string"></property>
         <property id="licenseKey" type="string"></property>
+        <property id="cloudApiBase" type="string"></property>
     </properties>
 </resources>

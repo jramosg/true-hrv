@@ -99,6 +99,7 @@ class QuestionnaireDelegate extends WatchUi.BehaviorDelegate {
         rec.synced = false;
 
         HistoryStore.saveRecordInto(history, rec);
+        Cloud.go(Cloud.OP_ENQUEUE, rec, _result);
 
         var sView = new SummaryView(_result, rec, status, _fitSaved);
         var sDelegate = new SummaryDelegate(sView);

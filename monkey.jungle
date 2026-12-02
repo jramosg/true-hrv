@@ -1,3 +1,27 @@
 project.manifest = manifest.xml
 base.sourcePath = source
 base.resourcePath = resources
+
+# TrueHRV Cloud client. The four watches with 128 KB of app memory build
+# without the cloud code: they get the one-function `nocloud` facade in
+# source/cloud/CloudStub.mc.
+#
+# Static memory of the RELEASE build (`monkeyc -r --build-stats 0`, the one the
+# Store gets), limit 131072 bytes, identical for fr245, fenix6, fenix6s, enduro:
+#   main, no cloud hooks    80338 bytes (61.29%)   code 69663, data 10675
+#   this branch             80487 bytes (61.41%)   code 69685, data 10802   +149
+# Measure release builds only: a debug build embeds the absolute path of every
+# source file in `Data`, so its figure changes with where the project lives
+# (this once made the cloud look 4.5x more expensive than it is). Release
+# builds are already code-size optimised; `project.optimization` gains nothing.
+# Runtime heap on these watches: the only difference from main is those +149
+# bytes of code. Every hook is a call of the empty `Cloud.go` with a value that
+# already exists (a local, a constant or null), so there is no allocation per
+# beat. docs/VALIDATION.md 5.6 measured, on main, a minimum free heap of 18584
+# bytes on the heaviest (orthostatic) path of the fr245 release build; 149 is
+# 0.8% of that. That figure was NOT re-measured on this branch.
+base.excludeAnnotations = nocloud
+enduro.excludeAnnotations = cloud;cloudtest;bigtest
+fenix6.excludeAnnotations = cloud;cloudtest;bigtest
+fenix6s.excludeAnnotations = cloud;cloudtest;bigtest
+fr245.excludeAnnotations = cloud;cloudtest;bigtest

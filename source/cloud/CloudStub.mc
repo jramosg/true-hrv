@@ -1,0 +1,22 @@
+import Toybox.Lang;
+
+// Watches with 128 KB of app memory (enduro, fenix6, fenix6s, fr245) build
+// with this empty facade and without the cloud code (monkey.jungle). Every
+// distinct function costs about 150 bytes of code even when empty, so the
+// whole facade is one entry point: `Cloud.go(op, a, b)`.
+(:nocloud)
+module Cloud {
+    const OP_BEGIN = 0;
+    const OP_BEAT = 1;
+    const OP_GAP = 2;
+    const OP_PHASE = 3;
+    const OP_FINISH = 4;
+    const OP_DISCARD = 5;
+    const OP_ENQUEUE = 6;
+    const OP_FLUSH = 7;
+    const OP_MENU_ADD = 8;
+    const OP_MENU_SELECT = 9;
+
+    function go(op as Number, a as Object?, b as Object?) as Void {
+    }
+}
