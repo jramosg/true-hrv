@@ -120,7 +120,13 @@ pantalla principal añade una línea de consistencia de 14 días, por ejemplo
   Los días sin sincronizar se envían por lotes desde el menú.
 - **Restaurar desde Intervals.icu** desde el menú del reloj, por ejemplo tras
   reinstalar o en un reloj nuevo. Solo los días subidos por TrueHRV llevan la marca TrueHRV y se restauran; las entradas escritas a mano o por otras apps se ignoran. Los días que ya están en el reloj nunca se sobrescriben.
-- Sin cuenta, sin analítica, sin anuncios, sin servidor del desarrollador.
+- **Sincronización opcional con TrueHRV Cloud (Beta gratuita — TRUE LABS)**:
+  empareja el reloj en segundos en `https://truehrv.jonramos.dev/link` (panel web
+  en `https://truehrv.jonramos.dev`) para acceder a tendencias de 180 días,
+  diagramas de Poincaré SD1/SD2, espectro Lomb-Scargle LF/HF y laboratorio de
+  sensibilidad de filtro (`10–35%`). También funciona 100% offline en el reloj si
+  prefieres no conectar ninguna cuenta.
+- Sin analítica, sin anuncios.
 - Glance con tu último estado. Historial y tendencias en el reloj.
 
 ### Relojes compatibles
@@ -172,7 +178,9 @@ Primera versión.
 - Subida opcional a Intervals.icu con tu propia API key y Restaurar desde
   Intervals.icu desde el menú del reloj. Solo los días subidos por TrueHRV
   llevan la marca TrueHRV y se restauran.
-- Inglés y español. Sin cuenta, sin analítica, sin anuncios.
+- Sincronización opcional con TrueHRV Cloud (Beta gratuita en `https://truehrv.jonramos.dev`)
+  con Poincaré, espectro PSD, tendencias de 180 días y replay de filtro.
+- Inglés y español. Funciona offline sin cuenta; sin analítica ni anuncios.
 
 ## Palabras clave
 
@@ -182,5 +190,6 @@ Intervals.icu, carga de entrenamiento, línea base
 
 ## Soporte
 
+Web y Cloud App: https://truehrv.jonramos.dev
 Contacto: jonurnieta@gmail.com
-Política de privacidad: https://jramosg.github.io/true-hrv/es/privacy/ (también en `PRIVACY.md`)
+Política de privacidad: https://truehrv.jonramos.dev/es/privacy/ (también en `PRIVACY.md`)

@@ -118,7 +118,13 @@ screen adds a 14-day consistency line, for example 11/14 days.
 - **Restore from Intervals.icu** from the watch menu, for example after a
   reinstall or on a new watch. Only days uploaded by TrueHRV carry the TrueHRV marker and are restored; entries written by hand or by other apps are ignored. Days
   already on the watch are never overwritten.
-- No account, no analytics, no ads, no developer server.
+- **Optional TrueHRV Cloud sync (Free Beta — TRUE LABS)**: pair your watch in
+  seconds at `https://truehrv.jonramos.dev/link` (dashboard at
+  `https://truehrv.jonramos.dev`) to unlock 180-day recovery trends, Poincaré
+  SD1/SD2 plots, Lomb-Scargle PSD spectral balance, and Filter Sensitivity
+  Replay (`10–35%`). Works 100% offline on the watch too if you prefer not
+  to connect.
+- No analytics, no ads.
 - Glance shows your latest status. History and trend screens on the watch.
 
 ### Compatible watches
@@ -169,7 +175,9 @@ First release.
 - Optional upload to Intervals.icu with your own API key, and Restore from
   Intervals.icu from the watch menu. Only days uploaded by TrueHRV carry the
   TrueHRV marker and are restored.
-- English and Spanish. No account, no analytics, no ads.
+- Optional TrueHRV Cloud sync (Free Beta at `https://truehrv.jonramos.dev`) with
+  Poincaré plots, spectral balance, 180-day trends and filter replay.
+- English and Spanish. Works offline without an account; no analytics, no ads.
 
 ## Keywords / tags
 
@@ -179,5 +187,6 @@ training load, baseline
 
 ## Support
 
+Website & Cloud App: https://truehrv.jonramos.dev
 Contact: jonurnieta@gmail.com
-Privacy policy: https://jramosg.github.io/true-hrv/en/privacy/ (also `PRIVACY.md`)
+Privacy policy: https://truehrv.jonramos.dev/en/privacy/ (also `PRIVACY.md`)

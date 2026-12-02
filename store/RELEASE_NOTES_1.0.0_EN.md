@@ -23,4 +23,7 @@ First release.
 - Optional upload to Intervals.icu with your own API key, and Restore from
   Intervals.icu from the watch menu. Only days uploaded by TrueHRV carry the
   TrueHRV marker and are restored.
-- English and Spanish. No account, no analytics, no ads.
+- Optional TrueHRV Cloud sync (Free Beta at https://truehrv.jonramos.dev):
+  pair the watch at truehrv.jonramos.dev/link for 180-day recovery trends,
+  Poincare plots, Lomb-Scargle PSD spectral analysis and filter replay.
+- English and Spanish. Works offline without an account; no analytics, no ads.

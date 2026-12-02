@@ -23,4 +23,7 @@ Primera versión.
 - Subida opcional a Intervals.icu con tu propia API key y Restaurar desde
   Intervals.icu desde el menú del reloj. Solo los días subidos por TrueHRV
   llevan la marca TrueHRV y se restauran.
-- Inglés y español. Sin cuenta, sin analítica, sin anuncios.
+- Sincronización opcional con TrueHRV Cloud (Beta gratuita en https://truehrv.jonramos.dev):
+  empareja el reloj en truehrv.jonramos.dev/link para ver tendencias de 180 días,
+  Poincaré, espectro PSD Lomb-Scargle y replay de sensibilidad de filtro.
+- Inglés y español. Funciona offline sin cuenta; sin analítica ni anuncios.
