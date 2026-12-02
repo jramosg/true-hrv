@@ -190,3 +190,16 @@ training load, baseline
 Website & Cloud App: https://truehrv.jonramos.dev
 Contact: jonurnieta@gmail.com
 Privacy policy: https://truehrv.jonramos.dev/en/privacy/ (also `PRIVACY.md`)
+Tips / Support development: https://buymeacoffee.com/<your-handle>
+
+## Store Images
+
+| Portal Slot | File | Dimensions | File Size | Garmin Limit |
+|---|---|---|---|---|
+| **Cover Image (Web/Mobile)** | `store/cover_image_500x500.jpg` | `500 × 500` | `56 KB` | `< 300 KB` |
+| **Hero Image (Optional)** | `store/hero_image_1440x720.jpg` | `1440 × 720` | `171 KB` | `< 2048 KB` |
+| **Screen Image 1 (Readiness)** | `store/screenshots/screen_1_readiness.jpg` | `454 × 454` | `47 KB` | `< 150 KB` |
+| **Screen Image 2 (Orthostatic)** | `store/screenshots/screen_2_orthostatic.jpg` | `454 × 454` | `45 KB` | `< 150 KB` |
+| **Screen Image 3 (Trends)** | `store/screenshots/screen_3_trends.jpg` | `454 × 454` | `43 KB` | `< 150 KB` |
+| **Screen Image 4 (Measuring)** | `store/screenshots/screen_4_measuring.jpg` | `454 × 454` | `46 KB` | `< 150 KB` |
+| **Screen Image 5 (Check-in)** | `store/screenshots/screen_5_checkin.jpg` | `454 × 454` | `45 KB` | `< 150 KB` |

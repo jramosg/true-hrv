@@ -193,3 +193,16 @@ Intervals.icu, carga de entrenamiento, línea base
 Web y Cloud App: https://truehrv.jonramos.dev
 Contacto: jonurnieta@gmail.com
 Política de privacidad: https://truehrv.jonramos.dev/es/privacy/ (también en `PRIVACY.md`)
+Propinas / Apoya el desarrollo: https://buymeacoffee.com/<your-handle>
+
+## Imágenes de la ficha
+
+| Campo del portal | Archivo | Dimensiones | Tamaño | Límite Garmin |
+|---|---|---|---|---|
+| **Cover Image (Web/Mobile)** | `store/cover_image_500x500.jpg` | `500 × 500` | `56 KB` | `< 300 KB` |
+| **Hero Image (Opcional)** | `store/hero_image_1440x720.jpg` | `1440 × 720` | `171 KB` | `< 2048 KB` |
+| **Screen Image 1 (Preparación)** | `store/screenshots/screen_1_readiness.jpg` | `454 × 454` | `47 KB` | `< 150 KB` |
+| **Screen Image 2 (Ortostático)** | `store/screenshots/screen_2_orthostatic.jpg` | `454 × 454` | `45 KB` | `< 150 KB` |
+| **Screen Image 3 (Tendencias)** | `store/screenshots/screen_3_trends.jpg` | `454 × 454` | `43 KB` | `< 150 KB` |
+| **Screen Image 4 (Midiendo)** | `store/screenshots/screen_4_measuring.jpg` | `454 × 454` | `46 KB` | `< 150 KB` |
+| **Screen Image 5 (Check-in)** | `store/screenshots/screen_5_checkin.jpg` | `454 × 454` | `45 KB` | `< 150 KB` |
