@@ -1,6 +1,6 @@
 # TrueHRV — Connect IQ Store Listing (English)
 
-Version: 1.1.0 · Type: Watch App · Languages: English, Spanish
+Version: 1.0.0 · Type: Watch App · Languages: English, Spanish
 
 ---
 
@@ -116,8 +116,7 @@ screen adds a 14-day consistency line, for example 11/14 days.
   orthostatic summary and your tags. Uses your own API key. Unsynced days
   are sent in batch from the menu.
 - **Restore from Intervals.icu** from the watch menu, for example after a
-  reinstall or on a new watch. Only days uploaded by v1.1.0 or later carry
-  the TrueHRV marker and can be restored. Uploads from earlier versions usually lack the marker and are not restored. Days
+  reinstall or on a new watch. Only days uploaded by TrueHRV carry the TrueHRV marker and are restored; entries written by hand or by other apps are ignored. Days
   already on the watch are never overwritten.
 - No account, no analytics, no ads, no developer server.
 - Glance shows your latest status. History and trend screens on the watch.
@@ -145,26 +144,32 @@ describe compatibility.
 
 ---
 
-## What's New in v1.1.0
+## What's New in v1.0.0
 
-- Athlete-relative 1-10 score: once calibrated, 5.0 is your own 60-day
-  average.
-- Range position label (Above, Within or Below your normal range) and a
-  Context page with 7-day variability (CV), rMSSD/RR and resting HR context.
-- Two-day confirmation of single-day drops: one mildly low day stays Green,
-  and a single-day HRV drop alone does not give Red.
-- Poor-signal readings are discarded, with a prompt to repeat the
-  measurement.
-- Days tagged Sick or Injury no longer count toward your baseline.
-- Improved artifact filter for strong respiratory sinus arrhythmia and
-  6 breaths/min guided breathing.
-- Tag insights screen and a 14-day consistency line on the home screen.
-- Restore from Intervals.icu from the watch menu. Only days uploaded by
-  v1.1.0 or later carry the TrueHRV marker and can be restored. Uploads from earlier versions usually lack the marker and are not restored.
-- Intervals.icu comments now always start with the TrueHRV marker.
-- Delete readings from the History screen: START or a tap deletes the
-  selected reading and MENU deletes all, always after a confirmation. They
-  are removed from the watch only.
+First release.
+
+- Morning HRV with a chest strap over ANT+ or Bluetooth: rMSSD, ln(rMSSD),
+  SDNN, pNN50 and resting HR from 60 to 180 s, with optional guided
+  breathing at 6 breaths/min.
+- Guided orthostatic test (lying, then standing) with Delta HR and the
+  standing/lying rMSSD ratio.
+- Green / Amber / Red readiness against your own 60-day normal range.
+  A single low day stays Green, and a single-day HRV drop alone does not
+  give Red: drops are confirmed over two days.
+- Athlete-relative 1-10 score (5.0 is your own 60-day average), range
+  position label and a Context page with 7-day variability (CV), rMSSD/RR
+  and resting HR.
+- Poor-signal readings are discarded with a prompt to repeat. Days tagged
+  Sick or Injury do not count toward your baseline.
+- Morning check-in with 8 lifestyle tags, a tag insights screen and a
+  14-day consistency line on the home screen.
+- 14-day trend, history and glance. Delete readings from the History
+  screen: START or a tap deletes the selected one and MENU deletes all,
+  always after a confirmation. They are removed from the watch only.
+- Optional upload to Intervals.icu with your own API key, and Restore from
+  Intervals.icu from the watch menu. Only days uploaded by TrueHRV carry the
+  TrueHRV marker and are restored.
+- English and Spanish. No account, no analytics, no ads.
 
 ## Keywords / tags
 

@@ -987,7 +987,7 @@ Las cifras de esta subsección proceden del simulador de Connect IQ, sobre todo 
 
 Solo la primera fila (la «clase de 128 KB») queda por debajo de `LOW_MEMORY_BYTES = 262144`.
 
-**Fallo previo a la corrección.** La versión publicada 1.0.2 y `main` antes de la corrección ya agotaban la memoria (*Out Of Memory*) en el `fr245` a partir de 23 registros guardados (con 22 sobrevivía). Al pulsar START la app usaba unos 80.3 KB y quedaban unos 46.4 KB libres. `HistoryStore.loadAll()` materializa el arreglo completo de `Storage` y luego un `DailyRecord` por elemento (con dos `String`), con un coste transitorio de unos 580-640 B por registro en el pico (objetos más el arreglo crudo), y el flujo del cuestionario cargaba el historial dos veces a la vez `[HistoryStore.mc:170-188]`.
+**Fallo previo a la corrección.** La compilación beta privada 1.0.2 y `main` antes de la corrección ya agotaban la memoria (*Out Of Memory*) en el `fr245` a partir de 23 registros guardados (con 22 sobrevivía). Al pulsar START la app usaba unos 80.3 KB y quedaban unos 46.4 KB libres. `HistoryStore.loadAll()` materializa el arreglo completo de `Storage` y luego un `DailyRecord` por elemento (con dos `String`), con un coste transitorio de unos 580-640 B por registro en el pico (objetos más el arreglo crudo), y el flujo del cuestionario cargaba el historial dos veces a la vez `[HistoryStore.mc:170-188]`.
 
 **Elección del tope.** Se midió la memoria libre mínima en la ruta más pesada (ortostática; la matutina se midió también) con la compilación de depuración y el *driver* de pruebas conectado, exigiendo al menos 6 KB libres. El tope elegido es el mayor probado que cumple el criterio:
 

@@ -1,6 +1,6 @@
 # TrueHRV — Ficha de Connect IQ Store (Español)
 
-Versión: 1.1.0 · Tipo: Watch App · Idiomas: inglés, español
+Versión: 1.0.0 · Tipo: Watch App · Idiomas: inglés, español
 
 ---
 
@@ -119,8 +119,7 @@ pantalla principal añade una línea de consistencia de 14 días, por ejemplo
   seguida del resumen ortostático y tus etiquetas. Usa tu propia API key.
   Los días sin sincronizar se envían por lotes desde el menú.
 - **Restaurar desde Intervals.icu** desde el menú del reloj, por ejemplo tras
-  reinstalar o en un reloj nuevo. Solo los días subidos con la v1.1.0 o
-  posterior llevan la marca TrueHRV y se pueden restaurar. Las subidas de versiones anteriores suelen carecer de la marca y no se restauran. Los días que ya están en el reloj nunca se sobrescriben.
+  reinstalar o en un reloj nuevo. Solo los días subidos por TrueHRV llevan la marca TrueHRV y se restauran; las entradas escritas a mano o por otras apps se ignoran. Los días que ya están en el reloj nunca se sobrescriben.
 - Sin cuenta, sin analítica, sin anuncios, sin servidor del desarrollador.
 - Glance con tu último estado. Historial y tendencias en el reloj.
 
@@ -148,31 +147,32 @@ se usan solo para indicar compatibilidad.
 
 ---
 
-## Novedades de la v1.1.0
+## Novedades de la v1.0.0
 
-- Puntuación 1-10 relativa al atleta: una vez calibrada, 5,0 es tu propia
-  media de 60 días.
-- Etiqueta de posición en el rango (sobre, en o bajo tu rango normal) y una
-  página de Contexto con la variabilidad de 7 días (CV), rMSSD/RR y el
-  contexto de FC en reposo.
-- Confirmación a dos días de las caídas de un solo día: un día algo bajo
-  sigue en Verde, y una caída de HRV de un solo día no da Rojo.
-- Las lecturas con señal pobre se descartan y se te pide repetir la
-  medición.
-- Los días con etiqueta de enfermedad o lesión ya no cuentan para tu línea
-  base.
-- Filtro de artefactos mejorado para una arritmia sinusal respiratoria
-  marcada y la respiración guiada a 6 respiraciones por minuto.
-- Pantalla Tus etiquetas y línea de consistencia de 14 días en la pantalla
-  principal.
-- Restaurar desde Intervals.icu desde el menú del reloj. Solo los días
-  subidos con la v1.1.0 o posterior llevan la marca TrueHRV y se pueden
-  restaurar. Las subidas de versiones anteriores suelen carecer de la marca y no se restauran.
-- Los comentarios de Intervals.icu ahora siempre empiezan con la marca
-  TrueHRV.
-- Borra lecturas desde la pantalla de historial: START o un toque borra la
-  lectura seleccionada y MENU borra todas, siempre con confirmación. Solo se
-  eliminan del reloj.
+Primera versión.
+
+- HRV matutino con banda pectoral por ANT+ o Bluetooth: rMSSD, ln(rMSSD),
+  SDNN, pNN50 y FC en reposo de 60 a 180 s, con respiración guiada opcional
+  a 6 respiraciones por minuto.
+- Test ortostático guiado (tumbado y de pie) con Delta FC y el cociente de
+  rMSSD de pie/tumbado.
+- Preparación Verde / Ámbar / Roja frente a tu propio rango normal de 60
+  días. Un día algo bajo sigue en Verde, y una caída de HRV de un solo día
+  no da Rojo: las caídas se confirman a dos días.
+- Puntuación 1-10 relativa al atleta (5,0 es tu propia media de 60 días),
+  etiqueta de posición en el rango y una página de Contexto con la
+  variabilidad de 7 días (CV), rMSSD/RR y FC en reposo.
+- Las lecturas con señal pobre se descartan y se te pide repetir. Los días
+  con etiqueta de enfermedad o lesión no cuentan para tu línea base.
+- Check-in matutino con 8 etiquetas de estilo de vida, pantalla Tus
+  etiquetas y línea de consistencia de 14 días en la pantalla principal.
+- Tendencia de 14 días, historial y glance. Borra lecturas desde la
+  pantalla de historial: START o un toque borra la seleccionada y MENU borra
+  todas, siempre con confirmación. Solo se eliminan del reloj.
+- Subida opcional a Intervals.icu con tu propia API key y Restaurar desde
+  Intervals.icu desde el menú del reloj. Solo los días subidos por TrueHRV
+  llevan la marca TrueHRV y se restauran.
+- Inglés y español. Sin cuenta, sin analítica, sin anuncios.
 
 ## Palabras clave
 

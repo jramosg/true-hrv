@@ -65,6 +65,7 @@ true-hrv/
 ├── docs/
 │   ├── ARCHITECTURE.md             # Diagramas de estado, ANT+/BLE y algoritmo SWC
 │   ├── USER_GUIDE.md               # Manual completo para el atleta (ES + EN)
+│   ├── BETA_HISTORY.md             # Historia de los builds beta privados (nunca publicados)
 │   ├── index.html                  # Landing + Política de Privacidad para GitHub Pages
 │   └── img/                        # Copias de imágenes para GitHub Pages
 ├── store/
@@ -79,9 +80,10 @@ true-hrv/
 ├── resources-round-*/              # Iconos nativos 60x60 alta resolución para AMOLED
 ├── resources-spa/                  # Localización completa en español (con tildes)
 ├── scripts/build.sh                # Script CLI: build .prg / simulador / export .iq
+├── scripts/set_version.py          # Fija la versión en todos los ficheros que la declaran
 ├── source/                         # Código fuente Monkey C
 ├── tests/verify_project.py         # Suite de validación estática, assets y tests numéricos
-├── CHANGELOG.md
+├── CHANGELOG.md                    # Primera versión pública (1.0.0, aún sin publicar)
 ├── PRIVACY.md
 └── LICENSE
 ```

@@ -211,6 +211,16 @@ def check_xml_and_resources():
     return en_ids
 
 
+def _release_files_loader():
+    """scripts/set_version.py holds the list of files that declare the version."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "set_version", os.path.join(ROOT, "scripts", "set_version.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.release_files
+
+
 def check_release_metadata(manifest_root):
     """The manifest app version must match every place that declares it."""
     if manifest_root is None:
@@ -220,21 +230,7 @@ def check_release_metadata(manifest_root):
     if not version:
         fail("manifest.xml: iq:application has no version attribute")
         return
-    expected = (
-        ("store/STORE_LISTING_EN.md", f"Version: {version} ·"),
-        ("store/STORE_LISTING_EN.md", f"## What's New in v{version}"),
-        ("store/STORE_LISTING_ES.md", f"Versión: {version} ·"),
-        ("store/STORE_LISTING_ES.md", f"## Novedades de la v{version}"),
-        ("store/RELEASE_NOTES_%s_EN.md" % version, f"What's new in {version}"),
-        ("store/RELEASE_NOTES_%s_ES.md" % version, f"Novedades de la {version}"),
-        ("PRIVACY.md", f"**App version / Versión:** {version}"),
-        ("docs/index.html", f"Garmin Connect IQ · v{version}"),
-        ("docs/index.html", f"App version {version}"),
-        ("docs/index.html", f"Versión de la app {version}"),
-        ("docs/USER_GUIDE.md", f"# TrueHRV v{version} "),
-        ("web/src/config/site.ts", f"version: 'v{version}'"),
-        ("CHANGELOG.md", f"## [{version}] - "),
-    )
+    expected = _release_files_loader()(version)
     bad = 0
     for rel, needle in expected:
         path = os.path.join(ROOT, rel)
