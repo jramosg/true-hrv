@@ -9,6 +9,9 @@
 #                               against what the Python engine computes for the
 #                               same inputs (every accept/reject decision, every
 #                               metric); runs on every device
+#   source/tests/CloudHookTest.mc  60000 calls of the Cloud.go hooks must not
+#                               grow the heap (the stub on the 128 KB watches,
+#                               the unlinked client elsewhere); runs everywhere
 #   source/cloud/CloudTest.mc   the cloud client (RR encoder, payload, queue),
 #                               checked against bytes from the Python codec; it
 #                               only exists where the cloud code does, so it is

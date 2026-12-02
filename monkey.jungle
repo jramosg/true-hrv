@@ -20,6 +20,10 @@ base.resourcePath = resources
 # beat. docs/VALIDATION.md 5.6 measured, on main, a minimum free heap of 18584
 # bytes on the heaviest (orthostatic) path of the fr245 release build; 149 is
 # 0.8% of that. That figure was NOT re-measured on this branch.
+# source/tests/CloudHookTest.mc does measure, on the VM, that 60000 hook calls
+# keep 0 bytes (fr245 stub, and the fenix7pro client while unlinked), and it
+# fails when a hook leaks. It sees memory that stays allocated, not a transient
+# peak, and not how much heap the real app has free.
 base.excludeAnnotations = nocloud
 enduro.excludeAnnotations = cloud;cloudtest;bigtest
 fenix6.excludeAnnotations = cloud;cloudtest;bigtest
