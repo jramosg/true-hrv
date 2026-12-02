@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <iq:manifest version="3" xmlns:iq="http://www.garmin.com/xml/connectiq">
-    <iq:application id="a7f3c912-8b4e-4d1a-9e2f-6c1b8a4e3d70"
+    <iq:application id="9443e984-ac04-448d-998c-2c56810c7bca"
                     type="watch-app"
                     name="@Strings.AppName"
                     entry="TrueHrvApp"
