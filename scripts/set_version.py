@@ -32,7 +32,6 @@ def release_files(v):
         ("docs/index.html", f"App version {v}"),
         ("docs/index.html", f"Versión de la app {v}"),
         ("docs/USER_GUIDE.md", f"# TrueHRV v{v} "),
-        ("web/src/config/site.ts", f"version: 'v{v}'"),
         ("CHANGELOG.md", f"## [{v}] - "),
     )
 
