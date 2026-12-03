@@ -2,20 +2,20 @@
 
 All notable changes to **TrueHRV** are documented in this file.
 
-> **Status: not released yet.** Every build so far (the versions `1.0.0` to
-> `1.1.0` of the private beta on Garmin Connect IQ) was visible only to the
-> developer. The first public release will be **1.0.0**, so this file
-> describes the app as that first release and does not list changes against
-> the private builds. What changed between those builds is kept, unedited, in
-> [`docs/BETA_HISTORY.md`](docs/BETA_HISTORY.md). What has and has not been
-> verified is in [`docs/VALIDATION.md`](docs/VALIDATION.md).
+> **First public release: 1.0.0.** Earlier builds (`1.0.0` to `1.1.0` of the
+> private beta on Garmin Connect IQ) were visible only to the developer, so
+> this file describes the app as that first release and does not list changes
+> against them. What changed between those builds is kept, unedited, in
+> `BETA_HISTORY.md` in the private cloud repository.
+> What has and has not been verified is in
+> [`docs/VALIDATION.md`](docs/VALIDATION.md).
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-## [1.0.0] - not released yet
+## [1.0.0] - 2026-12-03
 
 First public release.
 

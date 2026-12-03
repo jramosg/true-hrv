@@ -1,137 +1,142 @@
-# TrueHRV — HRV Matutino y Test Ortostático para Garmin (ANT+ / BLE)
+# TrueHRV
+
+Morning HRV and a guided orthostatic test on your Garmin watch, measured with a chest strap.
 
 [![CI](https://github.com/jramosg/true-hrv/actions/workflows/ci.yml/badge.svg)](https://github.com/jramosg/true-hrv/actions/workflows/ci.yml)
 [![License: PolyForm Noncommercial](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)](LICENSE)
-[![Garmin Connect IQ Store](https://img.shields.io/badge/Garmin%20Connect%20IQ-TrueHRV-007CC3?logo=garmin&logoColor=white)](https://apps.garmin.com/apps/8f60d99a-c554-4e6e-b13f-8e735cd04f2c)
+[![Connect IQ Store](https://img.shields.io/badge/Connect%20IQ-TrueHRV-007CC3?logo=garmin&logoColor=white)](https://apps.garmin.com/apps/b790225f-3cf1-43fa-ad95-859e65c1fbe1)
 
-![TrueHRV Banner](store/hero_image_1440x720.jpg)
+![TrueHRV hero](store/hero_image_1440x720.jpg)
 
-**TrueHRV** es una aplicación nativa para relojes **Garmin Connect IQ** (**94 familias de relojes / 146 variantes de hardware**: Fenix 6/7/8/9, Epix, Enduro, Forerunner, Instinct AMOLED, MARQ, Venu, Vivoactive) diseñada para ofrecer un análisis matutino de recuperación y **Test Ortostático guiado** directamente en la muñeca — sin sacar el móvil y usando **exclusivamente sensores externos reales** (Polar H10, Polar H9, Garmin HRM-Pro/Dual, Wahoo TICKR, Polar Verity Sense) mediante **ANT+ y BLE directos**.
+TrueHRV is a native Connect IQ app written in Monkey C. You wear a chest strap, press START, and about a minute later the watch tells you to proceed, reduce or rest. It runs on 94 watch families (146 hardware variants): fēnix 6/7/8/9/E, Epix 2, Enduro, Forerunner, MARQ, Venu, Vivoactive, Instinct AMOLED, Descent, D2 and Approach.
 
-> **Sin fallback óptico de muñeca:** TrueHRV no importa ni llama a `Toybox.Sensor` para garantizar intervalos RR reales y avisa en pantalla (`¡Sin datos RR!`) si conectas un brazalete que solo envía BPM (como el **COROS Heart Rate Monitor**).
-
----
-
-## Capturas de pantalla
+The app never reads the optical wrist sensor. Every number comes from real beat-to-beat (RR) intervals sent over ANT+ or Bluetooth LE. If the strap sends only BPM, the watch shows "No RR Intervals!" and refuses to invent a result.
 
 <p align="center">
   <img src="store/screenshots/screen_1_readiness.jpg" width="160" alt="Readiness" />
-  <img src="store/screenshots/screen_4_measuring.jpg" width="160" alt="Live Measurement" />
-  <img src="store/screenshots/screen_2_orthostatic.jpg" width="160" alt="Orthostatic Test" />
-  <img src="store/screenshots/screen_5_checkin.jpg" width="160" alt="Morning Check-In" />
-  <img src="store/screenshots/screen_3_trends.jpg" width="160" alt="14-Day HRV Trend" />
+  <img src="store/screenshots/screen_4_measuring.jpg" width="160" alt="Live measurement" />
+  <img src="store/screenshots/screen_2_orthostatic.jpg" width="160" alt="Orthostatic test" />
+  <img src="store/screenshots/screen_5_checkin.jpg" width="160" alt="Morning check-in" />
+  <img src="store/screenshots/screen_3_trends.jpg" width="160" alt="14-day trend" />
 </p>
 
----
+## Features
 
-## Características principales
+**Two protocols**
+- Morning HRV: one supine reading of 60, 90, 120 or 180 s, with an optional 0/10/15 s warm-up and a 6 breaths/min pacer.
+- Orthostatic test: supine, a 15 s stand-up, then standing. The watch vibrates at each phase change and reports supine and standing rMSSD, peak HR, ΔHR and the stand/supine ratio.
 
-| Característica | HRV Analysis | Test HRV | HRV4Training | **TrueHRV** |
-|---|---|---|---|---|
-| 100% autónomo en el reloj | Sí | Sí | No (móvil) | **Sí** |
-| ANT+ y BLE directos (sin fallback óptico) | Parcial | No (óptico) | Sí (vía móvil) | **Sí (ANT+ y BLE)** |
-| **Test Ortostático guiado** (Tumbado → De pie) | No | No | No | **Sí (ΔFC, Pico FC, Ratio)** |
-| Filtro de artefactos (mediana local + ectópicos) | Básico | No | Sí | **Sí (15% / 20% / 25%)** |
-| Media de 7 días frente a rango normal de 60 días | No | No | Sí | **Sí (+ gráfica 14 días)** |
-| Cuestionario subjetivo + 8 etiquetas | No | No | Sí | **Sí (en el reloj)** |
-| Sync directo API *Wellness* de Intervals.icu | Indirecto | No | Sí | **Sí (PUT directo por lotes)** |
-| Campos FIT personalizados en Garmin Connect | Sí | Sí | No | **Sí (hasta 13 campos FIT)** |
-| Puntuación 1–10 relativa a tu propia línea base | n/d | n/d | n/d | **Sí (5,0 = tu media de 60 días)** |
-| Posición en el rango normal + página de Contexto (CV 7 días, rMSSD/RR, FC en reposo) | n/d | n/d | n/d | **Sí (en el reloj)** |
-| Lecturas con señal pobre descartadas, con aviso para repetir | n/d | n/d | n/d | **Sí** |
-| Análisis de etiquetas (cambio típico de rMSSD) + consistencia de 14 días | n/d | n/d | n/d | **Sí (en el reloj)** |
-| Restaurar historial desde Intervals.icu | n/d | n/d | n/d | **Sí (solo días con la marca TrueHRV)** |
+**Signal handling**
+- Rejects beats outside 300–2000 ms and beats that stray from a local median (15 / 20 / 25 % tolerance).
+- Keeps the large swings of strong respiratory sinus arrhythmia, including paced breathing, instead of flagging them as artifacts.
+- Never bridges rejected beats or radio gaps, so they add no fake differences to rMSSD.
+- Discards poor-signal readings (more than 10 % artifacts or fewer than 20 valid beats) and asks you to repeat.
+- Reports rMSSD, ln(rMSSD), SDNN, pNN50, resting HR and a signal-quality rating.
 
-*n/d: no verificado para esa aplicación.*
+**Personal baseline**
+- A 60-day normal range of your own ln(rMSSD), mean ± 0.5 SD, compared with a 7-day rolling average.
+- A 1–10 score where 5.0 is your own 60-day mean.
+- Green / Amber / Red advice. A single low day stays Green. A second low day confirms the drop.
+- Days tagged Sick or Injury stay out of the baseline. The app needs 4 valid days to leave the building stage.
 
----
+**Check-in and insights**
+- Rate sleep, fatigue, soreness, stress and readiness from 1 to 5, then add up to 8 tags (alcohol, travel, illness, hard session, late meal, late caffeine, injury, menstrual cycle).
+- Tag insights show the typical rMSSD change on tagged days. They are associations in your own data, not causes.
 
-## Documentación y recursos de la Store
+**Your data**
+- A FIT activity in Garmin Connect with up to 13 custom fields.
+- Direct upload to the Intervals.icu Wellness API with your own key, in batches, plus restore from Intervals.icu on a new watch.
+- Optional TrueHRV Cloud sync (free beta) for 180-day trends, Poincaré plots, spectral balance and filter replay. The app works fully offline without it.
+- No analytics and no ads.
 
-- **Garmin Connect IQ Store:** [Descargar TrueHRV en Connect IQ Store](https://apps.garmin.com/apps/8f60d99a-c554-4e6e-b13f-8e735cd04f2c)
-- **Guía del atleta:** [docs/USER_GUIDE.md](docs/USER_GUIDE.md)
-- **Arquitectura técnica:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- **Política de privacidad (EN/ES):** [PRIVACY.md](PRIVACY.md) y web lista para GitHub Pages en [docs/index.html](docs/index.html)
-- **Textos listos para Connect IQ Store:** [store/STORE_LISTING_EN.md](store/STORE_LISTING_EN.md) y [store/STORE_LISTING_ES.md](store/STORE_LISTING_ES.md)
-- **Assets de Store:** Hero [1440×720](store/hero_image_1440x720.jpg), Cover [500×500](store/cover_image_500x500.jpg) y 5 capturas (`454×454`, `< 150 KB`) en [store/screenshots/](store/screenshots/)
+## Supported sensors
 
----
+| Sensor | Protocol | RR intervals | Works |
+|---|---|---|---|
+| Polar H10 (recommended) | ANT+, BLE | Yes | Yes |
+| Polar H9 | ANT+, BLE | Yes | Yes |
+| Polar Verity Sense | ANT+, BLE | Yes | Yes |
+| Garmin HRM-Pro / Pro Plus / Dual | ANT+, BLE | Yes | Yes |
+| Wahoo TICKR | ANT+, BLE | Yes | Yes |
+| COROS Heart Rate Monitor | BLE | No (BPM only) | No |
 
-## Estructura del repositorio
+Any strap that broadcasts standard ANT+ Heart Rate or the BLE Heart Rate Service and includes RR intervals should work. Choose Auto, ANT+ only or BLE only in settings.
 
-```text
-true-hrv/
-├── .github/workflows/ci.yml        # CI automático (tests + validación XML/Monkey C/assets)
-├── .vscode/tasks.json              # Tareas de compilación, simulador y exportación
-├── docs/
-│   ├── ARCHITECTURE.md             # Diagramas de estado, ANT+/BLE y algoritmo SWC
-│   ├── USER_GUIDE.md               # Manual completo para el atleta (ES + EN)
-│   ├── BETA_HISTORY.md             # Historia de los builds beta privados (nunca publicados)
-│   ├── index.html                  # Landing + Política de Privacidad para GitHub Pages
-│   └── img/                        # Copias de imágenes para GitHub Pages
-├── store/
-│   ├── hero_image_1440x720.jpg     # Hero Banner oficial (1440x720)
-│   ├── cover_image_500x500.jpg     # Cover Image oficial (500x500)
-│   ├── screenshots/                # 5 capturas 454x454 (<150 KB)
-│   ├── STORE_LISTING_EN.md         # Ficha lista para copiar en Connect IQ Store (EN)
-│   └── STORE_LISTING_ES.md         # Ficha lista para copiar en Connect IQ Store (ES)
-├── manifest.xml                    # 94 familias Garmin soportadas + permisos + EN/ES
-├── monkey.jungle                   # Configuración de compilación Connect IQ
-├── resources/                      # Icono 40x40, FIT contributions, ajustes, strings EN
-├── resources-round-*/              # Iconos nativos 60x60 alta resolución para AMOLED
-├── resources-spa/                  # Localización completa en español (con tildes)
-├── scripts/build.sh                # Script CLI: build .prg / simulador / export .iq
-├── scripts/set_version.py          # Fija la versión en todos los ficheros que la declaran
-├── source/                         # Código fuente Monkey C
-├── tests/verify_project.py         # Suite de validación estática, assets y tests numéricos
-├── CHANGELOG.md                    # Primera versión pública (1.0.0, aún sin publicar)
-├── PRIVACY.md
-└── LICENSE
+## Install
+
+Get TrueHRV from the [Connect IQ Store](https://apps.garmin.com/apps/b790225f-3cf1-43fa-ad95-859e65c1fbe1). The [user guide](docs/USER_GUIDE.md) covers strap setup, pairing, protocols and troubleshooting.
+
+## Build from source
+
+You need the [Connect IQ SDK](https://developer.garmin.com/connect-iq/sdk/) (installed through SDK Manager, with device files) and Python 3.
+
+```bash
+# One-time: create a local signing key (git-ignored, never commit it)
+openssl genrsa -out developer_key.pem 4096
+openssl pkcs8 -topk8 -inform PEM -outform DER \
+  -in developer_key.pem -out developer_key.der -nocrypt
+rm developer_key.pem
+
+./scripts/build.sh fenix7pro        # bin/TrueHRV-fenix7pro.prg
+./scripts/build.sh --sim fenix7pro  # open in the simulator
+./scripts/build.sh --export         # bin/TrueHRV.iq for all targets
 ```
 
----
+Run the verification suite (static checks, asset checks, and numeric tests against a Python mirror of the algorithms):
 
-## Sensores compatibles
+```bash
+python3 tests/verify_project.py
+```
 
-| Sensor | Protocolo | RR Reales | Compatible |
-|---|---|---|---|
-| **Polar H10** (ECG pecho) | ANT+ y BLE | Sí | **Recomendado** |
-| **Polar H9** (ECG pecho) | ANT+ y BLE | Sí | Sí |
-| **Garmin HRM-Pro / Pro Plus / Dual** | ANT+ y BLE | Sí | Sí |
-| **Wahoo TICKR** | ANT+ y BLE | Sí | Sí |
-| **Polar Verity Sense** (brazalete) | ANT+ y BLE (PPI) | Sí | Sí |
-| **COROS Heart Rate Monitor** | Solo BLE | **No** (solo BPM) | **No compatible** |
+CI runs the same suite on every push and pull request.
 
----
+## Repository layout
 
-## Compilación y pruebas (macOS)
+```text
+source/            Monkey C code
+  sensors/         ANT+ and BLE receivers, radio arbitration
+  hrv/             HrvCalculator, BaselineEngine, InsightsEngine
+  export/          FIT recorder, Intervals.icu sync
+  storage/         Settings and history
+  cloud/           Optional TrueHRV Cloud pairing and sync
+  ui/              Views and delegates
+  tests/           On-device parity tests
+resources*/        Strings (EN/ES), icons, FIT fields, settings
+store/             Connect IQ listing text, screenshots, images
+docs/              Guides, methods, validation (see below)
+research/          Reproducible validation and calibration studies
+scripts/           build.sh, set_version.py, watch test helpers
+tests/             verify_project.py
+```
 
-1. Instala **Garmin Connect IQ SDK Manager** desde [developer.garmin.com/connect-iq/sdk](https://developer.garmin.com/connect-iq/sdk/) y descarga el SDK + los dispositivos.
-2. Genera tu clave local `developer_key.der` *(excluida en `.gitignore`, nunca la subas al repo)*:
-   ```bash
-   openssl genrsa -out developer_key.pem 4096
-   openssl pkcs8 -topk8 -inform PEM -outform DER -in developer_key.pem -out developer_key.der -nocrypt
-   rm -f developer_key.pem
-   ```
-3. Compila, simula o exporta para Connect IQ Store:
-   ```bash
-   ./scripts/build.sh fenix7pro        # Genera bin/TrueHRV-fenix7pro.prg
-   ./scripts/build.sh --sim fenix7pro  # Abre el simulador
-   ./scripts/build.sh --export         # Genera bin/TrueHRV.iq (146 targets)
-   ```
-4. Ejecuta la suite de verificación:
-   ```bash
-   python3 tests/verify_project.py
-   ```
+## Documentation
 
----
+Most long-form documents are written in Spanish.
 
-## Licencia
+| Document | Contents |
+|---|---|
+| [User guide](docs/USER_GUIDE.md) | Setup, protocols, settings, Intervals.icu, troubleshooting (ES, with an English summary) |
+| [Architecture](docs/ARCHITECTURE.md) | State machine, ANT+/BLE handling, algorithms |
+| [Methods](docs/METHODS.md) | Algorithms with `file:line` trace tags into the source |
+| [Validation](docs/VALIDATION.md) | What has been verified, and what has not |
+| [Research agenda](docs/RESEARCH.md) | Research questions and the path to real-world validation |
+| [Research suite](research/README.md) | Filter validation, simulator harness, engine calibration, FIT analysis |
+| [Store listing (EN)](store/STORE_LISTING_EN.md) · [(ES)](store/STORE_LISTING_ES.md) | Connect IQ Store copy |
+| [Changelog](CHANGELOG.md) | Release history |
+| [Privacy policy](PRIVACY.md) | EN/ES |
 
-Código bajo **[PolyForm Noncommercial License 1.0.0](LICENSE)**: puedes leerlo, usarlo, modificarlo y compartirlo para fines **no comerciales** (uso personal, estudio, investigación, docencia). El uso comercial, incluida la redistribución de la app del reloj o de derivados en tiendas o servicios de pago, requiere permiso escrito del titular. Es *source-available*, no open source según la OSI.
+## Validation status
 
-El nombre y el logotipo de TrueHRV no están cubiertos por la licencia.
+The filter and the readiness engine have been verified with unit tests, a float32 Python port, a synthetic RR study and bit-exact runs in the Connect IQ simulator. A single-subject pilot (four FIT recordings from the author) found defects the simulator missed. TrueHRV has not been validated against ECG-grade references in a real cohort. [`docs/VALIDATION.md`](docs/VALIDATION.md) lists each claim and its evidence.
 
-## Repositorios relacionados
+## Disclaimer
 
-Este repositorio contiene solo la app del reloj, su documentación y la investigación. La web y el backend de TrueHRV Cloud viven en repositorios privados; los tests del backend usan `tests/verify_project.py` de este repositorio como implementación de referencia.
+TrueHRV is a wellness and training tool, not a medical device. It does not diagnose or treat any condition. Stop and see a professional if you feel chest pain, dizziness or an abnormal heart rhythm. Stand up slowly during the orthostatic test if you are prone to dizziness.
+
+TrueHRV is independent and has no affiliation with Garmin, Polar, Wahoo, COROS or Intervals.icu. Those names appear only to describe compatibility.
+
+## License
+
+[PolyForm Noncommercial 1.0.0](LICENSE). You can read, use, modify and share the code for non-commercial purposes: personal use, study, research and teaching. Commercial use, including redistributing the watch app or derivatives through paid stores or services, needs written permission. The code is source-available, not open source by the OSI definition. The TrueHRV name and logo fall outside the license.
+
+The TrueHRV Cloud web app and backend live in private repositories. Their tests use `tests/verify_project.py` from this repo as the reference implementation.
