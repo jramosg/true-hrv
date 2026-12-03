@@ -1,6 +1,7 @@
 # TrueHRV — HRV Matutino y Test Ortostático para Garmin (ANT+ / BLE)
 
 [![CI](https://github.com/jramosg/true-hrv/actions/workflows/ci.yml/badge.svg)](https://github.com/jramosg/true-hrv/actions/workflows/ci.yml)
+[![License: PolyForm Noncommercial](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)](LICENSE)
 [![Garmin Connect IQ Store](https://img.shields.io/badge/Garmin%20Connect%20IQ-TrueHRV-007CC3?logo=garmin&logoColor=white)](https://apps.garmin.com/apps/8f60d99a-c554-4e6e-b13f-8e735cd04f2c)
 
 ![TrueHRV Banner](store/hero_image_1440x720.jpg)
@@ -122,3 +123,15 @@ true-hrv/
    ```bash
    python3 tests/verify_project.py
    ```
+
+---
+
+## Licencia
+
+Código bajo **[PolyForm Noncommercial License 1.0.0](LICENSE)**: puedes leerlo, usarlo, modificarlo y compartirlo para fines **no comerciales** (uso personal, estudio, investigación, docencia). El uso comercial, incluida la redistribución de la app del reloj o de derivados en tiendas o servicios de pago, requiere permiso escrito del titular. Es *source-available*, no open source según la OSI.
+
+El nombre y el logotipo de TrueHRV no están cubiertos por la licencia.
+
+## Repositorios relacionados
+
+Este repositorio contiene solo la app del reloj, su documentación y la investigación. La web y el backend de TrueHRV Cloud viven en repositorios privados; los tests del backend usan `tests/verify_project.py` de este repositorio como implementación de referencia.

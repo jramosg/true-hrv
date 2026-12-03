@@ -265,7 +265,7 @@ Con este par de campos *array* en el mensaje `SESSION` se podría reconstruir co
 
 ### 4.4 Licencia del repositorio y compartición académica
 
-El fichero `LICENSE` establece que el software y su documentación asociada son **propietarios y confidenciales** (*All Rights Reserved*; prohibida la copia, distribución, modificación o exhibición pública sin permiso escrito del titular). Por ello, antes de incorporar código fuente en los anexos de un TFM/tesis, facilitar el repositorio al tribunal o publicar un paquete de replicación abierto, deberá formalizarse un acuerdo previo con la dirección académica y la universidad (definiendo si se aplica embargo/confidencialidad o si se libera una versión acotada de los scripts de análisis bajo licencia abierta).
+El fichero `LICENSE` aplica la **PolyForm Noncommercial License 1.0.0**: el código se puede leer, ejecutar, modificar y compartir para fines no comerciales (incluidos el estudio personal, la investigación y la docencia), conservando el aviso de licencia (*Required Notice*), pero cualquier uso comercial queda reservado al titular y requiere su permiso por escrito. Por tanto, incorporar código fuente en los anexos de un TFM/tesis o facilitar el repositorio al tribunal encaja, en principio, con fines académicos; un paquete de replicación que admita reutilización comercial requeriría acuerdo previo con el titular. Es una licencia *source-available*, no una licencia abierta en el sentido de la OSI.
 
 ---
 

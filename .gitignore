@@ -10,11 +10,7 @@ bin/
 *.prg.debug.xml
 *.iq
 mir/
-web/node_modules/
-web/.astro/
-web/dist/
 
-backend/.venv/
 .pytest_cache/
 .ruff_cache/
 
@@ -25,6 +21,3 @@ __pycache__/
 *.pyc
 
 # Server-side secrets and backups (health data): never commit
-deploy/.env
-deploy/backups/
-deploy/backup.log
