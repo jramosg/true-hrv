@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The Cloud row in the settings menu now shows "Linked" right after pairing finishes. It used to keep saying "Not linked - select" until the menu was reopened, even though the watch was linked.
+
 ## [1.0.0] - 2026-12-03
 
 First public release.

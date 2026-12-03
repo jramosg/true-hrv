@@ -327,7 +327,7 @@ module Cloud {
             WatchUi.requestUpdate();
             return;
         }
-        WatchUi.pushView(new CloudLinkView(), new CloudLinkDelegate(), WatchUi.SLIDE_LEFT);
+        WatchUi.pushView(new CloudLinkView(), new CloudLinkDelegate(item), WatchUi.SLIDE_LEFT);
     }
 }
 

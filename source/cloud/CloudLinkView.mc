@@ -213,17 +213,29 @@ class CloudLinkView extends WatchUi.View {
 
 (:cloud)
 class CloudLinkDelegate extends WatchUi.BehaviorDelegate {
-    public function initialize() {
+    private var _item as WatchUi.MenuItem?;
+
+    // `item` is the settings row to refresh once the screen closes, so it
+    // shows "Linked" instead of the stale "Not linked".
+    public function initialize(item as WatchUi.MenuItem?) {
         BehaviorDelegate.initialize();
+        _item = item;
+    }
+
+    private function close() as Boolean {
+        var item = _item;
+        if (item != null) {
+            item.setSubLabel(Cloud.menuLabel());
+        }
+        WatchUi.popView(WatchUi.SLIDE_RIGHT);
+        return true;
     }
 
     public function onSelect() as Boolean {
-        WatchUi.popView(WatchUi.SLIDE_RIGHT);
-        return true;
+        return close();
     }
 
     public function onBack() as Boolean {
-        WatchUi.popView(WatchUi.SLIDE_RIGHT);
-        return true;
+        return close();
     }
 }
