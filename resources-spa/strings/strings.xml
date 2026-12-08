@@ -78,6 +78,7 @@
         <string id="HomeStartCue">START: Medir</string>
         <string id="HomeNoData">Sin mediciones</string>
         <string id="HomeNoDataSub">Con la banda, pulsa START</string>
+        <string id="HomeNoDataSubShort">Pulsa START</string>
         <string id="HomeBaselineLabel">Base 7d</string>
         <string id="HomeNormalRange">Normal</string>
         <string id="HomeDaysLabel">días</string>
@@ -85,6 +86,7 @@
         <!-- Measure -->
         <string id="MeasureSearching">Buscando Banda</string>
         <string id="MeasureSearchingHint">Usa banda de pecho (H10)</string>
+        <string id="MeasureSearchingHintShort">Usa banda H10</string>
         <string id="MeasureWarmup">Estabilizando</string>
         <string id="MeasureHoldStill">Respira normal, quieto</string>
         <string id="MeasureRecording">Midiendo HRV</string>

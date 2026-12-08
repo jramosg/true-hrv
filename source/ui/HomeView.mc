@@ -38,8 +38,11 @@ class HomeView extends WatchUi.View {
 
         // The 454 px AMOLED watches only have room for the protocol label here.
         dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.15f).toNumber(), Graphics.FONT_XTINY,
-            (minDim >= 400) ? protoLabel : ("TrueHRV • " + protoLabel),
+        var headerY = (h * 0.15f).toNumber();
+        dc.drawText(cx, headerY, Graphics.FONT_XTINY,
+            (minDim >= 400) ? protoLabel : Theme.fitText(
+                dc, "TrueHRV • " + protoLabel, protoLabel,
+                Graphics.FONT_XTINY, headerY),
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         if (latest == null || status == null) {
@@ -50,7 +53,12 @@ class HomeView extends WatchUi.View {
                 Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
             dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, (h * 0.67f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.HomeNoDataSub) as String,
+            var subY = (h * 0.67f).toNumber();
+            dc.drawText(cx, subY, Graphics.FONT_XTINY,
+                Theme.fitText(
+                    dc, WatchUi.loadResource(Rez.Strings.HomeNoDataSub) as String,
+                    WatchUi.loadResource(Rez.Strings.HomeNoDataSubShort) as String,
+                    Graphics.FONT_XTINY, subY),
                 Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         } else {
             // Readiness headline

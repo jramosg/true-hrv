@@ -15,6 +15,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Support for the fēnix 5 Plus family: fēnix 5 Plus, 5S Plus and 5X Plus.
+
+### Fixed
+- On small round screens the Home header and the "Pair strap" and "Use H10/HRM chest strap" hints no longer run past the edge of the display. They switch to a shorter text when the full one does not fit.
+
 ## [1.0.1] - 2026-12-03
 
 ### Fixed
