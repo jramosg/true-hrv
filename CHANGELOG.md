@@ -15,8 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-08
+
 ### Added
-- Support for the Instinct 3 Solar and Solar Tactical (45 mm and 50 mm). Only the AMOLED Instinct 3 models were supported before.
+- Support for the Instinct 3 Solar and Solar Tactical (45 mm and 50 mm). Only the AMOLED Instinct 3 models were supported before. Its 176 px semi-octagon screen gets a compact layout (shorter texts, rows kept clear of the subscreen, black and white colors), and in the app the history is capped at 7 days, as on the Forerunner 245.
 
 ## [1.0.2] - 2026-12-08
 

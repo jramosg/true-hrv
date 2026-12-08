@@ -1,6 +1,6 @@
 # TrueHRV — Connect IQ Store Listing (English)
 
-Version: 1.0.2 · Type: Watch App · Languages: English, Spanish
+Version: 1.0.3 · Type: Watch App · Languages: English, Spanish
 
 ---
 
@@ -125,14 +125,15 @@ screen adds a 14-day consistency line, for example 11/14 days.
   Replay (`10–35%`). Works 100% offline on the watch too if you prefer not
   to connect.
 - No analytics, no ads.
-- Glance shows your latest status. History and trend screens on the watch.
+- Glance shows your latest status on watches that support glances (not the
+  fēnix 5 Plus). History and trend screens on the watch.
 
 ### Compatible watches
 
 Many Garmin watches with Connect IQ 3.2.0 or newer, including Forerunner
 (70, 165, 170, 245, 255, 265, 570, 745, 945, 955, 965, 970), fēnix 5 Plus / 6 / 7
 / 8 / 9 / E, Epix 2, Enduro, MARQ, Descent, D2, Approach, Venu, Vivoactive 5 / 6
-and Instinct AMOLED models. High-resolution AMOLED launcher icons are
+and Instinct AMOLED and Solar models. High-resolution AMOLED launcher icons are
 included. Check the device list on this page for your exact model.
 
 ### Disclaimer
@@ -150,12 +151,10 @@ describe compatibility.
 
 ---
 
-## What's New in v1.0.2
+## What's New in v1.0.3
 
-Added: support for the Garmin fenix 5 Plus, 5S Plus and 5X Plus.
-
-Fixed: on small round screens, the Home title and the "Pair strap" and
-"Use H10/HRM chest strap" hints no longer run past the edge of the display.
+Added: support for the Garmin Instinct 3 Solar (45 mm and 50 mm), with a
+layout made for its small screen.
 
 ## Keywords / tags
 
