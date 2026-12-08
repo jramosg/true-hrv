@@ -30,6 +30,7 @@ module Theme {
     // black or white, so a grey or an accent colour can vanish into the
     // background. Keep the black fills and use white for the rest.
     // Call once at start.
+    (:solar)
     function adaptToDisplay() as Void {
         if (System.getDeviceSettings().screenShape
             != System.SCREEN_SHAPE_SEMI_OCTAGON) {
@@ -53,22 +54,26 @@ module Theme {
 
     // Short screens (the 176 px Instinct): the system font is 23 px tall
     // there, so a view draws its rows in fixed slots, not at fractions of h.
+    (:solar)
     function compact(dc as Graphics.Dc) as Boolean {
         return dc.getHeight() < 200;
     }
 
     // Same test, for code that has no `dc` (a view's initialize).
+    (:solar)
     function compactScreen() as Boolean {
         return System.getDeviceSettings().screenHeight < 200;
     }
 
     // Centre line of row `i` (0..6) on a compact screen: 17, 40 .. 158 px.
+    (:solar)
     function slot(dc as Graphics.Dc, i as Number) as Number {
         var h = dc.getHeight();
         return (h * 0.097f).toNumber() + ((i * h * 0.1335f).toNumber());
     }
 
     // First row below the subscreen (Instinct), or 0 when there is none.
+    (:solar)
     function subscreenBottom() as Number {
         if (WatchUi has :getSubscreen) {
             var sub = WatchUi.getSubscreen();
@@ -83,6 +88,7 @@ module Theme {
     // and whose height is `fh` can be drawn. Round screens: the chord of the
     // circle. Other shapes: the full width, minus the cut corners. Where a
     // subscreen (Instinct) overlaps the rows, the span stops before it.
+    (:solar)
     function textSpan(
         dc as Graphics.Dc,
         y as Number,
@@ -134,6 +140,7 @@ module Theme {
     // Draw `text` centred in the free span of row `y`. If it does not fit, try
     // in this order: `alt` (may be null), the same text in the smallest font,
     // two lines split at the space nearest the middle, then cut with "..".
+    (:solar)
     function drawFitted(
         dc as Graphics.Dc,
         y as Number,
@@ -425,5 +432,47 @@ module Theme {
     function formatDeleteAllConfirm(count as Number) as String {
         var tmpl = WatchUi.loadResource(Rez.Strings.DeleteConfirmAll) as String;
         return Lang.format(tmpl, [count.toString()]);
+    }
+
+    // The 128 KB watches and every other round or square watch build without
+    // the Instinct 3 Solar layout code (see monkey.jungle): these stand in for
+    // it, so the callers need no guard and the heap stays as it was.
+    (:nosolar)
+    function adaptToDisplay() as Void {}
+
+    (:nosolar)
+    function compact(dc as Graphics.Dc) as Boolean { return false; }
+
+    (:nosolar)
+    function compactScreen() as Boolean { return false; }
+
+    (:nosolar)
+    function slot(dc as Graphics.Dc, i as Number) as Number { return 0; }
+
+    (:nosolar)
+    function subscreenBottom() as Number { return 0; }
+
+    // Centered text; `alt` replaces `text` when `text` is wider than the
+    // chord of the round screen at row `y`, less a margin for the bezel.
+    (:nosolar)
+    function drawFitted(
+        dc as Graphics.Dc,
+        y as Number,
+        font as Graphics.FontType,
+        text as String,
+        alt as String or Null
+    ) as Void {
+        var w = dc.getWidth();
+        var t = text;
+        if (alt != null) {
+            var r = w / 2;
+            var dy = y - (dc.getHeight() / 2);
+            var chord = 2 * Math.sqrt((r * r) - (dy * dy)).toNumber();
+            if (dc.getTextWidthInPixels(text, font) > chord - (w * 0.06f).toNumber()) {
+                t = alt;
+            }
+        }
+        dc.drawText(w / 2, y, font, t,
+                    Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 }

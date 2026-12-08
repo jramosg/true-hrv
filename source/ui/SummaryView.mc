@@ -289,6 +289,16 @@ class SummaryView extends WatchUi.View {
 
     // Every row of the details, context and orthostatic pages as [label, value],
     // for screens that fit four rows at a time.
+    // Stand-ins on the watches built without the Solar layout (monkey.jungle).
+    (:nosolar)
+    private function compactRows() as Array<Array<String> > {
+        return [] as Array<Array<String> >;
+    }
+
+    (:nosolar)
+    private function drawCompactRows(dc as Graphics.Dc, w as Number) as Void {}
+
+    (:solar)
     private function compactRows() as Array<Array<String> > {
         var rows = [] as Array<Array<String> >;
         rows.add([WatchUi.loadResource(Rez.Strings.SummaryLnRmssd) as String, _result.lnRmssd.format("%.2f")]);
@@ -322,6 +332,7 @@ class SummaryView extends WatchUi.View {
         return rows;
     }
 
+    (:solar)
     private function drawCompactRows(dc as Graphics.Dc, w as Number) as Void {
         var rows = compactRows();
         dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
