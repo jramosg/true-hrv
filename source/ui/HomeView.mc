@@ -37,38 +37,34 @@ class HomeView extends WatchUi.View {
             : (WatchUi.loadResource(Rez.Strings.ProtoMorningShort) as String);
 
         // The 454 px AMOLED watches only have room for the protocol label here.
-        dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
-        var headerY = (h * 0.15f).toNumber();
-        dc.drawText(cx, headerY, Graphics.FONT_XTINY,
-            (minDim >= 400) ? protoLabel : Theme.fitText(
-                dc, "TrueHRV • " + protoLabel, protoLabel,
-                Graphics.FONT_XTINY, headerY),
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        var compact = Theme.compact(dc);
+        var hasData = (latest != null && status != null);
+        if (!(compact && hasData)) {
+            dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
+            var headerY = (h * 0.15f).toNumber();
+            Theme.drawFitted(dc, headerY, Graphics.FONT_XTINY,
+                (minDim >= 400) ? protoLabel : ("TrueHRV • " + protoLabel),
+                protoLabel);
+        }
 
         if (latest == null || status == null) {
             Theme.drawEcgPulse(dc, cx, (h * 0.38f).toNumber(), (w * 0.56f).toNumber(), (h * 0.09f).toNumber(), Theme.GREEN);
 
             dc.setColor(Theme.TEXT, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, (h * 0.55f).toNumber(), Graphics.FONT_SMALL, WatchUi.loadResource(Rez.Strings.HomeNoData) as String,
-                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            Theme.drawFitted(dc, (h * 0.55f).toNumber(), Graphics.FONT_SMALL, WatchUi.loadResource(Rez.Strings.HomeNoData) as String, null);
 
             dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-            var subY = (h * 0.67f).toNumber();
-            dc.drawText(cx, subY, Graphics.FONT_XTINY,
-                Theme.fitText(
-                    dc, WatchUi.loadResource(Rez.Strings.HomeNoDataSub) as String,
-                    WatchUi.loadResource(Rez.Strings.HomeNoDataSubShort) as String,
-                    Graphics.FONT_XTINY, subY),
-                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            Theme.drawFitted(dc, (h * 0.67f).toNumber(), Graphics.FONT_XTINY,
+                WatchUi.loadResource(Rez.Strings.HomeNoDataSub) as String,
+                WatchUi.loadResource(Rez.Strings.HomeNoDataSubShort) as String);
         } else {
             // Readiness headline
             dc.setColor(ringColor, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, (h * 0.24f).toNumber(), Graphics.FONT_XTINY, Theme.adviceTitle(status.adviceCode),
-                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            Theme.drawFitted(dc, compact ? Theme.slot(dc, 0) : (h * 0.24f).toNumber(), Graphics.FONT_XTINY, Theme.adviceTitle(status.adviceCode), null);
 
             // Hero metric: large digit + crisp " ms"
             Theme.drawHeroMetric(
-                dc, cx, (h * 0.38f).toNumber(),
+                dc, cx, compact ? Theme.slot(dc, 3) : (h * 0.38f).toNumber(),
                 latest.rmssd.format("%.0f"), " ms",
                 Theme.TEXT, Theme.TEXT, minDim
             );
@@ -76,8 +72,7 @@ class HomeView extends WatchUi.View {
             // Score + RHR row
             var subLine = latest.score.format("%.1f") + "/10  •  " + latest.rhr.format("%.0f") + " bpm";
             dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, (h * 0.52f).toNumber(), Graphics.FONT_XTINY, subLine,
-                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            Theme.drawFitted(dc, compact ? Theme.slot(dc, 4) : (h * 0.52f).toNumber(), Graphics.FONT_XTINY, subLine, null);
 
             // 7d baseline vs 60d normal range bar
             drawBaselineBar(dc, w, h, minDim, status);
@@ -91,14 +86,17 @@ class HomeView extends WatchUi.View {
                 (shortWin ? InsightsEngine.CONSISTENCY_RECENT_DAYS : InsightsEngine.CONSISTENCY_WINDOW_DAYS).toString() + " " +
                 (WatchUi.loadResource(Rez.Strings.HomeDaysLabel) as String);
             dc.setColor(consistency.isLowConsistency ? Theme.AMBER : Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, (h * ((minDim >= 400) ? 0.775f : 0.785f)).toNumber(), Graphics.FONT_XTINY, consTxt,
-                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            if (compact) {
+                // The protocol row is left out here; this takes its place.
+                Theme.drawFitted(dc, Theme.slot(dc, 1), Graphics.FONT_XTINY, consTxt, null);
+            } else {
+                Theme.drawFitted(dc, (h * ((minDim >= 400) ? 0.775f : 0.785f)).toNumber(), Graphics.FONT_XTINY, consTxt, null);
+            }
         }
 
         // Bottom Start Cue
         dc.setColor(Theme.GREEN, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * ((minDim >= 400) ? 0.85f : 0.865f)).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.HomeStartCue) as String,
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        Theme.drawFitted(dc, compact ? Theme.slot(dc, 6) : (h * ((minDim >= 400) ? 0.85f : 0.865f)).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.HomeStartCue) as String, null);
     }
 
     private function drawBaselineBar(
@@ -112,7 +110,8 @@ class HomeView extends WatchUi.View {
         var barX = (w - barW) / 2;
         var barH = (minDim * 0.055f).toNumber();
         if (barH < 12) { barH = 12; }
-        var barY = (h * 0.60f).toNumber();
+        var compact = Theme.compact(dc);
+        var barY = compact ? (Theme.slot(dc, 5) - (barH / 2)) : (h * 0.60f).toNumber();
         var rad = barH / 2;
 
         dc.setColor(Theme.SURFACE, Graphics.COLOR_TRANSPARENT);
@@ -154,6 +153,7 @@ class HomeView extends WatchUi.View {
             dc.fillCircle(markerX - 1, markerY - 1, 1);
         }
 
+        if (compact) { return; }
         var daysTxt = (WatchUi.loadResource(Rez.Strings.HomeBaselineLabel) as String) + ": " +
             status.baseline7d.format("%.2f") + " (" + status.daysCollected.toString() + "d)";
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);

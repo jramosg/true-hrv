@@ -30,14 +30,11 @@ class TrendsView extends WatchUi.View {
             shown = (HistoryStore.maxRecords() < 14) ? HistoryStore.maxRecords() : 14;
         }
         dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.15f).toNumber(), Graphics.FONT_SMALL,
-            Lang.format(WatchUi.loadResource(Rez.Strings.TrendsTitle) as String, [shown]),
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        Theme.drawFitted(dc, (h * 0.15f).toNumber(), Graphics.FONT_SMALL, Lang.format(WatchUi.loadResource(Rez.Strings.TrendsTitle) as String, [shown]), null);
 
         if (recent.size() < 2 || status == null) {
             dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, (h * 0.48f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.TrendsNoData) as String,
-                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            Theme.drawFitted(dc, (h * 0.48f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.TrendsNoData) as String, null);
             return;
         }
 
@@ -46,6 +43,11 @@ class TrendsView extends WatchUi.View {
         var chartW = (w * 0.72f).toNumber();
         var chartY = (h * 0.27f).toNumber();
         var chartH = (h * 0.44f).toNumber();
+        var belowSub = Theme.subscreenBottom();
+        if (chartY < belowSub) {
+            chartH -= belowSub - chartY;
+            chartY = belowSub;
+        }
 
         // Compute Y range covering points + SWC band
         var minVal = status.swcLow - 0.15f;
@@ -116,8 +118,7 @@ class TrendsView extends WatchUi.View {
             " • " + (WatchUi.loadResource(Rez.Strings.TrendsRange) as String) + ": " +
             status.swcLow.format("%.2f") + "-" + status.swcHigh.format("%.2f");
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.79f).toNumber(), Graphics.FONT_XTINY, footer,
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        Theme.drawFitted(dc, (h * 0.79f).toNumber(), Graphics.FONT_XTINY, footer, null);
     }
 
     private function valueToY(val as Float, minVal as Float, span as Float, chartY as Number, chartH as Number) as Number {

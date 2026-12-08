@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Support for the Instinct 3 Solar and Solar Tactical (45 mm and 50 mm). Only the AMOLED Instinct 3 models were supported before.
+
 ## [1.0.2] - 2026-12-08
 
 ### Added

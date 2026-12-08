@@ -4,7 +4,7 @@ import Toybox.System;
 import Toybox.WatchUi;
 
 class HistoryView extends WatchUi.View {
-    private const VISIBLE_ROWS = 4;
+    private var _visibleRows as Number = 4;
     private var _records as Array<HrvModels.DailyRecord> = [] as Array<HrvModels.DailyRecord>;
     private var _loaded as Boolean = false;
     private var _offset as Number = 0;
@@ -19,6 +19,8 @@ class HistoryView extends WatchUi.View {
     private var _hintStr as String;
 
     public function initialize() {
+        // Compact screens: the rows start below the subscreen.
+        _visibleRows = Theme.compactScreen() ? 3 : 4;
         View.initialize();
         _headerStr = WatchUi.loadResource(Rez.Strings.HistoryTitle) as String;
         _emptyStr = WatchUi.loadResource(Rez.Strings.HistoryEmpty) as String;
@@ -60,8 +62,8 @@ class HistoryView extends WatchUi.View {
     public function moveDown() as Boolean {
         if (_selectedIdx + 1 < _records.size()) {
             _selectedIdx += 1;
-            if (_selectedIdx >= _offset + VISIBLE_ROWS) {
-                _offset = _selectedIdx - VISIBLE_ROWS + 1;
+            if (_selectedIdx >= _offset + _visibleRows) {
+                _offset = _selectedIdx - _visibleRows + 1;
             }
             WatchUi.requestUpdate();
             return true;
@@ -101,8 +103,8 @@ class HistoryView extends WatchUi.View {
             return 0;
         }
         var visibleRows = count - _offset;
-        if (visibleRows > VISIBLE_ROWS) {
-            visibleRows = VISIBLE_ROWS;
+        if (visibleRows > _visibleRows) {
+            visibleRows = _visibleRows;
         }
         var regionTop = _rowStartY - (_rowStep / 2);
         if (_rowStep > 0 && visibleRows > 0 && tapY >= regionTop && tapY < regionTop + (visibleRows * _rowStep)) {
@@ -137,10 +139,10 @@ class HistoryView extends WatchUi.View {
         }
         if (_selectedIdx < _offset) {
             _offset = _selectedIdx;
-        } else if (_selectedIdx >= _offset + VISIBLE_ROWS) {
-            _offset = _selectedIdx - VISIBLE_ROWS + 1;
+        } else if (_selectedIdx >= _offset + _visibleRows) {
+            _offset = _selectedIdx - _visibleRows + 1;
         }
-        var maxOffset = (count > VISIBLE_ROWS) ? (count - VISIBLE_ROWS) : 0;
+        var maxOffset = (count > _visibleRows) ? (count - _visibleRows) : 0;
         if (_offset > maxOffset) {
             _offset = maxOffset;
         }
@@ -168,13 +170,11 @@ class HistoryView extends WatchUi.View {
         }
         var titleFont = (minDim >= 360) ? Graphics.FONT_SMALL : Graphics.FONT_XTINY;
         dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.14f).toNumber(), titleFont, title,
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 0) : (h * 0.14f).toNumber(), titleFont, title, null);
 
         if (count == 0) {
             dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, (h * 0.48f).toNumber(), Graphics.FONT_XTINY, _emptyStr,
-                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            Theme.drawFitted(dc, (h * 0.48f).toNumber(), Graphics.FONT_XTINY, _emptyStr, null);
             return;
         }
 
@@ -184,6 +184,10 @@ class HistoryView extends WatchUi.View {
         var rightX = (w * (wide ? 0.90f : 0.88f)).toNumber();
         _rowStartY = (h * 0.28f).toNumber();
         _rowStep = (h * 0.135f).toNumber();
+        if (Theme.compact(dc)) {
+            _rowStartY = Theme.slot(dc, 3);
+            _rowStep = Theme.slot(dc, 1) - Theme.slot(dc, 0);
+        }
         var fontH = dc.getFontHeight(Graphics.FONT_XTINY);
         var dotR = minDim / 60;
         var haloR = dotR + 3;
@@ -197,7 +201,7 @@ class HistoryView extends WatchUi.View {
         var availW = rightX - (leftX + textGap) - 6;
         var y = _rowStartY;
 
-        for (var i = 0; i < VISIBLE_ROWS; i++) {
+        for (var i = 0; i < _visibleRows; i++) {
             var listIdx = _offset + i;
             var revIdx = count - 1 - listIdx;
             if (revIdx < 0) {
@@ -243,17 +247,16 @@ class HistoryView extends WatchUi.View {
             dc.drawText(rightX, y, Graphics.FONT_XTINY, rightTxt,
                 Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
 
-            if (!isSelected && i < VISIBLE_ROWS - 1 && revIdx > 0 && (listIdx + 1) != _selectedIdx) {
+            if (!isSelected && i < _visibleRows - 1 && revIdx > 0 && (listIdx + 1) != _selectedIdx) {
                 Theme.drawDivider(dc, leftX, rightX, y + (_rowStep / 2));
             }
             y += _rowStep;
         }
 
-        var hintY = (h * 0.855f).toNumber();
+        var hintY = Theme.compact(dc) ? Theme.slot(dc, 6) : (h * 0.855f).toNumber();
         _hintTopY = hintY - (fontH / 2) - 4;
         _hintBotY = hintY + (fontH / 2) + 4;
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, hintY, Graphics.FONT_XTINY, _hintStr,
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        Theme.drawFitted(dc, hintY, Graphics.FONT_XTINY, _hintStr, null);
     }
 }

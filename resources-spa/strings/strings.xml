@@ -85,6 +85,7 @@
 
         <!-- Measure -->
         <string id="MeasureSearching">Buscando Banda</string>
+        <string id="MeasureSearchingShort">Buscando</string>
         <string id="MeasureSearchingHint">Usa banda de pecho (H10)</string>
         <string id="MeasureSearchingHintShort">Usa banda H10</string>
         <string id="MeasureWarmup">Estabilizando</string>
