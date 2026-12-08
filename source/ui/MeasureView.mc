@@ -438,7 +438,12 @@ class MeasureView extends WatchUi.View {
         );
 
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.77f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.MeasureSearchingHint) as String,
+        var hintY = (h * 0.77f).toNumber();
+        dc.drawText(cx, hintY, Graphics.FONT_XTINY,
+            Theme.fitText(
+                dc, WatchUi.loadResource(Rez.Strings.MeasureSearchingHint) as String,
+                WatchUi.loadResource(Rez.Strings.MeasureSearchingHintShort) as String,
+                Graphics.FONT_XTINY, hintY),
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 

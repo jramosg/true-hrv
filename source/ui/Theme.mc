@@ -175,6 +175,22 @@ module Theme {
         dc.drawLine(leftX, y, rightX, y);
     }
 
+    // `text` if it fits the round screen at row `y`, else `alt`. The width
+    // is the chord of the circle at that row, minus a margin for the bezel.
+    function fitText(
+        dc as Graphics.Dc,
+        text as String,
+        alt as String,
+        font as Graphics.FontType,
+        y as Number
+    ) as String {
+        var r = dc.getWidth() / 2;
+        var dy = y - (dc.getHeight() / 2);
+        var chord = 2 * Math.sqrt((r * r) - (dy * dy)).toNumber();
+        var maxW = chord - (dc.getWidth() * 0.06f).toNumber();
+        return (dc.getTextWidthInPixels(text, font) <= maxW) ? text : alt;
+    }
+
     function drawPillBadge(
         dc as Graphics.Dc,
         cx as Number,
