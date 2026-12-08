@@ -1,6 +1,6 @@
 # TrueHRV — Ficha de Connect IQ Store (Español)
 
-Versión: 1.0.1 · Tipo: Watch App · Idiomas: inglés, español
+Versión: 1.0.2 · Tipo: Watch App · Idiomas: inglés, español
 
 ---
 
@@ -132,8 +132,8 @@ pantalla principal añade una línea de consistencia de 14 días, por ejemplo
 ### Relojes compatibles
 
 Muchos relojes Garmin con Connect IQ 3.2.0 o superior, entre ellos Forerunner
-(70, 165, 170, 245, 255, 265, 570, 745, 945, 955, 965, 970), fēnix 6 / 7 / 8
-/ 9 / E, Epix 2, Enduro, MARQ, Descent, D2, Approach, Venu, Vivoactive 5 / 6
+(70, 165, 170, 245, 255, 265, 570, 745, 945, 955, 965, 970), fēnix 5 Plus / 6 / 7
+/ 8 / 9 / E, Epix 2, Enduro, MARQ, Descent, D2, Approach, Venu, Vivoactive 5 / 6
 e Instinct AMOLED. Incluye iconos de alta resolución para pantallas AMOLED.
 Consulta la lista de dispositivos de esta página para tu modelo exacto.
 
@@ -153,11 +153,13 @@ se usan solo para indicar compatibilidad.
 
 ---
 
-## Novedades de la v1.0.1
+## Novedades de la v1.0.2
 
-Corregido: la fila de TrueHRV Cloud en el menú de ajustes ahora muestra
-"Vinculado" justo después de emparejar, en vez de seguir en "Sin vincular"
-hasta reabrir el menú.
+Añadido: compatibilidad con los Garmin fenix 5 Plus, 5S Plus y 5X Plus.
+
+Corregido: en pantallas redondas pequeñas, el título de Inicio y los avisos
+"Con la banda, pulsa START" y "Usa banda de pecho (H10)" ya no se salen del
+borde de la pantalla.
 
 ## Palabras clave
 

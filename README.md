@@ -8,7 +8,7 @@ Morning HRV and a guided orthostatic test on your Garmin watch, measured with a 
 
 ![TrueHRV hero](store/hero_image_1440x720.jpg)
 
-TrueHRV is a native Connect IQ app written in Monkey C. You wear a chest strap, press START, and about a minute later the watch tells you to proceed, reduce or rest. It runs on 94 watch families (146 hardware variants): fēnix 6/7/8/9/E, Epix 2, Enduro, Forerunner, MARQ, Venu, Vivoactive, Instinct AMOLED, Descent, D2 and Approach.
+TrueHRV is a native Connect IQ app written in Monkey C. You wear a chest strap, press START, and about a minute later the watch tells you to proceed, reduce or rest. It runs on 97 watch families (152 hardware variants): fēnix 5 Plus/6/7/8/9/E, Epix 2, Enduro, Forerunner, MARQ, Venu, Vivoactive, Instinct AMOLED, Descent, D2 and Approach.
 
 The app never reads the optical wrist sensor. Every number comes from real beat-to-beat (RR) intervals sent over ANT+ or Bluetooth LE. If the strap sends only BPM, the watch shows "No RR Intervals!" and refuses to invent a result.
 
