@@ -1,25 +1,194 @@
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Math;
+import Toybox.System;
 import Toybox.WatchUi;
 
 module Theme {
-    const BG = 0x000000;
-    const SURFACE = 0x161B22;
-    const TRACK = 0x262E38;
-    const DIVIDER = 0x232C36;
-    const BORDER = 0x3A4552;
-    const SUBTLE_RING = 0x1B222A;
-    const BAND_FILL = 0x11382C;
-    const BAND_EDGE = 0x1E5E49;
-    const HALO_GREEN = 0x0C4A2E;
+    var BG as Number = 0x000000;
+    var SURFACE as Number = 0x161B22;
+    var TRACK as Number = 0x262E38;
+    var DIVIDER as Number = 0x232C36;
+    var BORDER as Number = 0x3A4552;
+    var SUBTLE_RING as Number = 0x1B222A;
+    var BAND_FILL as Number = 0x11382C;
+    var BAND_EDGE as Number = 0x1E5E49;
+    var HALO_GREEN as Number = 0x0C4A2E;
     const TEXT = 0xFFFFFF;
-    const MUTED = 0x9E9E9E;
-    const GREEN = 0x00E676;
-    const AMBER = 0xFFB300;
-    const RED = 0xFF5252;
-    const BLUE = 0x29B6F6;
-    const CYAN = 0x00E5FF;
+
+    // The printed ring around a subscreen reaches this far past its box.
+    const SUB_RING = 10;
+
+    var MUTED as Number = 0x9E9E9E;
+    var GREEN as Number = 0x00E676;
+    var AMBER as Number = 0xFFB300;
+    var RED as Number = 0xFF5252;
+    var BLUE as Number = 0x29B6F6;
+    var CYAN as Number = 0x00E5FF;
+
+    // Monochrome (1 bit) screens, the Instinct line: every colour is drawn
+    // black or white, so a grey or an accent colour can vanish into the
+    // background. Keep the black fills and use white for the rest.
+    // Call once at start.
+    function adaptToDisplay() as Void {
+        if (System.getDeviceSettings().screenShape
+            != System.SCREEN_SHAPE_SEMI_OCTAGON) {
+            return;
+        }
+        SURFACE = 0x000000;
+        TRACK = 0x000000;
+        SUBTLE_RING = 0x000000;
+        BAND_FILL = 0x000000;
+        HALO_GREEN = 0x000000;
+        DIVIDER = TEXT;
+        BORDER = TEXT;
+        BAND_EDGE = TEXT;
+        MUTED = TEXT;
+        GREEN = TEXT;
+        AMBER = TEXT;
+        RED = TEXT;
+        BLUE = TEXT;
+        CYAN = TEXT;
+    }
+
+    // Short screens (the 176 px Instinct): the system font is 23 px tall
+    // there, so a view draws its rows in fixed slots, not at fractions of h.
+    function compact(dc as Graphics.Dc) as Boolean {
+        return dc.getHeight() < 200;
+    }
+
+    // Same test, for code that has no `dc` (a view's initialize).
+    function compactScreen() as Boolean {
+        return System.getDeviceSettings().screenHeight < 200;
+    }
+
+    // Centre line of row `i` (0..6) on a compact screen: 17, 40 .. 158 px.
+    function slot(dc as Graphics.Dc, i as Number) as Number {
+        var h = dc.getHeight();
+        return (h * 0.097f).toNumber() + ((i * h * 0.1335f).toNumber());
+    }
+
+    // First row below the subscreen (Instinct), or 0 when there is none.
+    function subscreenBottom() as Number {
+        if (WatchUi has :getSubscreen) {
+            var sub = WatchUi.getSubscreen();
+            if (sub != null) {
+                return sub.y + sub.height + SUB_RING + 2;
+            }
+        }
+        return 0;
+    }
+
+    // Horizontal space [x0, x1] where text whose centre line is at row `y`
+    // and whose height is `fh` can be drawn. Round screens: the chord of the
+    // circle. Other shapes: the full width, minus the cut corners. Where a
+    // subscreen (Instinct) overlaps the rows, the span stops before it.
+    function textSpan(
+        dc as Graphics.Dc,
+        y as Number,
+        fh as Number
+    ) as Array<Number> {
+        var w = dc.getWidth();
+        var h = dc.getHeight();
+        var margin = (w * 0.03f).toNumber();
+        var x0 = margin;
+        var x1 = w - margin;
+        var top = y - (fh / 2);
+        var bottom = y + (fh / 2);
+        if (System.getDeviceSettings().screenShape
+            == System.SCREEN_SHAPE_ROUND) {
+            // The chord at the row's centre line, less a margin for the ring.
+            var r = w / 2;
+            var dy = (y - (h / 2)).abs().toFloat();
+            var half = (dy >= r) ? 0 : Math.sqrt((r * r) - (dy * dy)).toNumber();
+            var ring = (w * 0.03f).toNumber();
+            x0 = (w / 2) - half + margin + ring;
+            x1 = (w / 2) + half - margin - ring;
+        } else {
+            // The semi-octagon's lower corners are cut deeper than its upper ones.
+            var cutTop = (w * 0.12f).toNumber();
+            var cutBottom = (w * 0.14f).toNumber();
+            var inset = cutTop - top;
+            if (bottom - (h - cutBottom) > inset) { inset = bottom - (h - cutBottom); }
+            if (inset > 0) {
+                x0 += inset;
+                x1 -= inset;
+            }
+        }
+        if (WatchUi has :getSubscreen) {
+            var sub = WatchUi.getSubscreen();
+            if (sub != null && bottom > sub.y - SUB_RING
+                && top < sub.y + sub.height + SUB_RING) {
+                if (sub.x + (sub.width / 2) > w / 2) {
+                    var edge = sub.x - SUB_RING - margin;
+                    x1 = (edge < x1) ? edge : x1;
+                } else {
+                    var edge = sub.x + sub.width + SUB_RING + margin;
+                    x0 = (edge > x0) ? edge : x0;
+                }
+            }
+        }
+        return [x0, x1] as Array<Number>;
+    }
+
+    // Draw `text` centred in the free span of row `y`. If it does not fit, try
+    // in this order: `alt` (may be null), the same text in the smallest font,
+    // two lines split at the space nearest the middle, then cut with "..".
+    function drawFitted(
+        dc as Graphics.Dc,
+        y as Number,
+        font as Graphics.FontType,
+        text as String,
+        alt as String or Null
+    ) as Void {
+        var small = Graphics.FONT_XTINY;
+        var fh = dc.getFontHeight(font);
+        var span = textSpan(dc, y, fh);
+        var maxW = span[1] - span[0];
+        var cx = (span[0] + span[1]) / 2;
+        var just = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
+        var cands = (alt != null) ? [text, alt] : [text];
+        for (var i = 0; i < cands.size(); i++) {
+            if (dc.getTextWidthInPixels(cands[i], font) <= maxW) {
+                dc.drawText(cx, y, font, cands[i], just);
+                return;
+            }
+        }
+        var t = (alt != null) ? alt : text;
+        if (!compact(dc)) {
+            // Round and roomy screens: as before, draw it and let it overrun.
+            dc.drawText(cx, y, font, t, just);
+            return;
+        }
+        if (dc.getTextWidthInPixels(t, small) <= maxW) {
+            dc.drawText(cx, y, small, t, just);
+            return;
+        }
+        var sh = dc.getFontHeight(small);
+        var mid = t.length() / 2;
+        var cut = -1;
+        for (var k = 0; k < t.length(); k++) {
+            if (t.substring(k, k + 1).equals(" ")
+                && (cut < 0 || (k - mid).abs() < (cut - mid).abs())) {
+                cut = k;
+            }
+        }
+        if (cut > 0) {
+            var l1 = t.substring(0, cut);
+            var l2 = t.substring(cut + 1, t.length());
+            var s2 = textSpan(dc, y + (sh / 2), sh);
+            if (dc.getTextWidthInPixels(l1, small) <= maxW
+                && dc.getTextWidthInPixels(l2, small) <= s2[1] - s2[0]) {
+                dc.drawText(cx, y - (sh / 2), small, l1, just);
+                dc.drawText((s2[0] + s2[1]) / 2, y + (sh / 2), small, l2, just);
+                return;
+            }
+        }
+        while (t.length() > 3 && dc.getTextWidthInPixels(t + "..", small) > maxW) {
+            t = t.substring(0, t.length() - 1);
+        }
+        dc.drawText(cx, y, small, t + "..", just);
+    }
 
     function enableAA(dc as Graphics.Dc) as Void {
         if (dc has :setAntiAlias) {
@@ -110,6 +279,11 @@ module Theme {
         progress as Float,
         color as Number
     ) as Void {
+        // A circle makes no sense on a semi-octagon screen with a subscreen.
+        if (System.getDeviceSettings().screenShape
+            == System.SCREEN_SHAPE_SEMI_OCTAGON) {
+            return;
+        }
         dc.setPenWidth(penWidth);
         dc.setColor(TRACK, Graphics.COLOR_TRANSPARENT);
         dc.drawCircle(cx, cy, radius);
@@ -175,22 +349,6 @@ module Theme {
         dc.drawLine(leftX, y, rightX, y);
     }
 
-    // `text` if it fits the round screen at row `y`, else `alt`. The width
-    // is the chord of the circle at that row, minus a margin for the bezel.
-    function fitText(
-        dc as Graphics.Dc,
-        text as String,
-        alt as String,
-        font as Graphics.FontType,
-        y as Number
-    ) as String {
-        var r = dc.getWidth() / 2;
-        var dy = y - (dc.getHeight() / 2);
-        var chord = 2 * Math.sqrt((r * r) - (dy * dy)).toNumber();
-        var maxW = chord - (dc.getWidth() * 0.06f).toNumber();
-        return (dc.getTextWidthInPixels(text, font) <= maxW) ? text : alt;
-    }
-
     function drawPillBadge(
         dc as Graphics.Dc,
         cx as Number,
@@ -229,6 +387,8 @@ module Theme {
         height as Number,
         color as Number
     ) as Void {
+        var minY = subscreenBottom() + (height / 2);
+        cy = (cy > minY) ? cy : minY;
         var x0 = cx - (width / 2);
         var w = width.toFloat();
         var h = height.toFloat();

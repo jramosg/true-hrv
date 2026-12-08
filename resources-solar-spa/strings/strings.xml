@@ -1,0 +1,26 @@
+<resources>
+    <strings>
+        <string id="MeasureHoldStill">Quieto</string>
+        <string id="MeasureRecording">Midiendo</string>
+        <string id="MeasureStandUp">LEVÁNTATE</string>
+        <string id="MeasureStandPrompt">De pie, calma</string>
+        <string id="MeasureErrNoRrTitle">¡Sin RR!</string>
+        <string id="MeasureErrNoRrDesc">Solo BPM</string>
+        <string id="MeasureCancelConfirm">BACK: salir</string>
+        <string id="PoorSignalHint1">Ajusta la banda</string>
+        <string id="PoorSignalHint2">Quédate quieto</string>
+        <string id="PoorSignalAction">Repite</string>
+        <string id="QuestHint">UP/DN • SELECT</string>
+        <string id="QuestSkip">BACK: saltar</string>
+        <string id="SummaryTitle">Resumen</string>
+        <string id="PoorSignalTitle">Señal</string>
+        <string id="SummaryDetailsTitle">Datos</string>
+        <string id="HistoryTitle">Historial</string>
+        <string id="MeasureWarmup">Ajustando</string>
+        <string id="InsightsTitle">Etiquetas</string>
+        <string id="TrendsTitle">Tend. $1$d</string>
+        <string id="SummaryRangeAbove">Alto</string>
+        <string id="SummaryRangeWithin">Normal</string>
+        <string id="SummaryRangeBelow">Bajo</string>
+    </strings>
+</resources>

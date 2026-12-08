@@ -34,13 +34,16 @@ class QuestionnaireView extends WatchUi.View {
         var header = (WatchUi.loadResource(Rez.Strings.QuestTitle) as String) +
             " " + (_step + 1).toString() + "/5 • " + _result.rmssd.format("%.0f") + "ms";
         dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.15f).toNumber(), Graphics.FONT_XTINY, header,
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        if (Theme.compact(dc)) {
+            // Left of the subscreen: just the step, and how to skip.
+            Theme.drawFitted(dc, Theme.slot(dc, 0), Graphics.FONT_XTINY, (_step + 1).toString() + "/5", null);
+        } else {
+            Theme.drawFitted(dc, (h * 0.15f).toNumber(), Graphics.FONT_XTINY, header, null);
+        }
 
         var qLabel = getQuestionLabel(_step);
         dc.setColor(Theme.TEXT, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.28f).toNumber(), Graphics.FONT_SMALL, qLabel,
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 3) : (h * 0.28f).toNumber(), Graphics.FONT_SMALL, qLabel, null);
 
         var val = _values[_step];
         var valColor = getBarColor(_step, val);
@@ -53,7 +56,7 @@ class QuestionnaireView extends WatchUi.View {
         var startX = (w - (segW * segCount + gap * (segCount - 1))) / 2;
         var barH = (minDim * 0.095f).toNumber();
         if (barH < 20) { barH = 20; }
-        var barY = (h * 0.46f).toNumber() - (barH / 2);
+        var barY = (Theme.compact(dc) ? Theme.slot(dc, 4) : (h * 0.46f).toNumber()) - (barH / 2);
 
         for (var i = 0; i < segCount; i++) {
             var x = startX + i * (segW + gap);
@@ -68,16 +71,14 @@ class QuestionnaireView extends WatchUi.View {
         // Numeric + descriptive label pill
         var desc = val.toString() + "/5  •  " + getScaleLabel(_step, val);
         Theme.drawPillBadge(
-            dc, cx, (h * 0.62f).toNumber(),
+            dc, cx, Theme.compact(dc) ? (Theme.slot(dc, 5) + 2) : (h * 0.62f).toNumber(),
             desc, Theme.SURFACE, valColor, valColor, Graphics.FONT_XTINY
         );
 
         // Footer hints
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.77f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.QuestHint) as String,
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-        dc.drawText(cx, (h * 0.86f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.QuestSkip) as String,
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 6) : (h * 0.77f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.QuestHint) as String, null);
+        Theme.drawFitted(dc, Theme.compact(dc) ? Theme.slot(dc, 1) : (h * 0.86f).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.QuestSkip) as String, null);
     }
 
     private function getQuestionLabel(step as Number) as String {

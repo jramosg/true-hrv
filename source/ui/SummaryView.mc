@@ -27,6 +27,10 @@ class SummaryView extends WatchUi.View {
         _status = status;
         _fitSaved = fitSaved;
         _totalPages = result.isOrthostatic ? 4 : 3;
+        if (Theme.compactScreen()) {
+            // Details, context and orthostatic rows share pages of four.
+            _totalPages = 1 + ((compactRows().size() + 3) / 4);
+        }
         _sync = new IntervalsSync();
     }
 
@@ -73,6 +77,9 @@ class SummaryView extends WatchUi.View {
 
         if (_page == 0) {
             drawMainPage(dc, cx, cy, h, minDim);
+        } else if (Theme.compact(dc)) {
+            drawCompactRows(dc, w);
+            return;
         } else if (_page == 1) {
             drawDetailsPage(dc, w, h, cx, cy, minDim);
         } else if (_page == 2) {
@@ -81,7 +88,9 @@ class SummaryView extends WatchUi.View {
             drawOrthoPage(dc, w, h, cx, cy, minDim);
         }
 
-        drawPageDots(dc, cx, h, minDim);
+        if (!Theme.compact(dc)) {
+            drawPageDots(dc, cx, h, minDim);
+        }
     }
 
     private function drawMainPage(dc as Graphics.Dc, cx as Number, cy as Number, h as Number, minDim as Number) as Void {
@@ -92,57 +101,49 @@ class SummaryView extends WatchUi.View {
 
         var calibrated = (_status.daysCollected >= 4);
 
+        var compact = Theme.compact(dc);
         // The 454 px AMOLED watches have no room for the title inside the ring.
-        if (minDim < 400) {
+        // On the compact screens the advice below says it already.
+        if (minDim < 400 && !compact) {
             dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, (h * (calibrated ? 0.14f : 0.15f)).toNumber(), Graphics.FONT_XTINY,
-                WatchUi.loadResource(Rez.Strings.SummaryTitle) as String,
-                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            Theme.drawFitted(dc, (h * (calibrated ? 0.14f : 0.15f)).toNumber(), Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.SummaryTitle) as String, null);
         }
 
         dc.setColor(advColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * (calibrated ? 0.23f : 0.25f)).toNumber(), Graphics.FONT_SMALL,
-            Theme.adviceTitle(_status.adviceCode),
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        Theme.drawFitted(dc, compact ? Theme.slot(dc, 0) : (h * (calibrated ? 0.23f : 0.25f)).toNumber(), Graphics.FONT_SMALL, Theme.adviceTitle(_status.adviceCode), null);
 
         if (calibrated) {
             dc.setColor(Theme.rangePosColor(_status.rangePos), Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, (h * 0.315f).toNumber(), Graphics.FONT_XTINY,
-                Theme.rangePosLabel(_status.rangePos),
-                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            Theme.drawFitted(dc, compact ? Theme.slot(dc, 1) : (h * 0.315f).toNumber(), Graphics.FONT_XTINY, Theme.rangePosLabel(_status.rangePos), null);
         }
 
         Theme.drawHeroMetric(
-            dc, cx, (h * (calibrated ? 0.45f : 0.40f)).toNumber(),
+            dc, cx, compact ? Theme.slot(dc, 3) : (h * (calibrated ? 0.45f : 0.40f)).toNumber(),
             _result.rmssd.format("%.0f"), " ms",
             Theme.TEXT, Theme.TEXT, minDim
         );
 
         var scoreRhr = _result.score.format("%.1f") + "/10  •  " + _result.rhr.format("%.0f") + " bpm";
         dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * (calibrated ? 0.58f : 0.54f)).toNumber(), Graphics.FONT_XTINY, scoreRhr,
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        Theme.drawFitted(dc, compact ? Theme.slot(dc, 4) : (h * (calibrated ? 0.58f : 0.54f)).toNumber(), Graphics.FONT_XTINY, scoreRhr, null);
 
-        var qTxt = (WatchUi.loadResource(Rez.Strings.SummaryQuality) as String) + ": " +
+        var qTxt = (compact ? "" : ((WatchUi.loadResource(Rez.Strings.SummaryQuality) as String) + ": ")) +
             Theme.qualityLabel(_result.quality) + " (" + _result.artifactPct.format("%.1f") + "%)";
         Theme.drawPillBadge(
-            dc, cx, (h * (calibrated ? 0.69f : 0.66f)).toNumber(),
+            dc, cx, compact ? (Theme.slot(dc, 5) + 2) : (h * (calibrated ? 0.69f : 0.66f)).toNumber(),
             qTxt, Theme.SURFACE, Theme.qualityColor(_result.quality),
             Theme.qualityColor(_result.quality), Graphics.FONT_XTINY
         );
 
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * (calibrated ? 0.80f : 0.78f)).toNumber(), Graphics.FONT_XTINY,
-            Theme.adviceDesc(_status.adviceCode),
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        Theme.drawFitted(dc, compact ? Theme.slot(dc, 6) : (h * (calibrated ? 0.80f : 0.78f)).toNumber(), Graphics.FONT_XTINY, Theme.adviceDesc(_status.adviceCode), null);
     }
 
     private function drawDetailsPage(dc as Graphics.Dc, w as Number, h as Number, cx as Number, cy as Number, minDim as Number) as Void {
         Theme.drawSubtleBorder(dc, cx, cy, minDim);
 
         dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.14f).toNumber(), Graphics.FONT_SMALL, WatchUi.loadResource(Rez.Strings.SummaryDetailsTitle) as String,
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        Theme.drawFitted(dc, (h * 0.14f).toNumber(), Graphics.FONT_SMALL, WatchUi.loadResource(Rez.Strings.SummaryDetailsTitle) as String, null);
 
         var leftX = (w * 0.14f).toNumber();
         var rightX = (w * 0.86f).toNumber();
@@ -189,13 +190,10 @@ class SummaryView extends WatchUi.View {
         dc.setColor(Theme.MUTED, Graphics.COLOR_TRANSPARENT);
         if (minDim >= 400) {
             // Two lines: the 454 px AMOLED watches cannot fit both on one chord.
-            dc.drawText(cx, (h * 0.77f).toNumber(), Graphics.FONT_XTINY, fitTxt,
-                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-            dc.drawText(cx, (h * 0.84f).toNumber(), Graphics.FONT_XTINY, syncTxt,
-                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            Theme.drawFitted(dc, (h * 0.77f).toNumber(), Graphics.FONT_XTINY, fitTxt, null);
+            Theme.drawFitted(dc, (h * 0.84f).toNumber(), Graphics.FONT_XTINY, syncTxt, null);
         } else {
-            dc.drawText(cx, (h * 0.80f).toNumber(), Graphics.FONT_XTINY, fitTxt + " • " + syncTxt,
-                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            Theme.drawFitted(dc, (h * 0.80f).toNumber(), Graphics.FONT_XTINY, fitTxt + " • " + syncTxt, null);
         }
     }
 
@@ -203,8 +201,7 @@ class SummaryView extends WatchUi.View {
         Theme.drawSubtleBorder(dc, cx, cy, minDim);
 
         dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.15f).toNumber(), Graphics.FONT_SMALL, WatchUi.loadResource(Rez.Strings.SummaryContextTitle) as String,
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        Theme.drawFitted(dc, (h * 0.15f).toNumber(), Graphics.FONT_SMALL, WatchUi.loadResource(Rez.Strings.SummaryContextTitle) as String, null);
 
         var leftX = (w * 0.14f).toNumber();
         var rightX = (w * 0.86f).toNumber();
@@ -247,8 +244,7 @@ class SummaryView extends WatchUi.View {
         var hasOrthoRef = (_status.orthoCount60d >= BaselineEngine.MIN_ORTHO_REF_SAMPLES);
 
         dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * (hasOrthoRef ? 0.14f : 0.15f)).toNumber(), Graphics.FONT_SMALL, WatchUi.loadResource(Rez.Strings.SummaryOrthoTitle) as String,
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        Theme.drawFitted(dc, (h * (hasOrthoRef ? 0.14f : 0.15f)).toNumber(), Graphics.FONT_SMALL, WatchUi.loadResource(Rez.Strings.SummaryOrthoTitle) as String, null);
 
         var wide = (minDim >= 400);
         var leftX = (w * (wide ? 0.10f : 0.14f)).toNumber();
@@ -289,6 +285,61 @@ class SummaryView extends WatchUi.View {
 
         drawRow(dc, leftX, rightX, y, WatchUi.loadResource(Rez.Strings.SummaryOrthoRatio) as String,
             _result.orthoRmssdRatio.format("%.2f") + "x");
+    }
+
+    // Every row of the details, context and orthostatic pages as [label, value],
+    // for screens that fit four rows at a time.
+    private function compactRows() as Array<Array<String> > {
+        var rows = [] as Array<Array<String> >;
+        rows.add([WatchUi.loadResource(Rez.Strings.SummaryLnRmssd) as String, _result.lnRmssd.format("%.2f")]);
+        rows.add([WatchUi.loadResource(Rez.Strings.SummaryBaseline7d) as String, _status.baseline7d.format("%.2f")]);
+        rows.add([WatchUi.loadResource(Rez.Strings.SummaryNormal60d) as String, _status.swcLow.format("%.2f") + "-" + _status.swcHigh.format("%.2f")]);
+        rows.add([WatchUi.loadResource(Rez.Strings.SummarySdnn) as String, _result.sdnn.format("%.1f") + " ms"]);
+        rows.add([WatchUi.loadResource(Rez.Strings.SummaryPnn50) as String, _result.pnn50.format("%.1f") + "%"]);
+        if (_record.tags != 0) {
+            rows.add([WatchUi.loadResource(Rez.Strings.SummaryTags) as String, HrvModels.formatTagsShort(_record.tags)]);
+        }
+        rows.add([WatchUi.loadResource(Rez.Strings.SummaryCv7) as String,
+            _status.cv7Valid ? (_status.cv7.format("%.1f") + "%") : (WatchUi.loadResource(Rez.Strings.SummaryCvNa) as String)]);
+        rows.add([WatchUi.loadResource(Rez.Strings.SummaryRmssdRr) as String,
+            (_result.meanRr > 0.0f) ? (((_result.rmssd / _result.meanRr) * 100.0f).format("%.1f") + "%") : "--"]);
+        rows.add([WatchUi.loadResource(Rez.Strings.SummaryRhr7d) as String, _status.rhr7d.format("%.1f") + " bpm"]);
+        rows.add([WatchUi.loadResource(Rez.Strings.SummaryRhr60d) as String,
+            _status.rhrMean60d.format("%.1f") + " bpm"]);
+        rows.add([WatchUi.loadResource(Rez.Strings.SummaryBaselineDays) as String, _status.daysCollected.toString()]);
+        if (_result.isOrthostatic) {
+            var sign = (_result.orthoDeltaHr >= 0.0f) ? "+" : "";
+            rows.add([WatchUi.loadResource(Rez.Strings.SummarySupine) as String, _result.rmssd.format("%.0f") + "ms/" + _result.rhr.format("%.0f")]);
+            rows.add([WatchUi.loadResource(Rez.Strings.SummaryStanding) as String, _result.standRmssd.format("%.0f") + "ms/" + _result.standHr.format("%.0f")]);
+            rows.add([WatchUi.loadResource(Rez.Strings.SummaryPeakHr) as String, _result.peakStandHr.toString() + " bpm"]);
+            rows.add([WatchUi.loadResource(Rez.Strings.SummaryDeltaHr) as String, sign + _result.orthoDeltaHr.format("%.0f") + " bpm"]);
+            rows.add([WatchUi.loadResource(Rez.Strings.SummaryOrthoRatio) as String, _result.orthoRmssdRatio.format("%.2f") + "x"]);
+        }
+        rows.add([_fitSaved ? (WatchUi.loadResource(Rez.Strings.SummaryFitSaved) as String) : (WatchUi.loadResource(Rez.Strings.SummaryFitOff) as String),
+            (_syncState == 1) ? (WatchUi.loadResource(Rez.Strings.SummarySyncPending) as String)
+            : ((_syncState == 2) ? (WatchUi.loadResource(Rez.Strings.SummarySynced) as String)
+            : ((_syncState == 3) ? (WatchUi.loadResource(Rez.Strings.MenuSyncFail) as String) : (WatchUi.loadResource(Rez.Strings.SummaryNotSynced) as String)))]);
+        return rows;
+    }
+
+    private function drawCompactRows(dc as Graphics.Dc, w as Number) as Void {
+        var rows = compactRows();
+        dc.setColor(Theme.CYAN, Graphics.COLOR_TRANSPARENT);
+        Theme.drawFitted(dc, Theme.slot(dc, 0), Graphics.FONT_XTINY,
+            (WatchUi.loadResource(Rez.Strings.SummaryDetailsTitle) as String) + " " +
+            _page.toString() + "/" + (_totalPages - 1).toString(), null);
+        var first = (_page - 1) * 4;
+        for (var i = 0; i < 4; i++) {
+            if (first + i >= rows.size()) {
+                break;
+            }
+            var h = dc.getHeight();
+            var y = (h * 0.466f).toNumber() + ((i * h * 0.119f).toNumber());
+            // The lower corners are cut on a diagonal: keep clear of it.
+            var inset = y - (h * 0.755f).toNumber();
+            if (inset < 0) { inset = 0; }
+            drawRow(dc, 10 + inset, w - 10 - inset, y, rows[first + i][0], rows[first + i][1]);
+        }
     }
 
     private function drawRow(dc as Graphics.Dc, lx as Number, rx as Number, y as Number, label as String, val as String) as Void {
