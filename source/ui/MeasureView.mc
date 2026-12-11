@@ -285,7 +285,11 @@ class MeasureView extends WatchUi.View {
 
         var qView = new QuestionnaireView(result);
         var qDelegate = new QuestionnaireDelegate(qView, result, fitSaved);
-        WatchUi.switchToView(qView, qDelegate, WatchUi.SLIDE_LEFT);
+        if (AppConfig.isWatchCheckinEnabled()) {
+            WatchUi.switchToView(qView, qDelegate, WatchUi.SLIDE_LEFT);
+        } else {
+            qDelegate.finalizeAndOpenSummary(0, false);
+        }
     }
 
     public function onUpdate(dc as Graphics.Dc) as Void {
