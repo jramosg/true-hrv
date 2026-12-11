@@ -47,6 +47,9 @@
         <setting propertyKey="@Properties.saveFitActivity" title="@Strings.SetSaveFit">
             <settingConfig type="boolean"/>
         </setting>
+        <setting propertyKey="@Properties.watchCheckin" title="@Strings.SetWatchCheckin">
+            <settingConfig type="boolean"/>
+        </setting>
         <setting propertyKey="@Properties.intervalsEnabled" title="@Strings.SetIntervalsEnabled">
             <settingConfig type="boolean"/>
         </setting>

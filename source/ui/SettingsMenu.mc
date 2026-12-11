@@ -55,6 +55,13 @@ module SettingsMenu {
             AppConfig.isSaveFitActivity(),
             null
         ));
+        menu.addItem(new WatchUi.ToggleMenuItem(
+            WatchUi.loadResource(Rez.Strings.MenuWatchCheckin) as String,
+            null,
+            :watch_checkin,
+            AppConfig.isWatchCheckinEnabled(),
+            null
+        ));
         menu.addItem(new WatchUi.MenuItem(
             WatchUi.loadResource(Rez.Strings.MenuSyncNow) as String,
             null,
@@ -143,6 +150,8 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
             AppConfig.setProp("guidedBreathing", (item as WatchUi.ToggleMenuItem).isEnabled());
         } else if (id == :save_fit && item instanceof WatchUi.ToggleMenuItem) {
             AppConfig.setProp("saveFitActivity", (item as WatchUi.ToggleMenuItem).isEnabled());
+        } else if (id == :watch_checkin && item instanceof WatchUi.ToggleMenuItem) {
+            AppConfig.setProp("watchCheckin", (item as WatchUi.ToggleMenuItem).isEnabled());
         } else if (id == :sync_now) {
             _syncItem = item;
             var res = _sync.syncNextUnsynced(method(:onSyncComplete));

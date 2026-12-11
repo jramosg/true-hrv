@@ -48,6 +48,7 @@
         <string id="SetArtStrict">Estricto (15%)</string>
         <string id="SetArtNormal">Normal (20%)</string>
         <string id="SetArtLenient">Permisivo (25%)</string>
+        <string id="SetWatchCheckin">Check-in en el reloj</string>
         <string id="SetGuidedBreathing">Respiración guiada (6/min)</string>
         <string id="SetSaveFit">Guardar actividad FIT</string>
         <string id="SetIntervalsEnabled">Sincronizar Intervals.icu</string>
@@ -208,6 +209,7 @@
         <string id="MenuArtifact">Filtro Artefactos</string>
         <string id="MenuBreathing">Resp. Guiada</string>
         <string id="MenuSaveFit">Guardar FIT</string>
+        <string id="MenuWatchCheckin">Check-in en reloj</string>
         <string id="MenuSyncNow">Sincronizar Intervals</string>
         <string id="MenuRestoreIntervals">Restaurar desde Intervals</string>
         <string id="MenuForgetSensor">Olvidar Sensor</string>

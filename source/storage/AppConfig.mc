@@ -82,6 +82,10 @@ module AppConfig {
         return getBooleanProp("saveFitActivity", true);
     }
 
+    function isWatchCheckinEnabled() as Boolean {
+        return getBooleanProp("watchCheckin", true);
+    }
+
     function isIntervalsEnabled() as Boolean {
         return getBooleanProp("intervalsEnabled", false);
     }

@@ -283,6 +283,10 @@ class MeasureView extends WatchUi.View {
         Cloud.go(Cloud.OP_FINISH, null, null);
         var fitSaved = _fitRecorder.finishAndSave(result, status.adviceCode);
 
+        if (!AppConfig.isWatchCheckinEnabled()) {
+            QuestionnaireDelegate.finalizeDirect(result, fitSaved);
+            return;
+        }
         var qView = new QuestionnaireView(result);
         var qDelegate = new QuestionnaireDelegate(qView, result, fitSaved);
         WatchUi.switchToView(qView, qDelegate, WatchUi.SLIDE_LEFT);

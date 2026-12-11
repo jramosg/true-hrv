@@ -78,6 +78,29 @@ class QuestionnaireDelegate extends WatchUi.BehaviorDelegate {
         return _tagsMask;
     }
 
+    public static function finalizeDirect(
+        result as HrvModels.HrvMeasurementResult,
+        fitSaved as Boolean
+    ) as Void {
+        var now = Time.now();
+        var rec = HrvModels.DailyRecord.fromResult(result, now);
+        rec.tags = 0;
+
+        var history = HistoryStore.loadAll();
+        var status = BaselineEngine.evaluate(rec, history);
+        rec.score = status.score;
+        result.score = status.score;
+        rec.advice = status.adviceCode;
+        rec.synced = false;
+
+        HistoryStore.saveRecordInto(history, rec);
+        Cloud.go(Cloud.OP_ENQUEUE, rec, result);
+
+        var sView = new SummaryView(result, rec, status, fitSaved);
+        var sDelegate = new SummaryDelegate(sView);
+        WatchUi.switchToView(sView, sDelegate, WatchUi.SLIDE_LEFT);
+    }
+
     public function finalizeAndOpenSummary(tagsMask as Number, includeSubjective as Boolean) as Void {
         var now = Time.now();
         var rec = HrvModels.DailyRecord.fromResult(_result, now);
