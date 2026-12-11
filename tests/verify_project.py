@@ -3043,12 +3043,49 @@ def run_algorithm_tests():
     ok("DailyRecord.fromResult field mapping (morning & orthostatic) and provisional vs tagged evaluation verified")
 
 
+def check_watch_checkin_toggle():
+    """Verify optional watchCheckin setting skips Questionnaire allocation cleanly."""
+    app_cfg = open(os.path.join(ROOT, "source/storage/AppConfig.mc"), "r", encoding="utf-8").read()
+    measure_src = open(os.path.join(ROOT, "source/ui/MeasureView.mc"), "r", encoding="utf-8").read()
+    qdel_src = open(os.path.join(ROOT, "source/ui/QuestionnaireDelegate.mc"), "r", encoding="utf-8").read()
+    menu_src = open(os.path.join(ROOT, "source/ui/SettingsMenu.mc"), "r", encoding="utf-8").read()
+
+    if 'getBooleanProp("watchCheckin", true)' not in app_cfg:
+        fail('AppConfig.mc missing watchCheckin default-true boolean property')
+    if ":watch_checkin" not in menu_src:
+        fail("SettingsMenu.mc missing :watch_checkin toggle")
+
+    fin_match = re.search(r"\bfunction\s+finishMeasurement\s*\(", measure_src)
+    fin_body = extract_brace_block(measure_src, fin_match.start()) if fin_match else ""
+    skip_idx = fin_body.find("if (!AppConfig.isWatchCheckinEnabled())")
+    direct_idx = fin_body.find("QuestionnaireDelegate.finalizeDirect(result, fitSaved)")
+    qview_idx = fin_body.find("new QuestionnaireView(")
+    if -1 in (skip_idx, direct_idx, qview_idx) or not (skip_idx < direct_idx < qview_idx):
+        fail("MeasureView.finishMeasurement() must bypass QuestionnaireView allocation when watchCheckin is false")
+
+    fd_match = re.search(r"\bstatic\s+function\s+finalizeDirect\s*\(", qdel_src)
+    fd_body = extract_brace_block(qdel_src, fd_match.start()) if fd_match else ""
+    for req in (
+        "HrvModels.DailyRecord.fromResult(result, now)",
+        "BaselineEngine.evaluate(rec, history)",
+        "HistoryStore.saveRecordInto(history, rec)",
+        "Cloud.go(Cloud.OP_ENQUEUE, rec, result)",
+        "new SummaryView(result, rec, status, fitSaved)",
+        "WatchUi.switchToView(sView, sDelegate, WatchUi.SLIDE_LEFT)",
+    ):
+        if req not in fd_body:
+            fail(f"QuestionnaireDelegate.finalizeDirect() missing: {req}")
+
+    ok("Optional watchCheckin quick-save path verified (no Questionnaire allocation when disabled)")
+
+
 if __name__ == "__main__":
     en_ids = check_xml_and_resources() or {}
     check_monkeyc_hygiene(en_ids)
     check_poor_signal_gate()
     check_interpretation_features()
     check_fit_save_at_measurement_end()
+    check_watch_checkin_toggle()
     check_insights_and_consistency()
     check_low_memory_history_cap()
     check_low_memory_ui_behaviour()
