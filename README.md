@@ -2,7 +2,7 @@
 
 Morning HRV and a guided orthostatic test on your Garmin watch, measured with a chest strap.
 
-[![CI](https://github.com/jramosg/true-hrv/actions/workflows/ci.yml/badge.svg)](https://github.com/jramosg/true-hrv/actions/workflows/ci.yml)
+[![CI](https://github.com/jramosg/true-hrv-watch/actions/workflows/ci.yml/badge.svg)](https://github.com/jramosg/true-hrv-watch/actions/workflows/ci.yml)
 [![License: PolyForm Noncommercial](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)](LICENSE)
 [![Connect IQ Store](https://img.shields.io/badge/Connect%20IQ-TrueHRV-007CC3?logo=garmin&logoColor=white)](https://apps.garmin.com/apps/b790225f-3cf1-43fa-ad95-859e65c1fbe1)
 

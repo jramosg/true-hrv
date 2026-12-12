@@ -16,7 +16,7 @@ Follow SemVer (`vMAJOR.MINOR.PATCH`) on `main` for every Connect IQ Store releas
 4. Cut the GitHub release targeting `main`:
    ```bash
    gh release create vX.Y.Z \
-     --repo jramosg/true-hrv \
+     --repo jramosg/true-hrv-watch \
      --target main \
      --title "TrueHRV X.Y.Z — <short summary>" \
      --notes "<concise bulleted changelog>"
