@@ -1,21 +1,29 @@
 #!/usr/bin/env python3
-"""Set the app version in every file that declares it.
+"""Set the app version in every file that declares it, and build portal bundles.
 
-    python3 scripts/set_version.py 1.0.0
+    python3 scripts/set_version.py 1.1.1
+    python3 scripts/set_version.py --rebuild-portal [1.1.0]
 
 The files and the exact text each one must contain are listed once, in
 `release_files()`; tests/verify_project.py checks the same list, so the two can
-not drift apart. Release-note files are renamed with the version. Mentions of the
-old version that are not part of that list (prose such as "v1.1.0 or later") are
-printed so they can be reviewed by hand.
+not drift apart. Each release keeps its own `store/<version>/` folder
+(`description_{en,es}.txt`, `whats_new_{en,es}.txt`, `PASTE_IN_PORTAL.txt`) so
+historical release notes are preserved cleanly. Mentions of the old version that
+are not part of that list (prose such as "v1.1.0 or later") are printed so
+they can be reviewed by hand.
 """
+from datetime import date
 import os
 import re
+import shutil
 import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MANIFEST = "manifest.xml"
+PORTAL_CHAR_LIMIT = 4000
+APP_NAME_EN = "TrueHRV"
+APP_NAME_ES = "TrueHRV"
 
 
 def release_files(v):
@@ -25,8 +33,11 @@ def release_files(v):
         ("store/STORE_LISTING_EN.md", f"## What's New in v{v}"),
         ("store/STORE_LISTING_ES.md", f"Versión: {v} ·"),
         ("store/STORE_LISTING_ES.md", f"## Novedades de la v{v}"),
-        (f"store/RELEASE_NOTES_{v}_EN.md", f"What's new in {v}"),
-        (f"store/RELEASE_NOTES_{v}_ES.md", f"Novedades de la {v}"),
+        (f"store/{v}/whats_new_en.txt", f"What's new in {v}"),
+        (f"store/{v}/whats_new_es.txt", f"Novedades de la {v}"),
+        (f"store/{v}/description_en.txt", "TrueHRV"),
+        (f"store/{v}/description_es.txt", "TrueHRV"),
+        (f"store/{v}/PASTE_IN_PORTAL.txt", f"TrueHRV {v}:"),
         ("PRIVACY.md", f"**App version / Versión:** {v}"),
         ("docs/index.html", f"Garmin Connect IQ · v{v}"),
         ("docs/index.html", f"App version {v}"),
@@ -36,13 +47,25 @@ def release_files(v):
     )
 
 
+def portal_text_files(v):
+    """Plain-text Connect IQ Portal fields checked for length and angle brackets."""
+    return (
+        f"store/{v}/description_en.txt",
+        f"store/{v}/description_es.txt",
+        f"store/{v}/whats_new_en.txt",
+        f"store/{v}/whats_new_es.txt",
+    )
+
+
 def read(rel):
     with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
         return f.read()
 
 
 def write(rel, text):
-    with open(os.path.join(ROOT, rel), "w", encoding="utf-8") as f:
+    full = os.path.join(ROOT, rel)
+    os.makedirs(os.path.dirname(full), exist_ok=True)
+    with open(full, "w", encoding="utf-8") as f:
         f.write(text)
 
 
@@ -51,16 +74,95 @@ def current_version():
     return m.group(1) if m else None
 
 
-def move(old, new):
-    if not os.path.exists(os.path.join(ROOT, old)) or old == new:
+def validate_portal_field(label, text):
+    if not text.strip():
+        raise ValueError(f"{label} is empty")
+    if "<" in text or ">" in text:
+        raise ValueError(f"{label} contains angle brackets (< or >), rejected by Connect IQ Portal")
+    if len(text) > PORTAL_CHAR_LIMIT:
+        raise ValueError(f"{label} exceeds {PORTAL_CHAR_LIMIT} chars ({len(text)})")
+
+
+def build_paste_in_portal(v):
+    """Assemble `store/<v>/PASTE_IN_PORTAL.txt` from the four localized .txt files."""
+    desc_en = read(f"store/{v}/description_en.txt").strip()
+    desc_es = read(f"store/{v}/description_es.txt").strip()
+    new_en = read(f"store/{v}/whats_new_en.txt").strip()
+    new_es = read(f"store/{v}/whats_new_es.txt").strip()
+
+    for label, text in (
+        ("APP NAME (English)", APP_NAME_EN),
+        ("APP NAME (Spanish)", APP_NAME_ES),
+        (f"store/{v}/description_en.txt", desc_en),
+        (f"store/{v}/description_es.txt", desc_es),
+        (f"store/{v}/whats_new_en.txt", new_en),
+        (f"store/{v}/whats_new_es.txt", new_es),
+    ):
+        validate_portal_field(label, text)
+
+    bundle = (
+        f"TrueHRV {v}: texts for the Connect IQ portal.\n"
+        "Copy what is between two ##### lines, without the ##### lines.\n"
+        "Plain text, no angle brackets (the portal rejects them).\n"
+        f"Limit: {PORTAL_CHAR_LIMIT} characters per field.\n\n\n"
+        f"##### APP NAME (English) ({len(APP_NAME_EN)} chars) #####\n\n"
+        f"{APP_NAME_EN}\n\n"
+        f"##### APP NAME (Spanish) ({len(APP_NAME_ES)} chars) #####\n\n"
+        f"{APP_NAME_ES}\n\n"
+        f"##### DESCRIPTION (English) ({len(desc_en)} chars) #####\n\n"
+        f"{desc_en}\n\n"
+        f"##### DESCRIPTION (Spanish) ({len(desc_es)} chars) #####\n\n"
+        f"{desc_es}\n\n"
+        f"##### WHAT'S NEW (English) ({len(new_en)} chars) #####\n\n"
+        f"{new_en}\n\n"
+        f"##### WHAT'S NEW (Spanish) ({len(new_es)} chars) #####\n\n"
+        f"{new_es}\n\n"
+        "##### END #####\n"
+    )
+    out_rel = f"store/{v}/PASTE_IN_PORTAL.txt"
+    write(out_rel, bundle)
+    return {
+        "description_en": len(desc_en),
+        "description_es": len(desc_es),
+        "whats_new_en": len(new_en),
+        "whats_new_es": len(new_es),
+        "path": out_rel,
+    }
+
+
+def _copy_store_folder(old, new):
+    old_dir = os.path.join(ROOT, "store", old)
+    new_dir = os.path.join(ROOT, "store", new)
+    if not os.path.isdir(old_dir) or old == new:
         return
-    tracked = subprocess.run(["git", "ls-files", "--error-unmatch", old],
-                             cwd=ROOT, capture_output=True).returncode == 0
-    cmd = ["git", "mv", old, new] if tracked else ["mv", old, new]
-    subprocess.run(cmd, cwd=ROOT, check=True)
+    os.makedirs(new_dir, exist_ok=True)
+    for fn in sorted(os.listdir(old_dir)):
+        src = os.path.join(old_dir, fn)
+        dst = os.path.join(new_dir, fn)
+        if os.path.isfile(src) and not os.path.exists(dst):
+            shutil.copy2(src, dst)
 
 
 def main(argv):
+    if len(argv) >= 2 and argv[1] == "--rebuild-portal":
+        if len(argv) == 3:
+            ver = argv[2]
+        elif len(argv) == 2:
+            ver = current_version()
+        else:
+            print(__doc__)
+            return 2
+        if not ver:
+            print("manifest.xml has no application version")
+            return 1
+        stats = build_paste_in_portal(ver)
+        print(
+            f"Rebuilt {stats['path']} (desc EN={stats['description_en']}, "
+            f"desc ES={stats['description_es']}, whats_new EN={stats['whats_new_en']}, "
+            f"whats_new ES={stats['whats_new_es']})"
+        )
+        return 0
+
     if len(argv) != 2 or not re.fullmatch(r"\d+\.\d+\.\d+", argv[1]):
         print(__doc__)
         return 2
@@ -71,22 +173,72 @@ def main(argv):
     if old == new:
         print(f"already at {new}")
         return 0
-    for (o_path, _), (n_path, _) in zip(release_files(old), release_files(new)):
-        move(o_path, n_path)
-    for (o_path, o_text), (n_path, n_text) in zip(release_files(old),
-                                                  release_files(new)):
-        if os.path.exists(os.path.join(ROOT, n_path)):
+
+    # Preserve store/<old>/ history and seed store/<new>/ from it.
+    _copy_store_folder(old, new)
+
+    seen_files = set()
+    for (o_path, o_text), (n_path, n_text) in zip(
+        release_files(old), release_files(new)
+    ):
+        if n_path == "CHANGELOG.md":
+            # Keep previous CHANGELOG heading intact; prepend a new section instead.
+            changelog = read("CHANGELOG.md")
+            if f"## [{new}] - " not in changelog:
+                stub = f"## [Unreleased]\n\n## [{new}] - {date.today().isoformat()}\n\n"
+                if "## [Unreleased]" in changelog:
+                    write("CHANGELOG.md", changelog.replace("## [Unreleased]", stub.rstrip(), 1))
+                else:
+                    write("CHANGELOG.md", stub + changelog)
+            continue
+        if n_path.endswith("PASTE_IN_PORTAL.txt"):
+            continue
+        full = os.path.join(ROOT, n_path)
+        if os.path.exists(full):
             text = read(n_path)
             if o_text in text:
                 write(n_path, text.replace(o_text, n_text))
-    write(MANIFEST, re.sub(r'(<iq:application[^>]*\sversion=")[^"]+"',
-                           lambda m: m.group(1) + new + '"', read(MANIFEST),
-                           count=1))
+                seen_files.add(n_path)
+
+    # Also update inline mentions of the old version inside the newly copied store/<new>/*.txt
+    for rel in portal_text_files(new):
+        full = os.path.join(ROOT, rel)
+        if os.path.exists(full):
+            text = read(rel).replace(f"v{old}", f"v{new}")
+            write(rel, text)
+
+    if os.path.exists(os.path.join(ROOT, f"store/{new}/description_en.txt")):
+        build_paste_in_portal(new)
+
+    write(
+        MANIFEST,
+        re.sub(
+            r'(<iq:application[^>]*\sversion=")[^"]+"',
+            lambda m: m.group(1) + new + '"',
+            read(MANIFEST),
+            count=1,
+        ),
+    )
     print(f"version {old} -> {new}. Other mentions of {old} to review by hand:")
     out = subprocess.run(
-        ["git", "grep", "-n", "-F", old, "--", ".", ":!web/pnpm-lock.yaml",
-         ":!docs/BETA_HISTORY.md", ":!research", ":!docs/METHODS.md"],
-        cwd=ROOT, capture_output=True, text=True).stdout.strip()
+        [
+            "git",
+            "grep",
+            "-n",
+            "-F",
+            old,
+            "--",
+            ".",
+            ":!docs/BETA_HISTORY.md",
+            ":!research",
+            ":!docs/METHODS.md",
+            ":!CHANGELOG.md",
+            f":!store/{old}",
+        ],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
     print(out or "  none")
     return 0
 

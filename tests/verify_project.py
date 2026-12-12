@@ -218,7 +218,7 @@ def _release_files_loader():
         "set_version", os.path.join(ROOT, "scripts", "set_version.py"))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    return mod.release_files
+    return mod
 
 
 def check_release_metadata(manifest_root):
@@ -230,7 +230,8 @@ def check_release_metadata(manifest_root):
     if not version:
         fail("manifest.xml: iq:application has no version attribute")
         return
-    expected = _release_files_loader()(version)
+    sv = _release_files_loader()
+    expected = sv.release_files(version)
     bad = 0
     for rel, needle in expected:
         path = os.path.join(ROOT, rel)
@@ -240,8 +241,25 @@ def check_release_metadata(manifest_root):
         elif needle not in open(path, "r", encoding="utf-8").read():
             fail(f"{rel}: expected to contain {needle!r} (manifest version {version})")
             bad += 1
+
+    # Also validate Connect IQ Developer Portal limits on plain-text store bundles.
+    for rel in sv.portal_text_files(version):
+        path = os.path.join(ROOT, rel)
+        if not os.path.exists(path):
+            continue
+        text = open(path, "r", encoding="utf-8").read().strip()
+        if not text:
+            fail(f"{rel}: Connect IQ portal field must not be empty")
+            bad += 1
+        if "<" in text or ">" in text:
+            fail(f"{rel}: Connect IQ portal rejects angle brackets (< or >)")
+            bad += 1
+        if len(text) > sv.PORTAL_CHAR_LIMIT:
+            fail(f"{rel}: {len(text)} chars exceeds Connect IQ {sv.PORTAL_CHAR_LIMIT}-char limit")
+            bad += 1
+
     if not bad:
-        ok(f"App version {version} consistent across manifest, store texts, privacy, docs, web, and CHANGELOG")
+        ok(f"App version {version} consistent across manifest, store/<version> portal bundles, privacy, docs, and CHANGELOG")
 
 
 def check_monkeyc_hygiene(en_ids):

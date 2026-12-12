@@ -1,0 +1,3 @@
+What's new in 1.1.0
+
+Added: optional "Watch check-in" setting (in the watch menu and Connect IQ settings). Turn it off to skip the on-watch sliders and tags after measuring, jump straight to Summary + Cloud sync, and finish your morning check-in in 10 seconds on the TrueHRV web app (https://truehrv.jonramos.dev) with auto-synced sleep and multi-sport training context from Intervals.icu.

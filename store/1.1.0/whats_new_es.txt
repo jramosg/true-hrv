@@ -1,0 +1,3 @@
+Novedades de la 1.1.0
+
+Añadido: ajuste opcional "Check-in en reloj" (en el menú del reloj y en Connect IQ). Desactívalo para omitir las pantallas del cuestionario tras medir, pasar directo al Resumen y la sincronización Cloud, y completar tu check-in en 10 segundos desde la web (https://truehrv.jonramos.dev) con tu sueño y entrenamientos multideporte de Intervals.icu.
