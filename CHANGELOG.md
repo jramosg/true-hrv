@@ -15,6 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-12
+
+### Added
+- **Optional watch check-in toggle (`watchCheckin`):** toggle in the on-watch Settings menu ("Watch check-in") or Garmin Connect IQ app settings (enabled by default). When turned off, measurements save immediately to History and Cloud/Summary via `QuestionnaireDelegate.finalizeDirect()` without allocating `QuestionnaireView`, letting athletes complete the 10-second morning check-in on the web app with pre-filled sleep and multi-sport training context.
+
 ## [1.0.3] - 2026-12-08
 
 ### Added

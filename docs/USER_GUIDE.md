@@ -1,4 +1,4 @@
-# TrueHRV v1.0.3 — Guía de usuario
+# TrueHRV v1.1.0 — Guía de usuario
 
 Español primero · [English summary at the bottom](#english-summary)
 
@@ -95,7 +95,8 @@ Lo mejor es medir **cada día en las mismas condiciones**.
 4. Pulsa START. Tras la estabilización (0, 10 o 15 s) empieza la medición. El
    reloj vibra al comenzar y al terminar.
 5. Responde el check-in (sueño, fatiga, agujetas, estrés, disposición) y marca
-   las etiquetas que apliquen. BACK omite el check-in.
+   las etiquetas que apliquen. BACK omite el check-in (o desactiva **Check-in
+   en reloj** en Ajustes si prefieres hacerlo más rápido en la web).
 6. Revisa el resumen (3 páginas, o 4 en test ortostático): pantalla principal
    con rMSSD, puntuación 1–10, posición respecto a tu rango normal, calidad y
    recomendación; **Detalles** (ln(rMSSD), baseline 7d, rango 60d, SDNN,
@@ -285,6 +286,7 @@ Express) y algunos desde el menú del reloj.
 | Filtro de artefactos | Estricto 15% / Normal 20% / Permisivo 25% | Normal |
 | Respiración guiada | Sí / No | No |
 | Guardar actividad FIT | Sí / No | Sí |
+| Check-in en reloj | Sí / No | Sí |
 | Sincronizar con Intervals.icu | Sí / No | No |
 
 **Relojes con poca memoria.** En el Forerunner 245, fēnix 6 / 6S y Enduro

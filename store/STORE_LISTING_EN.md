@@ -1,6 +1,6 @@
 # TrueHRV — Connect IQ Store Listing (English)
 
-Version: 1.0.3 · Type: Watch App · Languages: English, Spanish
+Version: 1.1.0 · Type: Watch App · Languages: English, Spanish
 
 ---
 
@@ -151,10 +151,9 @@ describe compatibility.
 
 ---
 
-## What's New in v1.0.3
+## What's New in v1.1.0
 
-Added: support for the Garmin Instinct 3 Solar (45 mm and 50 mm), with a
-layout made for its small screen.
+Added: optional "Watch check-in" toggle so you can skip the on-watch sliders after measuring and jump straight to Summary + Cloud sync for the 10-second web check-in.
 
 ## Keywords / tags
 
